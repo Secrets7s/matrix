@@ -1,0 +1,68 @@
+-include ./cpu/config.mk
+-include ./portable/config.mk
+-include ./system/config.mk
+-include ./utils/config.mk
+
+#### makefile's arguments
+_V			:= 0
+_O			:= -O0
+SILENT		 = @
+CMSG		 = @echo BUILD: $<
+LMSG		 = @echo Generated: $@
+
+ifeq ("$(origin V)", "command line")
+	_V		:= $(V)
+endif
+
+ifeq ($(_V), 1)
+	SILENT	 =
+	CMSG	 =
+endif
+
+ifeq ("$(origin O)", "command line")
+	_O		:= -O$(O)
+endif
+
+CFLAGS		+= $(_O)
+
+#### generate target file full path
+PROJPATH	:= $(shell pwd)
+SRCDIRS		:= $(subst $(PROJPATH)/, , $(SRCDIRS))
+INCDIRS		:= $(subst $(PROJPATH)/, , $(INCDIRS))
+BUILD		:= $(subst $(PROJPATH)/, , $(BUILD))
+SRCFILES	:= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.c))
+SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.cpp))
+SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.s))
+SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.S))
+
+OBJS		:= $(patsubst %.c, $(BUILD)/%.o, $(SRCFILES))
+OBJS		:= $(patsubst %.cpp, $(BUILD)/%.o, $(OBJS))
+OBJS		:= $(patsubst %.s, $(BUILD)/%.o, $(OBJS))
+OBJS		:= $(patsubst %.S, $(BUILD)/%.o, $(OBJS))
+
+I			:= $(foreach dir, $(INCDIRS), -I$(dir))
+
+#### rules
+$(BUILD)/$(TARGET).elf : $(OBJS)
+	$(LMSG)
+	$(SILENT) $(LD) $(LFLAGS) -o $@ $^
+
+$(BUILD)/%.o : %.c
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+
+$(BUILD)/%.o : %.cpp
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+
+$(BUILD)/%.o : %.s
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+
+$(BUILD)/%.o : %.S
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<

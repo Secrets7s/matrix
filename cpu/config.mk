@@ -1,0 +1,1 @@
+SRCDIRS		+= $(PROJPATH)/cpu/armv8
