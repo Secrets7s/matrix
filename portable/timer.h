@@ -1,0 +1,74 @@
+#pragma once
+#include "matrix.h"
+
+/* period of timer (Hz), 
+   depends on the hardware timer call period */
+#define MX_TIMER_PERIOD 200
+
+/* calculate the count */
+#define MX_TIMER_S(second) (MX_TIMER_PERIOD * second)
+#define MX_TIMER_MS(millisecond) ((millisecond % (1000 / MX_TIMER_PERIOD)) == 0 ?   \
+                                  (millisecond / (1000 / MX_TIMER_PERIOD)) : (millisecond / (1000 / MX_TIMER_PERIOD) + 1))
+
+/* timer status */
+typedef enum
+{
+    MX_TIMER_STATUS_DISABLE = 0U,
+    MX_TIMER_STATUS_ENABLE,
+    MX_TIMER_STATUS_TIMEOUT,
+    MX_TIMER_STATUS_PAUSE
+} mx_timer_status_t;
+
+/* timer function control */
+typedef enum
+{
+    MX_TIMER_CONTROL_INTERVAL = 0U,
+    MX_TIMER_CONTROL_BEGCNT,
+    MX_TIMER_CONTROL_CURCNT,
+    MX_TIMER_CONTROL_CALLBACK
+} mx_timer_control_t;
+
+/* timer object definition */
+typedef struct mx_timer
+{
+    mx_uint8_t  status;
+    mx_uint8_t  ctrl;
+    mx_size_t begcnt;
+    mx_size_t curcnt;
+    mx_void_pt  func;
+    struct mx_timer* next;
+} mx_timer_t, *mx_timer_pt;
+
+/* prototype of timer callback function */
+typedef void (* mx_timer_callback) (mx_timer_pt timer);
+
+/* mount a timer to system */
+void mx_timer_mount (mx_timer_pt ptimer);
+/* umount a timer from system */
+void mx_timer_umount (mx_timer_pt ptimer);
+/* get the status of timer */
+mx_timer_status_t mx_timer_status (mx_timer_pt ptimer);
+/* reset the spcified timer and stop it */
+void mx_timer_reset (mx_timer_pt ptimer);
+/* clear and replace the timer configuration and stop it */
+void mx_timer_clear (mx_timer_pt ptimer, mx_size_t count);
+/* reset the current tick of timer and start it */
+void mx_timer_restart (mx_timer_pt ptimer);
+/* start the timer when the 'begin tick' not qeual to 0 */
+void mx_timer_start (mx_timer_pt ptimer);
+/* pause the timer while it is runing */
+void mx_timer_pause (mx_timer_pt ptimer);
+/* stop the timer while it is runing */
+void mx_timer_stop (mx_timer_pt ptimer);
+/* start the timer with new configuration */
+void mx_timer_launch (mx_timer_pt ptimer, mx_size_t count);
+/* bind a call back function to the timer */
+void mx_timer_attach (mx_timer_pt ptimer, mx_timer_callback func);
+/* check whether the timer is timeout */
+mx_bool_t mx_timer_isok (mx_timer_pt ptimer);
+/* get current count of the specified timer */
+mx_size_t mx_timer_current (mx_timer_pt ptimer);
+/* control the timer with specified mode */
+void mx_timer_control (mx_timer_pt ptimer, mx_timer_control_t mode, mx_void_pt parg);
+/* timer driver function */
+void mx_timer_tick ();

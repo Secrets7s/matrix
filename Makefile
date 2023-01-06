@@ -2,10 +2,11 @@
 -include ./portable/config.mk
 -include ./system/config.mk
 -include ./utils/config.mk
+-include ./task/config.mk
 
 #### makefile's arguments
 _V			:= 0
-_O			:= -O0
+_O			:= -O0 -g
 SILENT		 = @
 CMSG		 = @echo BUILD: $<
 LMSG		 = @echo Generated: $@
@@ -46,6 +47,8 @@ I			:= $(foreach dir, $(INCDIRS), -I$(dir))
 $(BUILD)/$(TARGET).elf : $(OBJS)
 	$(LMSG)
 	$(SILENT) $(LD) $(LFLAGS) -o $@ $^
+	$(SILENT) $(OBJCOPY) -O binary $@ $(BUILD)/$(TARGET).bin
+	$(SILENT) $(OBJDUMP) -D $@ > $(BUILD)/$(TARGET).dump
 
 $(BUILD)/%.o : %.c
 	$(CMSG)
