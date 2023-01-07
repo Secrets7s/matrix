@@ -1,7 +1,7 @@
-#include "uart.h"
+#include "console.h"
 
 int main ()
 {
-    put_string("hellp");
+    console("Welcom to matrix system!\r\n");
     return 0;
 }
