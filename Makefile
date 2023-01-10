@@ -1,4 +1,4 @@
--include ./cpu/config.mk
+-include ./arch/config.mk
 -include ./portable/config.mk
 -include ./system/config.mk
 -include ./utils/config.mk

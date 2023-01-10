@@ -1,1 +1,1 @@
-SRCDIRS		+= $(PROJPATH)/cpu/armv8
+SRCDIRS		+= $(PROJPATH)/arch/armv8
