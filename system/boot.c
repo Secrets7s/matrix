@@ -39,7 +39,7 @@ void mxboot (void)
                     main_stack, len(mx_uint8_t, main_stack), main_thread_entry, mx_null);
     mx_thread_start(&main_thread);
     /* idle thread initialize */
-    mx_thread_mount(&idle_thread, "idle", MX_DEFAULT_PRIORITY, MX_DEFAULT_TICK,
+    mx_thread_mount(&idle_thread, "idle", MX_PRIORITY_MIN, MX_DEFAULT_TICK,
                     idle_stack, len(mx_uint8_t, idle_stack), idle_thread_entry, mx_null);
     mx_thread_start(&idle_thread);
 
