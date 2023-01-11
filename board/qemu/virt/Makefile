@@ -14,11 +14,15 @@ export LFLAGS		:= -T$(CURPATH)/link.lds
 # source file path
 export SRCDIRS		:=  $(CURPATH)/src	\
 						$(CURPATH)/drv	\
-						$(CURPATH)/lib
+						$(CURPATH)/lib	\
+						$(CURPATH)/test	\
+						$(CURPATH)/gicv3
 # header file path
 export INCDIRS		:=  $(CURPATH)/src	\
 						$(CURPATH)/drv	\
-						$(CURPATH)/lib
+						$(CURPATH)/lib	\
+						$(CURPATH)/test	\
+						$(CURPATH)/gicv3
 
 ALL:
 	@make -C ../../../ CC=$(CC) LD=$(LD)
