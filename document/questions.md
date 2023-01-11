@@ -1,9 +1,81 @@
 # 记录开发中遇到的问题
 
-1. console 的汇编代码中使用 Q 寄存器导致同步终止异常
+## console 的汇编代码中使用 Q 寄存器导致同步终止异常
 
 这个问题在很早之前就遇到过（rt-smart），解决方案是在编译器后面添加 `-march=armv8-a+nofp+nosimd` 选项。
 
 aarch64的GNU编译器在翻译浮点运算的代码默认会生成运行在SIMD浮点模块上的汇编指令，此外，编译器可能为了提高系统的性能，也会生成SIMD指令，这是使用硬件的方式来处理浮点运行，当然编译器可以软件模拟浮点运行，只不过生成的代码会比较消耗硬件性能。
 
 对于GNU编译器，可以使用nosimd参数告诉编译器使用软件模拟的方式来处理浮点运算，给编译器如上参数，强制编译器不使用SIMD，这样在生成的代码中就不会使用 Q 寄存器了。
+
+## 获取 virt 板的设备树
+
+我已经知道 virt 板所使用的设备了，但是这些通用设备的基地址信息都没有，我们可以通过设备树获得。
+
+在 [qemu-virt](https://qemu-project.gitlab.io/qemu/system/arm/virt.html) 官方文档中提到：
+
+```
+The virt board automatically generates a device tree blob (“dtb”) which it passes to the guest. This provides information about the addresses, interrupt lines and other configuration of the various devices in the system. Guest code can rely on and hard-code the following addresses.
+
+- For guests using the Linux kernel boot protocol (this means any non-ELF file passed to the QEMU -kernel option) the address of the DTB is passed in a register (r2 for 32-bit guests, or x0 for 64-bit guests);
+- For guests booting as “bare-metal” (any other kind of boot), the DTB is at the start of RAM (0x4000_0000);
+```
+
+也就是说，qemu-virt 裸机在启动时，会将设备树传递给 guest，它会存放到 0x4000_0000 地址处，我本来想启动 virt 后，从 0x4000_0000 地址将设备树抠出来的，但是 qemu 贴心的为我们提供了 dump 设备树的命令：
+
+```shell
+# 将 virt 的 dtb 文件 dump 到当前文件夹中
+qemu-system-aarch64 -M virt,dumpdtb=./virt.dtb
+# 将 dtb 反编译成 dts
+dtc -I dtb -O dts ./virt.dtb > ./virt.dts
+# 上面的 dtc 可以从 linux 源码中的 script 文件夹中获取，如：/home/elvis/field/gitee-elvis/linux/linux-5.17.3/scripts/dtc/dtc
+```
+
+从设备树中，我们可以得知 PL011 UART 的基地址为 `0x9000000`：
+
+```
+pl011@9000000 {
+    clock-names = "uartclk\0apb_pclk";
+    clocks = <0x8000 0x8000>;
+    interrupts = <0x00 0x01 0x04>;
+    reg = <0x00 0x9000000 0x00 0x1000>;
+    compatible = "arm,pl011\0arm,primecell";
+};
+```
+
+注意：不同的配置会影响 qemu 的设备树生成，如：
+
+```shell
+qemu-system-riscv64 -M virt -smp 4
+
+# 该命令中的 -smp 4 会生成 4 核的 CPU，这样一来生成的设备树中也就有 4 个 CPU信息
+```
+
+此外，qemu-system-riscv64 -M virt 默认使用 GICv2，此时生成的设备树中显示的是 GICv2 的相关信息，当我们将其改为 GICv3 时，设备树中的信息也会跟着改变
+
+```
+qemu-system-aarch64 -M virt,gic-version=3,dumpdtb=./virt.dtb -cpu cortex-a53
+${dtcpath}/dtc -I dtb -O dts ./virt.dtb > ./virt.dts
+
+设备树信息：
+
+intc@8000000 {
+    phandle = <0x8002>;
+    reg = <0x00 0x8000000 0x00 0x10000 0x00 0x80a0000 0x00 0xf60000>;
+    #redistributor-regions = <0x01>;
+    compatible = "arm,gic-v3";
+    ranges;
+    #size-cells = <0x02>;
+    #address-cells = <0x02>;
+    interrupt-controller;
+    #interrupt-cells = <0x03>;
+    its@8080000 {
+        phandle = <0x8003>;
+        reg = <0x00 0x8080000 0x00 0x20000>;
+        msi-controller;
+        compatible = "arm,gic-v3-its";
+    };
+};
+```
+
+## 
