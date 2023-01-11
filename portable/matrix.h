@@ -48,5 +48,11 @@ typedef mx_size_t* mx_size_pt;
 /* define unknown pointer */
 typedef void* mx_void_pt;
 
+/* define machine address wide */
+typedef mx_size_t mx_addr_t;
+
+/* define machine address wide pointer */
+typedef mx_size_t* mx_addr_pt;
+
 /* define bool type */
 typedef mx_uint8_t mx_bool_t;

@@ -1,6 +1,7 @@
 #include "console.h"
 #include "thread.h"
 #include "general.h"
+#include "symbol.h"
 
 static mx_thread_t main_thread;
 static mx_uint8_t main_stack[MX_DEFAULT_STACK_SIZE];
@@ -32,6 +33,8 @@ static void mxlog ()
 
 void mxboot (void)
 {
+    /* initialize symbol export */
+    symbol_excute();
     /* system logo */
     mxlog();
     /* main thread initialize */

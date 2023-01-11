@@ -1,9 +1,9 @@
-_stack_base = 0x40090000 + 0x80000;
+_stack_base = 0x40100000 + 512K + 512K;
 
 MEMORY
 {
-    RAM_CODE(rx)    : ORIGIN = 0x40080000, LENGTH = 0x10000 /* qemu-virt 代码加载地址为 0x40080000 */
-    RAM_RW(rw)      : ORIGIN = 0x40090000, LENGTH = 512K
+    RAM_CODE(rx)    : ORIGIN = 0x40080000, LENGTH = 0x80000 /* qemu-virt 代码加载地址为 0x40080000 */
+    RAM_RW(rw)      : ORIGIN = 0x40100000, LENGTH = 512K
 }
 
 SECTIONS
@@ -15,6 +15,14 @@ SECTIONS
         *(.text.*)
         *(.rodata)
         *(.rodata.*)
+    } > RAM_CODE
+
+    .symbol :
+    {
+        . = ALIGN(8);
+        symbol_start = .;
+        KEEP(*(SORT(.symbol_*)));
+        symbol_end = .;
     } > RAM_CODE
 
     .data :
