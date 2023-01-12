@@ -1,3 +1,4 @@
+ENTRY(__start)
 _stack_base = 0x40100000 + 512K + 512K;
 
 MEMORY
@@ -10,19 +11,19 @@ SECTIONS
 {
     .text :
     {
-        *(.text.entrypoint)
+        KEEP(*(.text.entrypoint));
         *(.text)
         *(.text.*)
         *(.rodata)
         *(.rodata.*)
     } > RAM_CODE
 
-    .symbol :
+    .mxboardinit :
     {
         . = ALIGN(8);
-        symbol_start = .;
-        KEEP(*(SORT(.symbol_*)));
-        symbol_end = .;
+        mxboardinit_start = .;
+        KEEP(*(SORT_BY_NAME(.mxboardinit_*)));
+        mxboardinit_end = .;
     } > RAM_CODE
 
     .data :

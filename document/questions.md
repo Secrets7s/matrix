@@ -78,4 +78,57 @@ intc@8000000 {
 };
 ```
 
-## 
+## 自动初始化
+
+自动初始化的原理是将变量放入到节中（该节中只存在这一个变量），然后按照节名进行排序：
+
+```C
+#define SYMBOL_CLUSTER ".symbol"
+#define SYMBOL_EXPORT(symbol, level)    \
+            __attribute((section(SYMBOL_CLUSTER"_"#level))) static mx_void_pt symbol##_##level = symbol;
+```
+
+假设调用此宏 SYMBOL_EXPORT(test, 1)，生成的结果如下：
+
+```C
+void test () { /* code ... */ }
+__attribute((section(".symbol_1"))) static mx_void_pt test_1 = test;
+```
+
+链接脚本关于自动初始化的内容如下：
+
+```
+.symbol :
+{
+    . = ALIGN(8);
+    symbol_start = .;
+    KEEP(*(SORT_BY_NAME(.symbol_*)));
+    symbol_end = .;
+} > RAM_CODE
+```
+
+可以看到，链接脚本是对 `.symbol_*` 节名称进行排序（升序），并且最终将代码中所有的  `.symbol_*`  节合并到  `.symbol` 节中。
+
+在链接脚本中只能对代码中的节进行排序，不能对符号进行排序（理论上节中的数据只能有符号构成，为什么不能对节中的符号进行排序？）。
+
+> 备注：上面的这段链接脚本要放在 .text 节后面 .data 节前面，当然也可以将 `.symbol_*` 合并到 .text 节，这都无所谓，但是不能放在 .data 节后面，否则会破坏堆内存的连续性。
+
+## 宏不展开的问题
+
+有时候使用 ## 或 # 会遇到宏不展开的情况，测试的解决方法很简单，就是往外嵌套一层：
+
+```C
+#define A(a, b) a##b
+
+#define NOTE hello
+#define NAME lisi
+
+A(NOTE, NAME);  // 结果可能是（未测试过）：NOTENAME 而不是 hellolisi
+```
+
+往外套一层，结果如下：
+
+```C
+#define NEST(a, b) A(a, b)
+```
+这样调用 NEST 时就会将宏展开，再传递给 A。

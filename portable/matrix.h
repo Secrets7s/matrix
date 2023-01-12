@@ -1,58 +1,8 @@
-#pragma once
+#ifndef __MATRIX_H
+#define __MATRIX_H
+#include "stdtype.h"
 
-/**
- * include the platform define, it's contain base data type define.
- */
-#include "platform.h"
+/* symbol auto execute */
+#define SYMBOL_CLUSTER_BOARDINIT mxboardinit
 
-#define mx_null    (void*)0
-#define mx_true    1
-#define mx_false   0
-
-#define mx_io volatile
-
-#if defined(__GNUC__)
-    #define mx_inline inline
-    #define mx_weak __attribute((weak))
-#else
-    #error "please specify the compiler!"
 #endif
-
-/* define unsigned 8bits pointer */
-typedef mx_uint8_t* mx_uint8_pt;
-
-/* define unsigned 16bits pointer */
-typedef mx_uint16_t* mx_uint16_pt;
-
-/* define unsigned 32bits pointer */
-typedef mx_uint32_t* mx_uint32_pt;
-
-/* define unsigned 64bits pointer */
-typedef mx_uint64_t* mx_uint64_pt;
-
-/* define signed 8bits pointer */
-typedef mx_int8_t* mx_int8_pt;
-
-/* define signed 16bits pointer */
-typedef mx_int16_t* mx_int16_pt;
-
-/* define signed 32bits pointer */
-typedef mx_int32_t* mx_int32_pt;
-
-/* define signed 64bits pointer */
-typedef mx_int64_t* mx_int64_pt;
-
-/* define unsigned machine wide */
-typedef mx_size_t* mx_size_pt;
-
-/* define unknown pointer */
-typedef void* mx_void_pt;
-
-/* define machine address wide */
-typedef mx_size_t mx_addr_t;
-
-/* define machine address wide pointer */
-typedef mx_size_t* mx_addr_pt;
-
-/* define bool type */
-typedef mx_uint8_t mx_bool_t;

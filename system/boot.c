@@ -3,6 +3,7 @@
 #include "general.h"
 #include "symbol.h"
 
+/* main thread */
 static mx_thread_t main_thread;
 static mx_uint8_t main_stack[MX_DEFAULT_STACK_SIZE];
 extern mx_int32_t main (void);
@@ -11,6 +12,7 @@ static mx_int32_t main_thread_entry (mx_void_pt param)
     return main();
 }
 
+/* idle thread */
 static mx_thread_t idle_thread;
 static mx_uint8_t idle_stack[MX_DEFAULT_STACK_SIZE];
 extern mx_int32_t idle (void);
@@ -19,7 +21,7 @@ static mx_int32_t idle_thread_entry (mx_void_pt param)
     return idle();
 }
 
-static void mxlog ()
+mx_inline static void mxlogo ()
 {
     console("Welcom to MatrixOS (Latest CT: %s %s)\r\n\r\n", __DATE__, __TIME__);
     console("  ███╗   ███╗ █████╗ ████████╗██████╗ ██╗██╗  ██╗ \r\n");
@@ -34,17 +36,24 @@ static void mxlog ()
 void mxboot (void)
 {
     /* initialize symbol export */
-    symbol_excute();
+    symbol_auto_execute(SYMBOL_CLUSTER_BOARDINIT);
+
     /* system logo */
-    mxlog();
+    mxlogo();
+
     /* main thread initialize */
     mx_thread_mount(&main_thread, "main", MX_DEFAULT_PRIORITY, MX_DEFAULT_TICK,
                     main_stack, len(mx_uint8_t, main_stack), main_thread_entry, mx_null);
     mx_thread_start(&main_thread);
+
     /* idle thread initialize */
     mx_thread_mount(&idle_thread, "idle", MX_PRIORITY_MIN, MX_DEFAULT_TICK,
                     idle_stack, len(mx_uint8_t, idle_stack), idle_thread_entry, mx_null);
     mx_thread_start(&idle_thread);
 
+    /* starting thread state machine */
     mx_thread_schedule();
+
+    /* never be here */
+    return;
 }
