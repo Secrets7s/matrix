@@ -4,5 +4,6 @@
 
 /* symbol auto execute */
 #define SYMBOL_CLUSTER_BOARDINIT mxboardinit
+#define SYMBOL_CLUSTER_APPINIT mxappinit
 
 #endif

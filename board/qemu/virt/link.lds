@@ -26,6 +26,14 @@ SECTIONS
         mxboardinit_end = .;
     } > RAM_CODE
 
+    .mxappinit :
+    {
+        . = ALIGN(8);
+        mxappinit_start = .;
+        KEEP(*(SORT_BY_NAME(.mxappinit_*)));
+        mxappinit_end = .;
+    } > RAM_CODE
+
     .data :
     {
         _data_start = .;

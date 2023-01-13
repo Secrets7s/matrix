@@ -9,6 +9,9 @@ static mx_uint8_t main_stack[MX_DEFAULT_STACK_SIZE];
 extern mx_int32_t main (void);
 static mx_int32_t main_thread_entry (mx_void_pt param)
 {
+    /* execute application init automatically */
+    symbol_auto_execute(SYMBOL_CLUSTER_APPINIT);
+    /* goto main */
     return main();
 }
 
