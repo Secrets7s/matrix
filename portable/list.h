@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __LIST_H
+#define __LIST_H
 #include "matrix.h"
 
 /* double list definition */
@@ -25,3 +26,5 @@ void mx_list_insert_before (mx_list_pt tl, mx_list_pt l);
 void mx_list_insert_after (mx_list_pt tl, mx_list_pt l);
 /* remove the specified list node */
 void mx_list_remove (mx_list_pt l);
+
+#endif

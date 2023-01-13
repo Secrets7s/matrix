@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __THREAD_H
+#define __THREAD_H
 #include "matrix.h"
 #include "list.h"
 #include "timer.h"
@@ -47,3 +48,5 @@ void mx_thread_sleep (mx_size_t ms);
 void mx_thread_exit (void);
 void mx_thread_schedule (void);
 void mx_thread_concede (void);
+
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __BIT_H
+#define __BIT_H
 #include "matrix.h"
 
 /* basic data type processing, the "index" argument can't exceed 31 */
@@ -20,3 +21,5 @@
 mx_int8_t msbindex (mx_uint32_t data);
 /* get the lsb index */
 mx_int8_t lsbindex (mx_uint32_t data);
+
+#endif

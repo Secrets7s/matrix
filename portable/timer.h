@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __TIMER_H
+#define __TIMER_H
 #include "matrix.h"
 
 /* period of timer (Hz), 
@@ -72,3 +73,5 @@ mx_size_t mx_timer_current (mx_timer_pt ptimer);
 void mx_timer_control (mx_timer_pt ptimer, mx_timer_control_t mode, mx_void_pt parg);
 /* timer driver function */
 void mx_timer_tick ();
+
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __PLATFORM_H
+#define __PLATFORM_H
 
 /* define unsigned 8bits */
 typedef unsigned char mx_uint8_t;
@@ -26,3 +27,5 @@ typedef signed long long mx_int64_t;
 
 /* define unsigned machine wide */
 typedef unsigned long mx_size_t;
+
+#endif

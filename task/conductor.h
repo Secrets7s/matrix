@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __CONDUCTOR_H
+#define __CONDUCTOR_H
 #include "matrix.h"
 #include "thread.h"
 #include "list.h"
@@ -17,3 +18,5 @@ typedef struct
 } mx_conductor_t, *mx_conductor_pt;
 
 extern mx_conductor_t mx_conductor;
+
+#endif

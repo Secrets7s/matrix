@@ -1,4 +1,5 @@
-#pragma once
+#ifndef __CONSOLE_H
+#define __CONSOLE_H
 #include "matrix.h"
 #include "slist.h"
 
@@ -63,3 +64,5 @@ console_pt console_get (char* name);
 mx_bool_t console_choose (char* name);
 /* console log */
 void console(const char *fmt, ...);
+
+#endif
