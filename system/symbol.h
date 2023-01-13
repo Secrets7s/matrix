@@ -33,12 +33,24 @@
 #define _symbol_auto_execute(cluster) {  \
     extern mx_addr_t cluster##_start;   \
     extern mx_addr_t cluster##_end;     \
-    if (&cluster##_start != &cluster##_end) {   \
-        for (mx_addr_pt next = (mx_addr_pt)&cluster##_start;    \
-             next != (mx_addr_pt)&cluster##_end; next++) {  \
-            ((symbol_func_t)*next)(); }}}
+    for (mx_addr_pt next = (mx_addr_pt)&cluster##_start;    \
+         next < (mx_addr_pt)&cluster##_end; next++) {  \
+        ((symbol_func_t)*next)();   \
+    }   \
+}
 /* resolve macro not expanding problem */
 #define symbol_auto_execute(cluster) _symbol_auto_execute(cluster)
+
+#define _symbol_foreach(cluster, var, ...) { \
+    extern mx_addr_t cluster##_start;   \
+    extern mx_addr_t cluster##_end; \
+    for (mx_addr_pt next = (mx_addr_pt)&cluster##_start;    \
+         next < (mx_addr_pt)&cluster##_end; next++) {   \
+        mx_void_pt var = (mx_void_pt)*next; \
+        __VA_ARGS__ \
+    }   \
+}
+#define symbol_foreach(cluster, var, ...) _symbol_foreach(cluster, var, __VA_ARGS__);
 
 typedef void (*symbol_func_t) (void);
 
