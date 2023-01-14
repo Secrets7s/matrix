@@ -3,6 +3,8 @@
 #include "general.h"
 #include "symbol.h"
 
+typedef void (*auto_init_t) (void);
+
 /* main thread */
 static mx_thread_t main_thread;
 static mx_uint8_t main_stack[MX_DEFAULT_STACK_SIZE];
@@ -10,7 +12,7 @@ extern mx_int32_t main (void);
 static mx_int32_t main_thread_entry (mx_void_pt param)
 {
     /* execute application init automatically */
-    symbol_auto_execute(SYMBOL_CLUSTER_APPINIT);
+    symbol_execute_auto(SYMBOL_CLUSTER_APPINIT, auto_init_t);
     /* goto main */
     return main();
 }
@@ -38,8 +40,11 @@ mx_inline static void mxlogo ()
 
 void mxboot (void)
 {
+    /* board init */
+
+
     /* initialize symbol export */
-    symbol_auto_execute(SYMBOL_CLUSTER_BOARDINIT);
+    symbol_execute_auto(SYMBOL_CLUSTER_BOARDINIT, auto_init_t);
 
     /* system logo */
     mxlogo();

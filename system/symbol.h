@@ -5,13 +5,13 @@
 #define SYMBOL_CLUSTER ".symbol"
 
 /**
- * export the symbol to ".#cluster" section
+ * export the pointer symbol to ".#cluster" section
  * @cluster: the section contain in target elf, need describe in link script
  * @symbol: the symbol need to export, it can be function or variable
  * @level: the layout level in target elf, descending order
- * @example: SYMBOL_EXPORT(init, system_init, 1) ;
+ * @example: SYMBOL_POINTER_EXPORT(init, system_init, 1) ;
  * @desc: you can execute the functions in cluster automatically, use following:
- *        symbol_auto_execute(init);
+ *        symbol_execute_auto(init, funcytpe);
  * @note: describe in link script (just for above example):
  *        .xxxx :                             .init :                     
  *        {                                   {
@@ -21,26 +21,27 @@
  *            xxxx_end = .;                       init_end = .;
  *        } > ????                            } > ????
  */
-#define _SYMBOL_EXPORT(cluster, symbol, level) \
+#define _SYMBOL_POINTER_EXPORT(cluster, symbol, level) \
             __attribute((section("."#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = symbol
-#define SYMBOL_EXPORT(cluster, symbol, level) _SYMBOL_EXPORT(cluster, symbol, level)
+#define SYMBOL_POINTER_EXPORT(cluster, symbol, level) _SYMBOL_POINTER_EXPORT(cluster, symbol, level)
 
 /**
  * execute functions automatically by specified #cluster
- * @prototype: void _symbol_auto_execute (cluster);
+ * @prototype: void _symbol_execute_auto (cluster, functype);
  * @param cluster: the specified cluster section
+ * @param functype: the type of the pointer (function)
  * @note: the symbol in the specified cluster section must be funciton type
  */
-#define _symbol_auto_execute(cluster) {  \
+#define _symbol_execute_auto(cluster, functype) {  \
     extern mx_addr_t cluster##_start;   \
     extern mx_addr_t cluster##_end;     \
     for (mx_addr_pt next = (mx_addr_pt)&cluster##_start;    \
          next < (mx_addr_pt)&cluster##_end; next++) {  \
-        ((symbol_func_t)*next)();   \
+        ((functype)*next)();   \
     }   \
 }
 /* resolve macro not expanding problem */
-#define symbol_auto_execute(cluster) _symbol_auto_execute(cluster)
+#define symbol_execute_auto(cluster, functype) _symbol_execute_auto(cluster, functype)
 
 #define _symbol_foreach(cluster, var, ...) { \
     extern mx_addr_t cluster##_start;   \
@@ -53,6 +54,8 @@
 }
 #define symbol_foreach(cluster, var, ...) _symbol_foreach(cluster, var, __VA_ARGS__);
 
-typedef void (*symbol_func_t) (void);
+#define _SYMBOL_OBJECT_EXPORT(cluster, symbol, level)   \
+    __attribute((section("."#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = (mx_void_pt)&symbol;
+#define SYMBOL_OBJECT_EXPORT(cluster, symbol, level) _SYMBOL_OBJECT_EXPORT(cluster, symbol, level)
 
 #endif
