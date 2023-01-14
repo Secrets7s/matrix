@@ -21,8 +21,9 @@
  *            xxxx_end = .;                       init_end = .;
  *        } > ????                            } > ????
  */
-#define SYMBOL_EXPORT(cluster, symbol, level) \
+#define _SYMBOL_EXPORT(cluster, symbol, level) \
             __attribute((section("."#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = symbol
+#define SYMBOL_EXPORT(cluster, symbol, level) _SYMBOL_EXPORT(cluster, symbol, level)
 
 /**
  * execute functions automatically by specified #cluster
