@@ -3,6 +3,7 @@
 -include ./system/config.mk
 -include ./utils/config.mk
 -include ./task/config.mk
+-include ./dirver/config.mk
 
 #### makefile's arguments
 _V			:= 0

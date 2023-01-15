@@ -1,7 +1,7 @@
 #include "console.h"
 #include "thread.h"
 #include "general.h"
-#include "symbol.h"
+#include "interrupt.h"
 
 typedef void (*auto_init_t) (void);
 
@@ -40,8 +40,8 @@ mx_inline static void mxlogo ()
 
 void mxboot (void)
 {
-    /* board init */
-
+    /* disable global interrupt */
+    mx_interrupt_disable();
 
     /* initialize symbol export */
     symbol_execute_auto(SYMBOL_CLUSTER_BOARDINIT, auto_init_t);
@@ -58,6 +58,9 @@ void mxboot (void)
     mx_thread_mount(&idle_thread, "idle", MX_PRIORITY_MIN, MX_DEFAULT_TICK,
                     idle_stack, len(mx_uint8_t, idle_stack), idle_thread_entry, mx_null);
     mx_thread_start(&idle_thread);
+
+    /* enable global interrupt */
+    mx_interrupt_enable();
 
     /* starting thread state machine */
     mx_thread_schedule();

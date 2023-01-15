@@ -1,7 +1,8 @@
 #include "matrix.h"
 #include "thread.h"
 
-#define DEFAULT_PSTATE  0x600003C5U
+/* default pstate of thread, DAIF not mask */
+#define DEFAULT_PSTATE  0x00000005U
 
 mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry,
                                  mx_thread_exit_t exit, mx_thread_pt thread)

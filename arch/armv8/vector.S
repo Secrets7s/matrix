@@ -17,11 +17,11 @@ system_vectors:
 
     // Exception from CurrentEL (EL1) with SP_ELn
     .org (VBAR + 0x200 + 0)
-    B vector_exception      // 			Synchronous
+    B vector_exception              // Synchronous
     .org (VBAR + 0x280 + 0)
-    B vector_irq    	// 			IRQ/vIRQ
+    B vector_irq                    // IRQ/vIRQ
     .org (VBAR + 0x300 + 0)
-    B vector_fiq        //          FIQ/vFIQ
+    B vector_fiq                    // FIQ/vFIQ
     .org (VBAR + 0x380 + 0)
     B vector_serror
 
@@ -49,16 +49,19 @@ system_vectors:
 
 .weak vector_exception
 vector_exception:
-	b .
+    b .
 
 .weak vector_irq
 vector_irq:
-	b .
+    bl mx_interrupt_disable
+    bl irq_trap
+    bl mx_interrupt_enable
+    eret
 
 .weak vector_fiq
 vector_fiq:
-	b .
+    b .
 
 .weak vector_serror
 vector_serror:
-	b .
+    b .

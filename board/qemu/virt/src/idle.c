@@ -3,10 +3,10 @@
 
 mx_int32_t idle (void)
 {
-    console("idle looping... \r\n");
+    console("idle entried... \r\n");
     while (mx_true)
     {
-        // volatile __asm("nop");
+        __asm volatile("nop");
     }
     return 0;
 }
