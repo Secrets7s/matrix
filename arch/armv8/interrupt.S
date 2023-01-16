@@ -1,5 +1,60 @@
 .section .text, "ax"
 
+/* synchronous exception for EL1 */
+.global vector_exception
+vector_exception:
+    b .
+
+/* IRQ for EL1 */
+.global vector_irq
+vector_irq:
+    /* save context */ /* note: don't save elr_el1/spsr_el1 because interrupt nesting never be happend */
+    stp x1, x0, [sp, #-16]!
+    stp x3, x2, [sp, #-16]!
+    stp x5, x4, [sp, #-16]!
+    stp x7, x6, [sp, #-16]!
+    stp x9, x8, [sp, #-16]!
+    stp x11, x10, [sp, #-16]!
+    stp x13, x12, [sp, #-16]!
+    stp x15, x14, [sp, #-16]!
+    stp x17, x16, [sp, #-16]!
+    stp x19, x18, [sp, #-16]!
+    stp x21, x20, [sp, #-16]!
+    stp x23, x22, [sp, #-16]!
+    stp x25, x24, [sp, #-16]!
+    stp x27, x26, [sp, #-16]!
+    stp x29, x28, [sp, #-16]!
+    str x30, [sp, #-8]!
+
+    /* handler interrupt */
+    bl mx_interrupt_disable
+    bl irq_trap
+    bl mx_interrupt_enable
+
+    /* restore context */
+    ldr x30, [sp], #8
+    ldp x29, x28, [sp], #16
+    ldp x27, x26, [sp], #16
+    ldp x25, x24, [sp], #16
+    ldp x23, x22, [sp], #16
+    ldp x21, x20, [sp], #16
+    ldp x19, x18, [sp], #16
+    ldp x17, x16, [sp], #16
+    ldp x15, x14, [sp], #16
+    ldp x13, x12, [sp], #16
+    ldp x11, x10, [sp], #16
+    ldp x9, x8, [sp], #16
+    ldp x7, x6, [sp], #16
+    ldp x5, x4, [sp], #16
+    ldp x3, x2, [sp], #16
+    ldp x1, x0, [sp], #16
+
+    eret
+/* FIQ for EL1 */
+.global vector_fiq
+vector_fiq:
+    b .
+
 /* disable global interrupt of cpu */
 .global mx_interrupt_enable
 .type mx_interrupt_enable, %function
