@@ -40,13 +40,13 @@ typedef struct
     mx_timer_t timer;
 } mx_thread_t, *mx_thread_pt;
 
-typedef void (*mx_thread_exit_t) (mx_thread_pt thread);
+typedef void (*mx_thread_boot_t) (mx_thread_pt thread);
 
+void mx_thread_schedule (void);
 void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_size_t tick, mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_void_pt param);
 void mx_thread_start (mx_thread_pt thread);
 void mx_thread_sleep (mx_size_t ms);
 void mx_thread_exit (void);
-void mx_thread_schedule (void);
 void mx_thread_concede (void);
 
 #endif

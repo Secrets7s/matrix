@@ -4,16 +4,16 @@
 
 /**
  * function [ mx_thread_stack_init ] implementation
- * @prototype: mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_thread_exit_t exit, mx_thread_pt thread);
+ * @prototype: mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_thread_boot_t boot, mx_thread_pt thread);
  *      @param stack: the start address of stac
  *      @param size: the size of stack memory s
  *      @param entry: the entry point of thread
- *      @param exit: the exit handler of thread
+ *      @param boot: the boot handler of thread
  *      @param thread: the descriptor of thread
  *      @return: the top of stack
  * @desc: save the context of thread at the top of the stack, and return the top address of the stack
  */
-extern mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_thread_exit_t exit, mx_thread_pt thread);
+extern mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_thread_boot_t boot, mx_thread_pt thread);
 
 /**
  * function [ mx_thread_switch ] implementation
@@ -25,65 +25,25 @@ extern mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_size_t size, mx_thr
  */
 extern void mx_thread_switch (mx_void_pt from, mx_void_pt to);
 
-/* TODO: thread switch in interrupt */
+/**
+ * function [ mx_thread_switch_interrupt ] implementation
+ * @prototype: void mx_thread_switch_interrupt (mx_void_pt from, mx_void_pt to);
+ *      @param fromcontext: the context of from thread
+ *      @param from: the stack of source thread
+ *      @param to: the stack of target thread
+ * @desc: thread switch in interrupt environment
+ * @note: the interrupt in matrix-os can't be nesting
+ */
+extern void mx_thread_switch_interrupt (mx_void_pt fromcontext, mx_void_pt from, mx_void_pt to);
 
 /* the current active thread */
 static mx_thread_pt activetd = mx_null;
 
-static void thread_exit (mx_thread_pt thread)
-{
-    mx_int32_t exitcode;
-    exitcode = thread->entry(thread->param);
-    /* TODO: debug print */
-    console("%s exited, code = %d\n", thread->name, exitcode);
-    
-    mx_conductor.chstat(thread, MX_THREAD_STATUS_DEAD);
-    thread->status = MX_THREAD_STATUS_DEAD;
-
-    activetd = mx_null;
-    mx_thread_schedule();
-}
-
-void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_size_t tick,
-                     mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_void_pt param)
-{
-    /* initialize property */
-    thread->name = name;
-    thread->priority = priority;
-    thread->size = size;
-    thread->entry = entry;
-    thread->param = param;
-    thread->status = MX_THREAD_STATUS_INIT;
-    mx_list_init(&thread->list);
-    /* initialize the initial stack structure */
-    thread->stack = mx_thread_stack_init(stack, size, entry, thread_exit, thread);
-    /* initialize the timer of thread for time slice switching */
-    mx_timer_mount(&thread->timer);
-    mx_timer_control(&thread->timer, MX_TIMER_CONTROL_BEGCNT, (mx_void_pt)tick);
-
-    mx_conductor.insert(thread);
-}
-
-void mx_thread_start (mx_thread_pt thread)
-{
-    mx_conductor.chstat(thread, MX_THREAD_STATUS_READY);
-    thread->status = MX_THREAD_STATUS_READY;
-    if (activetd != mx_null)
-    {
-        mx_thread_schedule();
-    }
-}
-
-void mx_thread_sleep (mx_size_t ms)
-{
-
-}
-
-void mx_thread_exit ()
-{
-
-}
-
+/**
+ * do task schedule, it's invoked out of interrupt
+ * @param: void
+ * @return: void, this function never be return, thread switch in "mx_thread_switch"
+ */
 void mx_thread_schedule ()
 {
     mx_thread_pt targettd = mx_conductor.tdhigh(activetd);
@@ -107,6 +67,121 @@ void mx_thread_schedule ()
     }
 }
 
+/**
+ * do task schedule in interrupt, it's invoked by interrupt
+ * @param context: the context of thread witch is breaked by interrupt
+ * @return: void, this function never be return, thread switch in "mx_thread_switch_interrupt"
+ */
+void mx_thread_schedule_interrupt (mx_void_pt context)
+{
+    mx_thread_pt targettd = mx_conductor.tdhigh(activetd);
+    if (targettd != activetd)
+    {
+        mx_conductor.chstat(targettd, MX_THREAD_STATUS_RUNING);
+        targettd->status = MX_THREAD_STATUS_RUNING;
+
+        if (activetd == mx_null)
+        {
+            activetd = targettd;
+            mx_uint8_t nouse[2048];
+            mx_thread_switch_interrupt(context, (mx_void_pt)&nouse[2048], targettd->stack);
+        }
+        else
+        {
+            mx_thread_pt tmptd = activetd;
+            activetd = targettd;
+            mx_thread_switch_interrupt(context, tmptd->stack, targettd->stack);
+        }
+    }
+}
+
+/**
+ * boot the thread when the thread first execute, this function the real thread entry
+ * and do the remedial work after thread exited
+ * @note: this function should place in the context of thread (break-point), and set
+ *        the "call environment" to pass thread descriptor to it, ensure it be invoke
+ *        the first time the thread run.
+ * @param: the thread descriptor
+ * @return: void, this function never be return, thread switch in "mx_thread_schedule"
+ */
+static void thread_boot (mx_thread_pt thread)
+{
+    mx_int32_t exitcode;
+    exitcode = thread->entry(thread->param);
+    /* TODO: debug print */
+    console("%s exited, code = %d\n", thread->name, exitcode);
+    
+    mx_conductor.chstat(thread, MX_THREAD_STATUS_DEAD);
+    thread->status = MX_THREAD_STATUS_DEAD;
+
+    activetd = mx_null;
+    mx_thread_schedule();
+}
+
+/**
+ * mount a thread to the thread queue, the thread status will be set with "MX_THREAD_STATUS_INIT"
+ * @param thread: the thread descriptor
+ * @param name: the thread name
+ * @param priority: the thread priority, the smaller the value, the lower the priority
+ * @param tick: time slice, switching time between threads of the same priority
+ * @param stack: the stack start address of thread
+ * @param size: the stack space size
+ * @param entry: the entry point of thread
+ * @param param: the parameter of thread
+ * @return: void
+ */
+void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_size_t tick,
+                     mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_void_pt param)
+{
+    /* initialize property */
+    thread->name = name;
+    thread->priority = priority;
+    thread->size = size;
+    thread->entry = entry;
+    thread->param = param;
+    thread->status = MX_THREAD_STATUS_INIT;
+    mx_list_init(&thread->list);
+    /* initialize the initial stack structure */
+    thread->stack = mx_thread_stack_init(stack, size, entry, thread_boot, thread);
+    /* initialize the timer of thread for time slice switching */
+    mx_timer_mount(&thread->timer);
+    mx_timer_control(&thread->timer, MX_TIMER_CONTROL_BEGCNT, (mx_void_pt)tick);
+
+    mx_conductor.insert(thread);
+}
+
+/**
+ * start up a specified thread, this thread will run immediately if it priority higher than active thread
+ * @param thread: the thread descriptor
+ * @return: void, it will not return if there are threads running, or just mark the specified thread 
+ *                status is "MX_THREAD_STATUS_READY"
+ */
+void mx_thread_start (mx_thread_pt thread)
+{
+    mx_conductor.chstat(thread, MX_THREAD_STATUS_READY);
+    thread->status = MX_THREAD_STATUS_READY;
+    if (activetd != mx_null)
+    {
+        mx_thread_schedule();
+    }
+}
+
+void mx_thread_sleep (mx_size_t ms)
+{
+
+}
+
+void mx_thread_exit ()
+{
+
+}
+
+/**
+ * voluntarily give up the right to use the cpu, and it will find a higher priority thread or same priority than
+ * active thread to run
+ * @param: void
+ * @return: void, this function never be return, thread switch in "mx_thread_schedule"
+ */
 void mx_thread_concede ()
 {
     mx_thread_schedule();
