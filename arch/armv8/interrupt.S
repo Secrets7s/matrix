@@ -28,7 +28,18 @@ vector_irq:
 
     /* handler interrupt */
     // bl mx_interrupt_disable  // ARMv8 进入中断后，自动会将 DAIF 置 1，即关闭全局中断。
-    bl irq_trap
+
+    /* ack gicv3 */
+    bl getICC_IAR1              // 这个函数不能多次调用，否则会导致不触发中断
+    mov x28, x0
+    bl setICC_EOIR1
+
+    /* invoke interrupt distributor */
+    mov x0, x28
+    add x1, sp, #(30 * 8)       // the start address of context
+    bl mx_interrupt_handle
+    /* maybe not back if do schedule in interrupt handler */
+
     // bl mx_interrupt_enable   // 当前不用启动全局中断，因为 spsr_el1 中的中断掩码必然是 0, 因此当执行 eret 后，全局中断自动会打开
                                 // 如果在这里打开了全局中断，会导致下面在恢复上下文时，可能被其他中断打断，造成重大事故
     /* restore context */

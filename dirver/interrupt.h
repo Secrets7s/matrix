@@ -5,8 +5,12 @@
 /* the number of interrupts the system can support  */
 #define MX_INTERRUPT_NUM 128
 
-/* interrupt handler definition */
-typedef void (*mx_interrupt_handler_t) (void);
+/**
+ * interrupt handler definition
+ * @param context: the context before being interrupt, design for schedule in interrupt
+ * @return: void
+ */
+typedef void (*mx_interrupt_handler_t) (mx_void_pt context);
 
 /**
  * function [ mx_interrupt_disable ] implementation
@@ -30,6 +34,6 @@ extern void mx_interrupt_enable (void);
 void mx_interrupt_register (mx_size_t intno, mx_interrupt_handler_t handler);
 
 /* handle the interrupt by interrupt number */
-void mx_interrupt_handle (mx_size_t intno);
+void mx_interrupt_handle (mx_size_t intno, mx_void_pt context);
 
 #endif
