@@ -65,6 +65,7 @@ mx_thread_switch:
 .global mx_thread_switch_interrupt
 .type mx_thread_switch_interrupt, %function
 mx_thread_switch_interrupt:
+    sub x0, x0, #8
     add x1, x1, #8
     add x2, x2, #8
     add x5, x0, #16
