@@ -244,10 +244,6 @@ void mx_timer_tick ()
             pnext->curcnt ++;
             if (pnext->curcnt >= pnext->begcnt)
             {
-                if (pnext->func != mx_null)
-                {
-                    ((mx_timer_callback)(pnext->func))(pnext);
-                }
                 if (GETMSK(pnext->ctrl, TIMER_CTRL_ONESHOOT_MASK))
                 {
                     pnext->status = MX_TIMER_STATUS_TIMEOUT;
@@ -255,6 +251,10 @@ void mx_timer_tick ()
                 else
                 {
                     pnext->curcnt = 0;
+                }
+                if (pnext->func != mx_null)
+                {
+                    ((mx_timer_callback)(pnext->func))(pnext);
                 }
             }
         }
