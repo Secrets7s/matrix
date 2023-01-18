@@ -1,5 +1,4 @@
 #include "conductor.h"
-#include "general.h"
 
 static mx_list_pt threads = mx_null;
 static mx_list_pt ready = mx_null;
@@ -19,7 +18,7 @@ static void chstat_ready (mx_thread_pt thread)
     {
         mx_bool_t noinsert = mx_true;
         mx_list_foreach(ready, l, {
-            mx_thread_pt al_baset = container(l, mx_thread_t, list);
+            mx_thread_pt al_baset = mx_thread_container(l, list);
             if (thread->priority == al_baset->priority)
             {
                 mx_list_insert_after(l, &thread->list);
@@ -64,7 +63,7 @@ static void insert (mx_thread_pt thread)
     {
         mx_bool_t noinsert = mx_true;
         mx_list_foreach(threads, l, {
-            mx_thread_pt al_baset = container(l, mx_thread_t, list);
+            mx_thread_pt al_baset = mx_thread_container(l, list);
             if (thread->priority == al_baset->priority)
             {
                 mx_list_insert_after(l, &thread->list);
@@ -112,7 +111,7 @@ static void chstat (mx_thread_pt thread, mx_thread_status_t status)
 static mx_thread_pt tdhigh (mx_thread_pt activetd)
 {
     mx_thread_pt ret;
-    mx_thread_pt thread = container(ready, mx_thread_t, list);
+    mx_thread_pt thread = mx_thread_container(ready, list);
     if (activetd == mx_null)
     {
         ret = thread;
@@ -125,7 +124,7 @@ static mx_thread_pt tdhigh (mx_thread_pt activetd)
         }
         else
         {
-            mx_thread_pt next = container(activetd->list.next, mx_thread_t, list);
+            mx_thread_pt next = mx_thread_container(activetd->list.next, list);
             if (next->priority != thread->priority)
             {
                 ret = thread;
