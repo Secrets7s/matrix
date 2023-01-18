@@ -39,6 +39,8 @@ extern void mx_thread_switch_interrupt (mx_void_pt fromcontext, mx_void_pt from,
 
 /* the current active thread */
 static mx_thread_pt activetd = mx_null;
+/* schedule in timer interrupt flag */
+static mx_bool_t timerschedule = mx_false;
 
 /**
  * do task schedule, it's invoked out of interrupt
@@ -53,6 +55,8 @@ void mx_thread_schedule ()
     {
         mx_conductor.chstat(targettd, MX_THREAD_STATUS_RUNING);
         targettd->status = MX_THREAD_STATUS_RUNING;
+
+        mx_timer_restart(&targettd->timer);
 
         if (activetd == mx_null)
         {
@@ -82,6 +86,8 @@ void mx_thread_schedule_interrupt (mx_void_pt context)
     {
         mx_conductor.chstat(targettd, MX_THREAD_STATUS_RUNING);
         targettd->status = MX_THREAD_STATUS_RUNING;
+
+        mx_timer_restart(&targettd->timer);
 
         if (activetd == mx_null)
         {
@@ -121,6 +127,32 @@ static void thread_boot (mx_thread_pt thread)
     mx_thread_schedule();
 }
 
+void mx_thread_timer_check (mx_void_pt context)
+{
+    if (timerschedule)
+    {
+        timerschedule = mx_false;
+        mx_thread_schedule_interrupt(context);
+    }
+}
+
+static void thread_timer_handler (mx_timer_pt timer)
+{
+    mx_timer_reset(timer);
+    mx_thread_pt thread = mx_thread_container(timer, timer);
+    switch (thread->status)
+    {
+    case MX_THREAD_STATUS_RUNING:
+        /* need do schedule in interrupt */
+        timerschedule = mx_true;
+        break;
+    case MX_THREAD_STATUS_BLOCK:
+        mx_conductor.chstat(thread, MX_THREAD_STATUS_READY);
+        thread->status = MX_THREAD_STATUS_READY;
+        break;
+    }
+}
+
 /**
  * mount a thread to the thread queue, the thread status will be set with "MX_THREAD_STATUS_INIT"
  * @param thread: the thread descriptor
@@ -149,6 +181,7 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
     /* initialize the timer of thread for time slice switching */
     mx_timer_mount(&thread->timer);
     mx_timer_control(&thread->timer, MX_TIMER_CONTROL_BEGCNT, (mx_void_pt)tick);
+    mx_timer_control(&thread->timer, MX_TIMER_CONTROL_CALLBACK, (mx_void_pt)thread_timer_handler);
 
     mx_conductor.insert(thread);
 }
