@@ -1,6 +1,7 @@
 #include "thread.h"
 #include "console.h"
 #include "conductor.h"
+#include "interrupt.h"
 
 /**
  * function [ mx_thread_stack_init ] implementation
@@ -42,10 +43,11 @@ static mx_thread_pt activetd = mx_null;
 /**
  * do task schedule, it's invoked out of interrupt
  * @param: void
- * @return: void, this function never be return, thread switch in "mx_thread_switch"
+ * @return: void, when "mx_thread_switch" returned, it's be another thread
  */
 void mx_thread_schedule ()
 {
+    mx_interrupt_disable();
     mx_thread_pt targettd = mx_conductor.tdhigh(activetd);
     if (targettd != activetd)
     {
@@ -65,6 +67,7 @@ void mx_thread_schedule ()
             mx_thread_switch(tmptd->stack, targettd->stack);
         }
     }
+    mx_interrupt_enable();
 }
 
 /**

@@ -10,7 +10,7 @@ export OBJDUMP		?= aarch64-none-linux-gnu-objdump
 export OBJCOPY		?= aarch64-none-linux-gnu-objcopy
 # compiler arguments
 export CFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8-a+nofp+nosimd
-export LFLAGS		:= -T$(CURPATH)/link.lds
+export LFLAGS		:= -T$(CURPATH)/link.lds -Map $(BUILD)/$(TARGET).map
 # source file path
 export SRCDIRS		:=  $(CURPATH)/src	\
 						$(CURPATH)/drv	\

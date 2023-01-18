@@ -8,7 +8,6 @@
 #define VIRT_GICV3_GICR_BASEASSR 0x80a0000U
 
 extern mx_uint32_t GetAffinity();
-extern mx_uint32_t GetGICR(mx_uint32_t);
 
 static void interrupt_init ()
 {

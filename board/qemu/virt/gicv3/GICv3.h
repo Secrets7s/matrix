@@ -397,6 +397,8 @@ void SetSPISecurityAll(GICIGROUPRBits_t group);
 
 void Set_GICR_BaseAddr(void* addr);
 
+uint32_t GetGICR(uint32_t affinity);
+
 /*
  * WakeupGICR - wake up a Redistributor
  *
