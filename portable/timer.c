@@ -44,7 +44,7 @@ void mx_timer_umount (mx_timer_pt ptimer)
     mx_timer_pt pnext;
     if (pbase == ptimer)
     {
-        pbase = mx_null;
+        pbase = ptimer->next;
     }
     else
     {
