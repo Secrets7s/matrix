@@ -28,7 +28,7 @@ endif
 CFLAGS		+= $(_O)
 
 #### generate target file full path
-PROJPATH	:= $(shell pwd)
+PROJPATH	:= $(abspath ./)
 SRCDIRS		:= $(subst $(PROJPATH)/, , $(SRCDIRS))
 INCDIRS		:= $(subst $(PROJPATH)/, , $(INCDIRS))
 BUILD		:= $(subst $(PROJPATH)/, , $(BUILD))

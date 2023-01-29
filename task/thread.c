@@ -50,14 +50,20 @@ static mx_bool_t timerschedule = mx_false;
 void mx_thread_schedule ()
 {
     mx_interrupt_disable();
-    mx_thread_pt targettd = mx_conductor.tdhigh(activetd);
-    if (targettd != activetd)
+    /* get the highst priority thread */
+    mx_thread_pt targettd = mx_conductor.highest(activetd);
+    /* check whether the target thread is active thread */
+    if (targettd != mx_null && targettd != activetd)
     {
+        /* change the status of target thread to running */
         mx_conductor.chstat(targettd, MX_THREAD_STATUS_RUNING);
         targettd->status = MX_THREAD_STATUS_RUNING;
 
         mx_timer_restart(&targettd->timer);
 
+        /* two cases the activetd is null
+           1. the system startup first time and don't do schedule in the 'mxboot' function
+           2. the active thread dead and do schedule in 'thread_boot' function */
         if (activetd == mx_null)
         {
             activetd = targettd;
@@ -66,7 +72,7 @@ void mx_thread_schedule ()
         }
         else
         {
-            mx_thread_pt tmptd = activetd;
+            register mx_thread_pt tmptd = activetd;
             activetd = targettd;
             mx_thread_switch(tmptd->stack, targettd->stack);
         }
@@ -81,14 +87,20 @@ void mx_thread_schedule ()
  */
 void mx_thread_schedule_interrupt (mx_void_pt context)
 {
-    mx_thread_pt targettd = mx_conductor.tdhigh(activetd);
-    if (targettd != activetd)
+    /* get the highst priority thread */
+    mx_thread_pt targettd = mx_conductor.highest(activetd);
+    /* check whether the target thread is active thread */
+    if (targettd != mx_null && targettd != activetd)
     {
+        /* change the status of target thread to running */
         mx_conductor.chstat(targettd, MX_THREAD_STATUS_RUNING);
         targettd->status = MX_THREAD_STATUS_RUNING;
 
         mx_timer_restart(&targettd->timer);
-
+        
+        /* two cases the activetd is null
+           1. the system startup first time and don't do schedule in the 'mxboot' function
+           2. the active thread dead and do schedule in 'thread_boot' function */
         if (activetd == mx_null)
         {
             activetd = targettd;
@@ -97,7 +109,7 @@ void mx_thread_schedule_interrupt (mx_void_pt context)
         }
         else
         {
-            mx_thread_pt tmptd = activetd;
+            register mx_thread_pt tmptd = activetd;
             activetd = targettd;
             mx_thread_switch_interrupt(context, tmptd->stack, targettd->stack);
         }
@@ -116,14 +128,25 @@ void mx_thread_schedule_interrupt (mx_void_pt context)
 static void thread_boot (mx_thread_pt thread)
 {
     mx_int32_t exitcode;
+
+    /* go to the entry-point of thread*/
     exitcode = thread->entry(thread->param);
+
+    /* un-mount the timer of thread*/
+    mx_timer_umount(&thread->timer);
+
     /* TODO: debug print */
     console("%s exited, code = %d\n", thread->name, exitcode);
     
+    mx_interrupt_disable();
+    /* change the status of dead thread to MX_THREAD_STATUS_DEAD */
     mx_conductor.chstat(thread, MX_THREAD_STATUS_DEAD);
     thread->status = MX_THREAD_STATUS_DEAD;
-
+    /* set the active thread to null */
     activetd = mx_null;
+    mx_interrupt_enable();
+
+    /* do schedule the switch to another thread */
     mx_thread_schedule();
 }
 

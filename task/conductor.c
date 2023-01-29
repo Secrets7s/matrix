@@ -1,4 +1,5 @@
 #include "conductor.h"
+#include "list.h"
 
 static mx_list_pt threads = mx_null;
 static mx_list_pt ready = mx_null;
@@ -108,7 +109,7 @@ static void chstat (mx_thread_pt thread, mx_thread_status_t status)
     }
 }
 
-static mx_thread_pt tdhigh (mx_thread_pt activetd)
+static mx_thread_pt highest (mx_thread_pt activetd)
 {
     mx_thread_pt ret;
     mx_thread_pt thread = mx_thread_container(ready, list);
@@ -142,5 +143,5 @@ mx_conductor_t mx_conductor = {
     .insert = insert,
     .remove = remove,
     .chstat = chstat,
-    .tdhigh = tdhigh,
+    .highest = highest,
 };
