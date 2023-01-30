@@ -1,6 +1,8 @@
 #include "conductor.h"
 #include "list.h"
 
+/* the current active thread */
+static mx_thread_pt activetd = mx_null;
 static mx_list_pt threads = mx_null;
 static mx_list_pt ready = mx_null;
 
@@ -51,10 +53,10 @@ static void chstat_dead (mx_thread_pt thread)
         ready = thread->list.next == &thread->list ? mx_null : thread->list.next;
     }
     mx_list_remove(&thread->list);
-    mx_conductor.insert(thread);
+    mx_conductor_insert(thread);
 }
 
-static void insert (mx_thread_pt thread)
+void mx_conductor_insert (mx_thread_pt thread)
 {
     if (threads == mx_null)
     {
@@ -89,12 +91,12 @@ static void insert (mx_thread_pt thread)
     }
 }
 
-static void remove (mx_thread_pt thread)
+void mx_conductor_remove (mx_thread_pt thread)
 {
 
 }
 
-static void chstat (mx_thread_pt thread, mx_thread_status_t status)
+void mx_conductor_chstat (mx_thread_pt thread, mx_thread_status_t status)
 {
     switch (status)
     {
@@ -109,7 +111,7 @@ static void chstat (mx_thread_pt thread, mx_thread_status_t status)
     }
 }
 
-static mx_thread_pt highest (mx_thread_pt activetd)
+mx_thread_pt mx_conductor_highest (mx_thread_pt activetd)
 {
     mx_thread_pt ret;
     mx_thread_pt thread = mx_thread_container(ready, list);
@@ -123,7 +125,7 @@ static mx_thread_pt highest (mx_thread_pt activetd)
         {
             ret = thread;
         }
-        else
+        else if (thread->priority == activetd->priority)
         {
             mx_thread_pt next = mx_thread_container(activetd->list.next, list);
             if (next->priority != thread->priority)
@@ -138,10 +140,3 @@ static mx_thread_pt highest (mx_thread_pt activetd)
     }
     return ret;
 }
-
-mx_conductor_t mx_conductor = {
-    .insert = insert,
-    .remove = remove,
-    .chstat = chstat,
-    .highest = highest,
-};

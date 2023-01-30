@@ -51,12 +51,12 @@ void mx_thread_schedule ()
 {
     mx_interrupt_disable();
     /* get the highst priority thread */
-    mx_thread_pt targettd = mx_conductor.highest(activetd);
+    mx_thread_pt targettd = mx_conductor_highest(activetd);
     /* check whether the target thread is active thread */
     if (targettd != mx_null && targettd != activetd)
     {
         /* change the status of target thread to running */
-        mx_conductor.chstat(targettd, MX_THREAD_STATUS_RUNING);
+        mx_conductor_chstat(targettd, MX_THREAD_STATUS_RUNING);
         targettd->status = MX_THREAD_STATUS_RUNING;
 
         mx_timer_restart(&targettd->timer);
@@ -88,12 +88,12 @@ void mx_thread_schedule ()
 void mx_thread_schedule_interrupt (mx_void_pt context)
 {
     /* get the highst priority thread */
-    mx_thread_pt targettd = mx_conductor.highest(activetd);
+    mx_thread_pt targettd = mx_conductor_highest(activetd);
     /* check whether the target thread is active thread */
     if (targettd != mx_null && targettd != activetd)
     {
         /* change the status of target thread to running */
-        mx_conductor.chstat(targettd, MX_THREAD_STATUS_RUNING);
+        mx_conductor_chstat(targettd, MX_THREAD_STATUS_RUNING);
         targettd->status = MX_THREAD_STATUS_RUNING;
 
         mx_timer_restart(&targettd->timer);
@@ -140,7 +140,7 @@ static void thread_boot (mx_thread_pt thread)
     
     mx_interrupt_disable();
     /* change the status of dead thread to MX_THREAD_STATUS_DEAD */
-    mx_conductor.chstat(thread, MX_THREAD_STATUS_DEAD);
+    mx_conductor_chstat(thread, MX_THREAD_STATUS_DEAD);
     thread->status = MX_THREAD_STATUS_DEAD;
     /* set the active thread to null */
     activetd = mx_null;
@@ -170,7 +170,7 @@ static void thread_timer_handler (mx_timer_pt timer)
         timerschedule = mx_true;
         break;
     case MX_THREAD_STATUS_BLOCK:
-        mx_conductor.chstat(thread, MX_THREAD_STATUS_READY);
+        mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
         thread->status = MX_THREAD_STATUS_READY;
         break;
     }
@@ -206,7 +206,7 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
     mx_timer_control(&thread->timer, MX_TIMER_CONTROL_BEGCNT, (mx_void_pt)tick);
     mx_timer_control(&thread->timer, MX_TIMER_CONTROL_CALLBACK, (mx_void_pt)thread_timer_handler);
 
-    mx_conductor.insert(thread);
+    mx_conductor_insert(thread);
 }
 
 /**
@@ -217,7 +217,7 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
  */
 void mx_thread_start (mx_thread_pt thread)
 {
-    mx_conductor.chstat(thread, MX_THREAD_STATUS_READY);
+    mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
     thread->status = MX_THREAD_STATUS_READY;
     if (activetd != mx_null)
     {
