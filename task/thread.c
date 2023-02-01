@@ -37,8 +37,6 @@ extern void mx_thread_switch (mx_void_pt from, mx_void_pt to);
  */
 extern void mx_thread_switch_interrupt (mx_void_pt fromcontext, mx_void_pt from, mx_void_pt to);
 
-/* the current active thread */
-static mx_thread_pt activetd = mx_null;
 /* schedule in timer interrupt flag */
 static mx_bool_t timerschedule = mx_false;
 
@@ -50,31 +48,32 @@ static mx_bool_t timerschedule = mx_false;
 void mx_thread_schedule ()
 {
     mx_interrupt_disable();
+    /* get active thread */
+    mx_thread_pt activetd = mx_conductor_active();
     /* get the highst priority thread */
-    mx_thread_pt targettd = mx_conductor_highest(activetd);
+    mx_thread_pt targettd = mx_conductor_highest();
     /* check whether the target thread is active thread */
     if (targettd != mx_null && targettd != activetd)
     {
         /* change the status of target thread to running */
-        mx_conductor_chstat(targettd, MX_THREAD_STATUS_RUNING);
-        targettd->status = MX_THREAD_STATUS_RUNING;
+        mx_conductor_chstat(targettd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_RUNING);
 
-        mx_timer_restart(&targettd->timer);
+        /* change the active thread to target thread */
+        mx_conductor_chactive(targettd);
 
         /* two cases the activetd is null
            1. the system startup first time and don't do schedule in the 'mxboot' function
            2. the active thread dead and do schedule in 'thread_boot' function */
         if (activetd == mx_null)
         {
-            activetd = targettd;
             mx_uint8_t nouse[2048];
             mx_thread_switch((mx_void_pt)&nouse[2048], targettd->stack);
         }
         else
         {
-            register mx_thread_pt tmptd = activetd;
-            activetd = targettd;
-            mx_thread_switch(tmptd->stack, targettd->stack);
+            /* change the status of active thread to ready */
+            mx_conductor_chstat(activetd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_READY);
+            mx_thread_switch(activetd->stack, targettd->stack);
         }
     }
     mx_interrupt_enable();
@@ -87,31 +86,32 @@ void mx_thread_schedule ()
  */
 void mx_thread_schedule_interrupt (mx_void_pt context)
 {
+    /* get active thread */
+    mx_thread_pt activetd = mx_conductor_active();
     /* get the highst priority thread */
-    mx_thread_pt targettd = mx_conductor_highest(activetd);
+    mx_thread_pt targettd = mx_conductor_highest();
     /* check whether the target thread is active thread */
     if (targettd != mx_null && targettd != activetd)
     {
         /* change the status of target thread to running */
-        mx_conductor_chstat(targettd, MX_THREAD_STATUS_RUNING);
-        targettd->status = MX_THREAD_STATUS_RUNING;
+        mx_conductor_chstat(targettd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_RUNING);
 
-        mx_timer_restart(&targettd->timer);
+        /* change the active thread to target thread */
+        mx_conductor_chactive(targettd);
         
         /* two cases the activetd is null
            1. the system startup first time and don't do schedule in the 'mxboot' function
            2. the active thread dead and do schedule in 'thread_boot' function */
         if (activetd == mx_null)
         {
-            activetd = targettd;
             mx_uint8_t nouse[2048];
             mx_thread_switch_interrupt(context, (mx_void_pt)&nouse[2048], targettd->stack);
         }
         else
         {
-            register mx_thread_pt tmptd = activetd;
-            activetd = targettd;
-            mx_thread_switch_interrupt(context, tmptd->stack, targettd->stack);
+            /* change the status of active thread to ready */
+            mx_conductor_chstat(activetd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_READY);
+            mx_thread_switch_interrupt(context, activetd->stack, targettd->stack);
         }
     }
 }
@@ -140,16 +140,23 @@ static void thread_boot (mx_thread_pt thread)
     
     mx_interrupt_disable();
     /* change the status of dead thread to MX_THREAD_STATUS_DEAD */
-    mx_conductor_chstat(thread, MX_THREAD_STATUS_DEAD);
-    thread->status = MX_THREAD_STATUS_DEAD;
+    mx_conductor_chstat(thread, MX_THREAD_ACTION_NORMALEXIT, MX_THREAD_STATUS_DEAD);
+
     /* set the active thread to null */
-    activetd = mx_null;
+    mx_conductor_chactive(mx_null);
     mx_interrupt_enable();
 
     /* do schedule the switch to another thread */
     mx_thread_schedule();
 }
 
+/**
+ * check whether do schedule in system timer interrupt
+ * @param context: the context of breaked thread
+ * @return: void
+ * @note: called in system timer interrupt, this function never be return, so call it after
+ *        ack timer interrupt (such as GIC | Peripheral etc.) or other necessary things
+ */
 void mx_thread_timer_check (mx_void_pt context)
 {
     if (timerschedule)
@@ -161,23 +168,23 @@ void mx_thread_timer_check (mx_void_pt context)
 
 static void thread_timer_handler (mx_timer_pt timer)
 {
-    mx_timer_reset(timer);
     mx_thread_pt thread = mx_thread_container(timer, timer);
     switch (thread->status)
     {
+        /* case for time slice retation between the same priorities */
     case MX_THREAD_STATUS_RUNING:
-        /* need do schedule in interrupt */
-        timerschedule = mx_true;
+        timerschedule = mx_true;    // set flag, mark that need do schedule in interrupt
         break;
+        /* case for thread sleep */
     case MX_THREAD_STATUS_BLOCK:
-        mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
-        thread->status = MX_THREAD_STATUS_READY;
+        mx_conductor_chstat(thread, MX_THREAD_ACTION_TIMEOUT, MX_THREAD_STATUS_READY);
         break;
     }
 }
 
 /**
- * mount a thread to the thread queue, the thread status will be set with "MX_THREAD_STATUS_INIT"
+ * mount a thread to the thread queue
+ * @note: the thread status will be set with "MX_THREAD_STATUS_INIT"
  * @param thread: the thread descriptor
  * @param name: the thread name
  * @param priority: the thread priority, the smaller the value, the lower the priority
@@ -197,7 +204,6 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
     thread->size = size;
     thread->entry = entry;
     thread->param = param;
-    thread->status = MX_THREAD_STATUS_INIT;
     mx_list_init(&thread->list);
     /* initialize the initial stack structure */
     thread->stack = mx_thread_stack_init(stack, size, entry, thread_boot, thread);
@@ -205,7 +211,9 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
     mx_timer_mount(&thread->timer);
     mx_timer_control(&thread->timer, MX_TIMER_CONTROL_BEGCNT, (mx_void_pt)tick);
     mx_timer_control(&thread->timer, MX_TIMER_CONTROL_CALLBACK, (mx_void_pt)thread_timer_handler);
-
+    /* change the status of thread to init */
+    mx_conductor_chstat(thread, MX_THREAD_ACTION_INIT, MX_THREAD_STATUS_INIT);
+    /* insert the thread by conductor */
     mx_conductor_insert(thread);
 }
 
@@ -217,9 +225,10 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
  */
 void mx_thread_start (mx_thread_pt thread)
 {
-    mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
-    thread->status = MX_THREAD_STATUS_READY;
-    if (activetd != mx_null)
+    /* change the status of specified thread to ready */
+    mx_conductor_chstat(thread, MX_THREAD_ACTION_START, MX_THREAD_STATUS_READY);
+    /* we can't do schedule before initialization phase (until mx_boot function execution is completed) */
+    if (mx_conductor_active() != mx_null)
     {
         mx_thread_schedule();
     }
@@ -243,5 +252,14 @@ void mx_thread_exit ()
  */
 void mx_thread_concede ()
 {
-    mx_thread_schedule();
+    /* get active thread */
+    mx_thread_pt activetd = mx_conductor_active();
+
+    if (activetd != mx_null)
+    {
+        /* change the status of thread to ready */
+        mx_conductor_chstat(activetd, MX_THREAD_ACTION_CONCEDE, MX_THREAD_STATUS_READY);
+        /* do schedule */
+        mx_thread_schedule();
+    }
 }
