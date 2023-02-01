@@ -67,6 +67,10 @@ void mx_timer_launch (mx_timer_pt ptimer, mx_size_t count);
 void mx_timer_attach (mx_timer_pt ptimer, mx_timer_callback func);
 /* check whether the timer is timeout */
 mx_bool_t mx_timer_isok (mx_timer_pt ptimer);
+/* check whether the timer is enable */
+mx_bool_t mx_timer_isenable (mx_timer_pt ptimer);
+/* check whether the timer is disable */
+mx_bool_t mx_timer_isdisable (mx_timer_pt ptimer);
 /* get current count of the specified timer */
 mx_size_t mx_timer_current (mx_timer_pt ptimer);
 /* control the timer with specified mode */

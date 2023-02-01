@@ -185,6 +185,40 @@ mx_bool_t mx_timer_isok (mx_timer_pt ptimer)
 }
 
 /**
+ * check whether the timer is enable
+ * @param ptimer: the timer descriptor
+ * @return: void
+ */
+mx_bool_t mx_timer_isenable (mx_timer_pt ptimer)
+{
+    if (ptimer->status == MX_TIMER_STATUS_ENABLE)
+    {
+        return mx_true;
+    }
+    else
+    {
+        return mx_false;
+    }
+}
+
+/**
+ * check whether the timer is disable
+ * @param ptimer: the timer descriptor
+ * @return: void
+ */
+mx_bool_t mx_timer_isdisable (mx_timer_pt ptimer)
+{
+    if (ptimer->status == MX_TIMER_STATUS_DISABLE)
+    {
+        return mx_true;
+    }
+    else
+    {
+        return mx_false;
+    }
+}
+
+/**
  * get current count of the specified timer
  * @param ptimer: the timer descriptor
  * @return: current count
