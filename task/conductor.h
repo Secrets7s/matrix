@@ -22,10 +22,11 @@ void mx_conductor_remove (mx_thread_pt thread);
  * @param thread: the descriptor of thread
  * @param action: the action of change status
  * @param status: the target status to be convert
+ * @param param: self-defining data
  * @return: void
  * @note: called when the system change the status of thread
  */
-void mx_conductor_chstat (mx_thread_pt thread, mx_thread_action_t action, mx_thread_status_t status);
+void mx_conductor_chstat (mx_thread_pt thread, mx_thread_action_t action, mx_thread_status_t status, mx_void_pt param);
 /**
  * get the highest ready thread
  * @param: the active thread in system

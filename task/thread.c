@@ -56,7 +56,7 @@ void mx_thread_schedule ()
     if (targettd != mx_null && targettd != activetd)
     {
         /* change the status of target thread to running */
-        mx_conductor_chstat(targettd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_RUNING);
+        mx_conductor_chstat(targettd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_RUNING, mx_null);
 
         /* change the active thread to target thread */
         mx_conductor_chactive(targettd);
@@ -72,7 +72,7 @@ void mx_thread_schedule ()
         else
         {
             /* change the status of active thread to ready */
-            mx_conductor_chstat(activetd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_READY);
+            mx_conductor_chstat(activetd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_READY, mx_null);
             mx_thread_switch(activetd->stack, targettd->stack);
         }
     }
@@ -94,7 +94,7 @@ void mx_thread_schedule_interrupt (mx_void_pt context)
     if (targettd != mx_null && targettd != activetd)
     {
         /* change the status of target thread to running */
-        mx_conductor_chstat(targettd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_RUNING);
+        mx_conductor_chstat(targettd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_RUNING, mx_null);
 
         /* change the active thread to target thread */
         mx_conductor_chactive(targettd);
@@ -110,7 +110,7 @@ void mx_thread_schedule_interrupt (mx_void_pt context)
         else
         {
             /* change the status of active thread to ready */
-            mx_conductor_chstat(activetd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_READY);
+            mx_conductor_chstat(activetd, MX_THREAD_ACTION_SCHEDULE, MX_THREAD_STATUS_READY, mx_null);
             mx_thread_switch_interrupt(context, activetd->stack, targettd->stack);
         }
     }
@@ -140,7 +140,7 @@ static void thread_boot (mx_thread_pt thread)
     
     mx_interrupt_disable();
     /* change the status of dead thread to MX_THREAD_STATUS_DEAD */
-    mx_conductor_chstat(thread, MX_THREAD_ACTION_NORMALEXIT, MX_THREAD_STATUS_DEAD);
+    mx_conductor_chstat(thread, MX_THREAD_ACTION_NORMALEXIT, MX_THREAD_STATUS_DEAD, mx_null);
 
     /* set the active thread to null */
     mx_conductor_chactive(mx_null);
@@ -177,7 +177,8 @@ static void thread_timer_handler (mx_timer_pt timer)
         break;
         /* case for thread sleep */
     case MX_THREAD_STATUS_BLOCK:
-        mx_conductor_chstat(thread, MX_THREAD_ACTION_TIMEOUT, MX_THREAD_STATUS_READY);
+        mx_conductor_chstat(thread, MX_THREAD_ACTION_TIMEOUT, MX_THREAD_STATUS_READY, mx_null);
+        timerschedule = mx_true;    // set flag, mark that need do schedule in interrupt
         break;
     }
 }
@@ -212,7 +213,7 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
     mx_timer_control(&thread->timer, MX_TIMER_CONTROL_BEGCNT, (mx_void_pt)tick);
     mx_timer_control(&thread->timer, MX_TIMER_CONTROL_CALLBACK, (mx_void_pt)thread_timer_handler);
     /* change the status of thread to init */
-    mx_conductor_chstat(thread, MX_THREAD_ACTION_INIT, MX_THREAD_STATUS_INIT);
+    mx_conductor_chstat(thread, MX_THREAD_ACTION_INIT, MX_THREAD_STATUS_INIT, mx_null);
     /* insert the thread by conductor */
     mx_conductor_insert(thread);
 }
@@ -226,7 +227,7 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
 void mx_thread_start (mx_thread_pt thread)
 {
     /* change the status of specified thread to ready */
-    mx_conductor_chstat(thread, MX_THREAD_ACTION_START, MX_THREAD_STATUS_READY);
+    mx_conductor_chstat(thread, MX_THREAD_ACTION_START, MX_THREAD_STATUS_READY, mx_null);
     /* we can't do schedule before initialization phase (until mx_boot function execution is completed) */
     if (mx_conductor_active() != mx_null)
     {
@@ -236,7 +237,17 @@ void mx_thread_start (mx_thread_pt thread)
 
 void mx_thread_sleep (mx_size_t ms)
 {
-
+    // TODO: 需要跟规范的写法，考虑是否添加 timeslice 属性
+    /* get active thread */
+    mx_thread_pt activetd = mx_conductor_active();
+    /* back up time slice */
+    mx_size_t timebak = activetd->timer.begcnt;
+    /* change ths status of active thread to ready */
+    mx_conductor_chstat(activetd, MX_THREAD_ACTION_SLEEP, MX_THREAD_STATUS_BLOCK, (mx_void_pt)ms);
+    /* do schedule */
+    mx_thread_schedule();
+    /* recover time slice */
+    activetd->timer.begcnt = timebak;
 }
 
 void mx_thread_exit ()
@@ -258,7 +269,7 @@ void mx_thread_concede ()
     if (activetd != mx_null)
     {
         /* change the status of thread to ready */
-        mx_conductor_chstat(activetd, MX_THREAD_ACTION_CONCEDE, MX_THREAD_STATUS_READY);
+        mx_conductor_chstat(activetd, MX_THREAD_ACTION_CONCEDE, MX_THREAD_STATUS_READY, mx_null);
         /* do schedule */
         mx_thread_schedule();
     }
