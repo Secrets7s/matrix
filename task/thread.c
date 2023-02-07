@@ -242,7 +242,7 @@ void mx_thread_sleep (mx_size_t ms)
     mx_thread_pt activetd = mx_conductor_active();
     /* back up time slice */
     mx_size_t timebak = activetd->timer.begcnt;
-    /* change ths status of active thread to ready */
+    /* change this status of active thread to ready */
     mx_conductor_chstat(activetd, MX_THREAD_ACTION_SLEEP, MX_THREAD_STATUS_BLOCK, (mx_void_pt)ms);
     /* do schedule */
     mx_thread_schedule();

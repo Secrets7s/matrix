@@ -66,10 +66,10 @@ mx_inline static void ready_insert (mx_thread_pt thread)
 
 mx_inline static void ready_remove (mx_thread_pt thread)
 {
-    if (thread == activetd)
-    {
-        activetd = mx_null;
-    }
+    // if (thread == activetd)
+    // {
+    //     activetd = mx_null;
+    // }
     if (thread->priority == highest_begin->priority)
     {
         /* highest_begin == highest_end == thread */
@@ -121,27 +121,34 @@ mx_inline static void chstat_ready (mx_thread_pt thread, mx_thread_action_t acti
     case MX_THREAD_ACTION_START:
         mx_timer_reset(&thread->timer);
         ready_insert(thread);
+        thread->status = MX_THREAD_STATUS_READY;
         break;
     
     case MX_THREAD_ACTION_CONCEDE:
         mx_timer_reset(&thread->timer);
+        thread->status = MX_THREAD_STATUS_READY;
         break;
 
     case MX_THREAD_ACTION_TIMEOUT:
         mx_timer_reset(&thread->timer);
         ready_insert(thread);
+        thread->status = MX_THREAD_STATUS_READY;
         break;
 
     case MX_THREAD_ACTION_SCHEDULE:
-        /* check whether the old actived thread is highest priority now, if there have another higher
-           priority thread, pause the timer of old actived thread */
-        if (highest_begin->priority == thread->priority)
+        if (thread->status == MX_THREAD_STATUS_RUNING)
         {
-            mx_timer_reset(&thread->timer);
-        }
-        else
-        {
-            mx_timer_pause(&thread->timer);
+            /* check whether the old actived thread is highest priority now, if there have another higher
+               priority thread, pause the timer of old actived thread */
+            if (highest_begin->priority == thread->priority)
+            {
+                mx_timer_reset(&thread->timer);
+            }
+            else
+            {
+                mx_timer_pause(&thread->timer);
+            }
+            thread->status = MX_THREAD_STATUS_READY;
         }
         break;
     }
@@ -164,40 +171,7 @@ mx_inline static void chstat_dead (mx_thread_pt thread, mx_thread_action_t actio
     switch (action)
     {
     case MX_THREAD_ACTION_NORMALEXIT:
-        if (highest_begin == highest_end)
-        {
-            highest_begin = mx_thread_next(thread);
-            if (highest_begin == thread)
-            {
-                highest_begin = mx_null;
-                highest_end = mx_null;
-            }
-            else
-            {
-                /* check whether there have the same priority thread */
-                mx_list_foreach(highest_begin->list.next, l, {
-                    mx_thread_pt next = mx_thread_container(l, list);
-                    if (next->priority != highest_begin->priority || next == highest_begin)
-                    {
-                        highest_end = mx_thread_prev(next);
-                        break;
-                    }
-                });
-                mx_list_remove(&thread->list);
-            }
-        }
-        else
-        {
-            if (highest_begin == thread)
-            {
-                highest_begin = mx_thread_next(thread);
-            }
-            else if (highest_end == thread)
-            {
-                highest_end = mx_thread_prev(thread);
-            }
-            mx_list_remove(&thread->list);
-        }
+        ready_remove(thread);
         break;
     }
 }
@@ -212,7 +186,6 @@ void mx_conductor_chstat (mx_thread_pt thread, mx_thread_action_t action, mx_thr
 
     case MX_THREAD_STATUS_READY:
         chstat_ready(thread, action);
-        thread->status = MX_THREAD_STATUS_READY;
         break;
 
     case MX_THREAD_STATUS_BLOCK:
@@ -241,6 +214,30 @@ mx_thread_pt mx_conductor_highest ()
     if (activetd == mx_null)
     {
         ret = highest_begin;
+    }
+    else if (activetd->status == MX_THREAD_STATUS_BLOCK)
+    {
+        ret = highest_begin;
+        if (highest_begin != highest_end)
+        {
+            mx_bool_t mark = mx_false;
+            mx_list_foreach(&highest_begin->list, l, {
+                mx_thread_pt th = mx_thread_container(l, list);
+                if (th == highest_end)
+                {
+                    mark = mx_true;
+                }
+                if (mx_timer_ispause(&th->timer))
+                {
+                    ret = th;
+                    break;
+                }
+                if (mark)
+                {
+                    break;
+                }
+            });
+        }
     }
     else
     {
@@ -282,7 +279,7 @@ mx_thread_pt mx_conductor_active (void)
 
 void mx_conductor_chactive (mx_thread_pt newtd)
 {
-    /* more than one of the same priority */
+    /* more than one of the same priority */    /* TODO: 多余了，在 mx_conductor_chstat 已经启动过了 */
     if (newtd != mx_null && highest_begin != highest_end)
     {
         mx_timer_start(&newtd->timer);
