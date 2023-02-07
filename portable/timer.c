@@ -219,6 +219,23 @@ mx_bool_t mx_timer_isdisable (mx_timer_pt ptimer)
 }
 
 /**
+ * check whether the timer is paused
+ * @param ptimer: the timer descriptor
+ * @return: void
+ */
+mx_bool_t mx_timer_ispause (mx_timer_pt ptimer)
+{
+    if (ptimer->status == MX_TIMER_STATUS_PAUSE)
+    {
+        return mx_true;
+    }
+    else
+    {
+        return mx_false;
+    }
+}
+
+/**
  * get current count of the specified timer
  * @param ptimer: the timer descriptor
  * @return: current count

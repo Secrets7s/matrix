@@ -71,6 +71,8 @@ mx_bool_t mx_timer_isok (mx_timer_pt ptimer);
 mx_bool_t mx_timer_isenable (mx_timer_pt ptimer);
 /* check whether the timer is disable */
 mx_bool_t mx_timer_isdisable (mx_timer_pt ptimer);
+/* check whether the timer is paused */
+mx_bool_t mx_timer_ispause (mx_timer_pt ptimer);
 /* get current count of the specified timer */
 mx_size_t mx_timer_current (mx_timer_pt ptimer);
 /* control the timer with specified mode */
