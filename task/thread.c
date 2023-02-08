@@ -1,3 +1,7 @@
+/**
+ * @attention: 当前的线程切换框架不能很好地支撑 ITC，需要完善！！！
+ */
+
 #include "thread.h"
 #include "console.h"
 #include "conductor.h"
