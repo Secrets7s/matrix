@@ -60,16 +60,6 @@ void mx_timer_umount (mx_timer_pt ptimer)
 }
 
 /**
- * get the status of timer
- * @param ptimer: the timer descriptor
- * @return: the timer status
- */
-mx_timer_status_t mx_timer_status (mx_timer_pt ptimer)
-{
-    return ptimer->status;
-}
-
-/**
  * reset the spcified timer and stop it
  * @param ptimer: the timer descriptor
  * @return: void
@@ -162,9 +152,19 @@ void mx_timer_launch (mx_timer_pt ptimer, mx_size_t count)
  * @param func: the call back function
  * @return: void
  */
-void mx_timer_attach (mx_timer_pt ptimer, mx_timer_callback func)
+void mx_timer_attach (mx_timer_pt ptimer, mx_timer_func_t func)
 {
     ptimer->func = func;
+}
+
+/**
+ * get the status of timer
+ * @param ptimer: the timer descriptor
+ * @return: the timer status
+ */
+mx_timer_status_t mx_timer_status (mx_timer_pt ptimer)
+{
+    return ptimer->status;
 }
 
 /**
@@ -172,7 +172,7 @@ void mx_timer_attach (mx_timer_pt ptimer, mx_timer_callback func)
  * @param ptimer: the timer descriptor
  * @return: void
  */
-mx_bool_t mx_timer_isok (mx_timer_pt ptimer)
+mx_bool_t mx_timer_istimeout (mx_timer_pt ptimer)
 {
     if (ptimer->status == MX_TIMER_STATUS_TIMEOUT)
     {
@@ -246,6 +246,17 @@ mx_size_t mx_timer_current (mx_timer_pt ptimer)
 }
 
 /**
+ * set the timer callback function of the specified timer
+ * @param ptimer: the timer descriptor
+ * @param func: the callback function
+ * @return: void
+ */
+void mx_timer_function (mx_timer_pt ptimer, mx_timer_func_t func)
+{
+    ptimer->func = func;
+}
+
+/**
  * control the timer with specified mode
  * @param ptimer: the timer descriptor
  * @param mode: control mode
@@ -273,7 +284,7 @@ void mx_timer_control (mx_timer_pt ptimer, mx_timer_control_t mode, mx_void_pt p
         ptimer->curcnt = (mx_size_t)parg;
         break;
     case MX_TIMER_CONTROL_CALLBACK:
-        ptimer->func = (mx_timer_callback)parg;
+        ptimer->func = (mx_timer_func_t)parg;
         break;
     }
 }
@@ -305,7 +316,7 @@ void mx_timer_tick ()
                 }
                 if (pnext->func != mx_null)
                 {
-                    ((mx_timer_callback)(pnext->func))(pnext);
+                    ((mx_timer_func_t)(pnext->func))(pnext);
                 }
             }
         }

@@ -32,23 +32,21 @@ typedef enum
 /* timer object definition */
 typedef struct mx_timer
 {
-    mx_uint8_t  status;
-    mx_uint8_t  ctrl;
+    mx_uint8_t status;
+    mx_uint8_t ctrl;
     mx_size_t begcnt;
     mx_size_t curcnt;
-    mx_void_pt  func;
+    mx_void_pt func;
     struct mx_timer* next;
 } mx_timer_t, *mx_timer_pt;
 
 /* prototype of timer callback function */
-typedef void (* mx_timer_callback) (mx_timer_pt timer);
+typedef void (* mx_timer_func_t) (mx_timer_pt timer);
 
 /* mount a timer to system */
 void mx_timer_mount (mx_timer_pt ptimer);
 /* umount a timer from system */
 void mx_timer_umount (mx_timer_pt ptimer);
-/* get the status of timer */
-mx_timer_status_t mx_timer_status (mx_timer_pt ptimer);
 /* reset the spcified timer and stop it */
 void mx_timer_reset (mx_timer_pt ptimer);
 /* clear and replace the timer configuration and stop it */
@@ -64,9 +62,11 @@ void mx_timer_stop (mx_timer_pt ptimer);
 /* start the timer with new configuration */
 void mx_timer_launch (mx_timer_pt ptimer, mx_size_t count);
 /* bind a call back function to the timer */
-void mx_timer_attach (mx_timer_pt ptimer, mx_timer_callback func);
+void mx_timer_attach (mx_timer_pt ptimer, mx_timer_func_t func);
+/* get the status of timer */
+mx_timer_status_t mx_timer_status (mx_timer_pt ptimer);
 /* check whether the timer is timeout */
-mx_bool_t mx_timer_isok (mx_timer_pt ptimer);
+mx_bool_t mx_timer_istimeout (mx_timer_pt ptimer);
 /* check whether the timer is enable */
 mx_bool_t mx_timer_isenable (mx_timer_pt ptimer);
 /* check whether the timer is disable */
@@ -75,6 +75,8 @@ mx_bool_t mx_timer_isdisable (mx_timer_pt ptimer);
 mx_bool_t mx_timer_ispause (mx_timer_pt ptimer);
 /* get current count of the specified timer */
 mx_size_t mx_timer_current (mx_timer_pt ptimer);
+/* set the timer callback function of the specified timer */
+void mx_timer_function (mx_timer_pt ptimer, mx_timer_func_t func);
 /* control the timer with specified mode */
 void mx_timer_control (mx_timer_pt ptimer, mx_timer_control_t mode, mx_void_pt parg);
 /* timer driver function */
