@@ -1,0 +1,63 @@
+#include "device.h"
+
+/* base device pointer */
+volatile static mx_device_pt devbase = mx_null;
+
+/**
+ * mount the specified device to system
+ * @param pdev: the descriptor of device
+ * @param name: the name of device
+ * @param ops: the operations of device
+ * @return: void
+ */
+void mx_device_mount (mx_device_pt pdev, char* name, mx_device_ops_pt ops, mx_void_pt data)
+{
+    pdev->name = name;
+    pdev->data = data;
+    pdev->seek = 0;
+
+    if (devbase == mx_null)
+    {
+        mx_list_init(&pdev->list);
+        devbase = pdev;
+    }
+    else
+    {
+        mx_list_insert_before(&devbase->list, &pdev->list);
+    }
+}
+
+void mx_device_umount (mx_device_pt pdev)
+{
+    mx_list_remove(&pdev->list);
+}
+
+mx_bool_t mx_device_open (mx_device_pt pdev)
+{
+    mx_device_ops_pt ops = pdev->ops;
+    return ops->open(pdev);
+}
+
+mx_bool_t mx_device_close (mx_device_pt pdev)
+{
+    mx_device_ops_pt ops = pdev->ops;
+    return ops->close(pdev);
+}
+
+mx_size_t mx_device_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
+{
+    mx_device_ops_pt ops = pdev->ops;
+    return ops->read(pdev, buf, size);
+}
+
+mx_size_t mx_device_write (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
+{
+    mx_device_ops_pt ops = pdev->ops;
+    return ops->write(pdev, buf, size);
+}
+
+mx_size_t mx_device_ctrl (mx_device_pt pdev, mx_device_ctrl_t ctrl, mx_void_pt arg)
+{
+    mx_device_ops_pt ops = pdev->ops;
+    return ops->ctrl(pdev, ctrl, arg);
+}
