@@ -9,7 +9,7 @@
  * @return: void
  * @note: called when the system inster a thread
  */
-void mx_conductor_insert (mx_thread_pt thread);
+void mx_conductor_add (mx_thread_pt thread);
 /**
  * remove a thread callback definition
  * @param thread: the descriptor of thread to be remove
@@ -26,7 +26,7 @@ void mx_conductor_remove (mx_thread_pt thread);
  * @return: void
  * @note: called when the system change the status of thread
  */
-void mx_conductor_chstat (mx_thread_pt thread, mx_thread_action_t action, mx_thread_status_t status, mx_void_pt param);
+void mx_conductor_chstat (mx_thread_pt thread, mx_thread_status_t status);
 /**
  * get the highest ready thread
  * @param: the active thread in system
@@ -35,6 +35,8 @@ void mx_conductor_chstat (mx_thread_pt thread, mx_thread_action_t action, mx_thr
  *        priority thread
  */
 mx_thread_pt mx_conductor_highest (void);
+
+mx_bool_t mx_conductor_hascrew(void);
 
 mx_thread_pt mx_conductor_active (void);
 void mx_conductor_chactive (mx_thread_pt newtd);

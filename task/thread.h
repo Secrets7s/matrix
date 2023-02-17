@@ -32,20 +32,6 @@ typedef enum
 } mx_thread_status_t;
 
 /**
- * the action of change status definition
- */
-typedef enum
-{
-    MX_THREAD_ACTION_CONCEDE = 0,   // thread concede action
-    MX_THREAD_ACTION_SLEEP,         // thread sleep action
-    MX_THREAD_ACTION_TIMEOUT,       // thread timeout action
-    MX_THREAD_ACTION_SCHEDULE,      // do schedule action
-    MX_THREAD_ACTION_NORMALEXIT,    // thread normal exit action
-    MX_THREAD_ACTION_INIT,          // thread initial action
-    MX_THREAD_ACTION_START,         // thread start action
-} mx_thread_action_t;
-
-/**
  * thread entry point function definition
  * @param param: the argument of thread
  * @return: void
@@ -60,6 +46,7 @@ typedef struct
     /* base information of thread */
     char* name;
     mx_uint8_t status;
+    mx_void_pt data;
     /* entry point of thread */
     mx_void_pt param;           // parameter of thread
     mx_thread_entry_t entry;    // entry point of thread
@@ -69,6 +56,7 @@ typedef struct
     /* schedule correlation */
     mx_uint8_t priority;        // schedule priority
     mx_timer_t timer;           // thread timer
+    mx_size_t count;            // time slice count
     mx_list_t list;             // linked list
 } mx_thread_t, *mx_thread_pt;
 

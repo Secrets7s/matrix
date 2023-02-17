@@ -8,7 +8,7 @@ static mx_thread_pt highest_begin = mx_null;
 /* highest ready thread end */
 static mx_thread_pt highest_end = mx_null;
 
-void mx_conductor_insert (mx_thread_pt thread) { /* do nothing */ }
+void mx_conductor_add (mx_thread_pt thread) { /* do nothing */ }
 
 void mx_conductor_remove (mx_thread_pt thread) { /* do nothing */ }
 
