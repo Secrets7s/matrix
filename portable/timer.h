@@ -47,6 +47,8 @@ typedef void (* mx_timer_func_t) (mx_timer_pt timer);
 void mx_timer_mount (mx_timer_pt ptimer);
 /* umount a timer from system */
 void mx_timer_umount (mx_timer_pt ptimer);
+/* init the spcified timer */
+void mx_timer_init (mx_timer_pt ptimer, mx_size_t count);
 /* reset the spcified timer and stop it */
 void mx_timer_reset (mx_timer_pt ptimer);
 /* clear and replace the timer configuration and stop it */

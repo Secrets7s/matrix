@@ -60,6 +60,19 @@ void mx_timer_umount (mx_timer_pt ptimer)
 }
 
 /**
+ * init the spcified timer
+ * @param ptimer: the timer descriptor
+ * @param count: the timer count
+ * @return: void
+ */
+void mx_timer_init (mx_timer_pt ptimer, mx_size_t count)
+{
+    ptimer->begcnt = count;
+    ptimer->curcnt = 0;
+    ptimer->status = MX_TIMER_STATUS_DISABLE;
+}
+
+/**
  * reset the spcified timer and stop it
  * @param ptimer: the timer descriptor
  * @return: void
