@@ -51,3 +51,20 @@ void mx_list_remove (mx_list_pt l)
     l->prev = l;
     l->next = l;
 }
+
+/**
+ * get the count of list
+ * @param: the list pointer
+ * @return: the count of list
+ */
+mx_size_t mx_list_count (mx_list_pt tl)
+{
+    mx_size_t count = 0;
+    if (tl != mx_null)
+    {
+        mx_list_foreach(tl, l, {
+            count ++;
+        });
+    }
+    return count;
+}

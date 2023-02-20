@@ -59,9 +59,10 @@ void mx_thread_schedule ()
     /* check whether the target thread is active thread */
     if (targettd != mx_null && targettd != activetd)
     {
-        /* 检查是否有同等优先级的线程 */
-        if (mx_conductor_hascrew())
+        /* if the highest priority group has more than 1 thread, than need do time-slice switch */
+        if (mx_conductor_hascrew(targettd))
         {
+            /* the time status is pause means that the target thread is doing time-slice when be breaked */
             if (mx_timer_ispause(&targettd->timer))
             {
                 mx_timer_start(&targettd->timer);
@@ -83,15 +84,18 @@ void mx_thread_schedule ()
            2. the active thread dead and do schedule in 'thread_boot' function */
         if (activetd == mx_null)
         {
+            /* FIXME: here need a better way to handle it */
             mx_uint8_t nouse[2048];
             mx_thread_switch((mx_void_pt)&nouse[2048], targettd->stack);
         }
         else
         {
-            /* 如果线程状态正在运行，则表示没有其他特殊动作，直接将线程改为 ready */
+            /* if the status of active thread is runing, means that no special operations. e.g. sleep */
             if (activetd->status == MX_THREAD_STATUS_RUNING)
             {
                 mx_conductor_chstat(activetd, MX_THREAD_STATUS_READY);
+                /* if the timer status of active thread is enable, means it's do time slice cycle,
+                   thus need stop the time of active thread */
                 if (mx_timer_isenable(&activetd->timer))
                 {
                     mx_timer_stop(&activetd->timer);
@@ -118,8 +122,7 @@ void mx_thread_schedule_interrupt (mx_void_pt context)
     /* check whether the target thread is active thread */
     if (targettd != mx_null && targettd != activetd)
     {
-        /* 检查是否有同等优先级的线程 */
-        if (mx_conductor_hascrew())
+        if (mx_conductor_hascrew(targettd))
         {
             if (mx_timer_ispause(&targettd->timer))
             {
@@ -142,15 +145,18 @@ void mx_thread_schedule_interrupt (mx_void_pt context)
            2. the active thread dead and do schedule in 'thread_boot' function */
         if (activetd == mx_null)
         {
+            /* FIXME: here need a better way to handle it */
             mx_uint8_t nouse[2048];
             mx_thread_switch_interrupt(context, (mx_void_pt)&nouse[2048], targettd->stack);
         }
         else
         {
-            /* 如果线程状态正在运行，则表示没有其他特殊动作，直接将线程改为 ready */
+            /* if the status of active thread is runing, means that no special operations. e.g. sleep */
             if (activetd->status == MX_THREAD_STATUS_RUNING)
             {
                 mx_conductor_chstat(activetd, MX_THREAD_STATUS_READY);
+                /* if the timer status of active thread is enable, means it's do time slice cycle,
+                   thus need stop the time of active thread */
                 if (mx_timer_isenable(&activetd->timer))
                 {
                     mx_timer_stop(&activetd->timer);
@@ -220,11 +226,12 @@ static void thread_timer_handler (mx_timer_pt timer)
         /* case for time slice retation between the same priorities */
     case MX_THREAD_STATUS_RUNING:
         timerschedule = mx_true;    // set flag, mark that need do schedule in interrupt
+        mx_timer_reset(timer);
         break;
         /* case for thread sleep */
     case MX_THREAD_STATUS_BLOCK:
         mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
-        mx_timer_init(&thread->timer, thread->count);
+        mx_timer_init(timer, thread->count);
         timerschedule = mx_true;    // set flag, mark that need do schedule in interrupt
         break;
     }
@@ -244,7 +251,7 @@ static void thread_timer_handler (mx_timer_pt timer)
  * @return: void
  */
 void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_size_t tick,
-                     mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_void_pt param)
+                      mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_void_pt param)
 {
     /* initialize property */
     thread->name = name;
@@ -263,7 +270,7 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
     /* change the status of thread to init */
     mx_conductor_chstat(thread, MX_THREAD_STATUS_INIT);
     /* insert the thread by conductor */
-    mx_conductor_insert(thread);
+    mx_conductor_add(thread);
 }
 
 /**
@@ -287,20 +294,28 @@ void mx_thread_sleep (mx_size_t ms)
 {
     /* get active thread */
     mx_thread_pt activetd = mx_conductor_active();
-    /* back up time slice */
-    mx_size_t timebak = activetd->timer.begcnt;
     /* change this status of active thread to ready */
     mx_conductor_chstat(activetd, MX_THREAD_STATUS_BLOCK);
+    /* launch the timer of block to periodically wake-up self */
     mx_timer_launch(&activetd->timer, MX_TIMER_MS(ms));
     /* do schedule */
     mx_thread_schedule();
-    /* recover time slice */
-    activetd->timer.begcnt = timebak;
 }
 
 void mx_thread_exit ()
 {
+    /* get active thread */
+    mx_thread_pt activetd = mx_conductor_active();
 
+    if (activetd != mx_null)
+    {
+        /* change the status of thread to dead */
+        mx_conductor_chstat(activetd, MX_THREAD_STATUS_DEAD);
+        /* reset timer to cancel the time-slice */
+        mx_timer_reset(&activetd->timer);
+        /* do schedule */
+        mx_thread_schedule();
+    }
 }
 
 /**
@@ -318,6 +333,8 @@ void mx_thread_concede ()
     {
         /* change the status of thread to ready */
         mx_conductor_chstat(activetd, MX_THREAD_STATUS_READY);
+        /* reset timer to cancel the time-slice */
+        mx_timer_reset(&activetd->timer);
         /* do schedule */
         mx_thread_schedule();
     }
