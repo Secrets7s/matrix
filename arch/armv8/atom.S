@@ -1,0 +1,43 @@
+.define LOCKED 0xACCAACCAEEEEEEEE
+.define UNLOCK 0x0000000000000000
+
+.section .text, "ax"
+
+.global mx_atom_lock
+.type mx_atom_lock, "function"
+mx_atom_lock:
+    stp x3, x2, [sp, #-16]!
+    stp x5, x4, [sp, #-16]!
+
+    mov x3, #LOCKED
+    swp x2, x3, [x0]
+    cbnz x2, 1f
+    /* set owner */
+    str x1, [x0, #8]
+    mov x0, #0x01
+    b 2f
+1:
+    mov x0, #0x00
+2:
+    ldp x5, x4, [sp], #16
+    ldp x3, x2, [sp], #16
+    ret
+
+.global mx_atom_unlock
+.type mx_atom_unlock, "function"
+mx_atom_unlock:
+    stp x3, x2, [sp, #-16]!
+
+    mov x3, #LOCKED
+    swp x2, x3, [x0]
+    cbz x2, 1f
+    /* check owner */
+    ldr x3, [x0, #8]
+    cmp x1, x3
+    beq 1f
+    b 2f
+1:
+    /* set atom.flag = 0 */
+    str xzr, [x0]
+2:
+    ldp x3, x2, [sp], #16
