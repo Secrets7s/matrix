@@ -8,6 +8,8 @@ typedef struct
     mx_void_pt owner;
 } mx_atom_t, *mx_atom_pt;
 
+void mx_atom_init (mx_atom_pt patom);
+
 /**
  * lock the specified atomic lock
  * @param patom: atomic lock

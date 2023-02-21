@@ -31,3 +31,21 @@
 ## 线程结构体中的 timer 作用
 
 线程 timer 的作用是用于对运行状态或非运行状态的倒计时，这两个状态互相冲突，因此只需要有一个 timer 对象即可实现。
+
+# 重大变故
+
+## 为了让编译器支持原子操作指令 SWP 进行如下变更
+
+修改 board/qemu/virt/Makefile 文件中的编译选项：
+
+```
+export CFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8-a+nofp+nosimd
+改为
+export CFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd
+```
+
+qemu 的 -cpu 选项更改为 "max"：
+
+```
+qemu-system-aarch64 -cpu max -M virt,gic-version=3 -kernel ./build/matrix.bin -nographic
+```

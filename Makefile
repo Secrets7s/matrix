@@ -4,6 +4,7 @@
 -include ./utils/config.mk
 -include ./task/config.mk
 -include ./dirver/config.mk
+-include ./itc/config.mk
 
 #### makefile's arguments
 _V			:= 0

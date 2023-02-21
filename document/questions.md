@@ -160,3 +160,21 @@ linux 下有个 __stringify 宏就是为了解决这个问题的。
 ## ARMv8 在进入中断后，会自动将 CPU 全局中断关闭
 
 进入中断后，会自动将 DAIF 所有位置 1，即关闭所有全局中断，这样设计是合理的，否则进中断后，又来中断了，我们都来不及去保存。
+
+## ARMv8 中的原子操作相关的坑
+
+在 ARMv8 中，不支持原子操作指令 `CAS`, `SWP` 等，但是在 ARMv8.1 中支持！可以通过修改编译选项 -march 让编译器支持编译这些指令：
+
+```
+-march=armv8.1-a
+或
+-march=armv8-a+lse
+```
+
+> 在 `Arm Architecture Reference Manual Armv8, for Armv8-A architecture profile` 文档的第 `A2.4.1` 小节，描述了 ARMv8.1 的新特性。
+
+上面这个操作只是修改了编译器选项，生成了 ARMv8.1 的机器代码，如果要放到 QEMU 上运行的话，需要 QEMU 指定的 CPU 架构是 ARMv8.1 的，而像 Cortex-A53/57/72 这些 CPU 的架构都是 ARMv8 的，不支持原子操作指令，经过我的摸索，发现有个 `max` 的 CPU 支持，我则把 QEMU 的 CPU 改成了 max：
+
+```
+qemu-system-aarch64 -cpu max
+```
