@@ -3,12 +3,20 @@
 
 .section .text, "ax"
 
+/**
+ * initialize the specified atom
+ * @prototype: void mx_atom_init (mx_atom_pt patom);
+ */
 .global mx_atom_init
 .type mx_atom_init, "function"
 mx_atom_init:
     stp xzr, xzr, [x0]
     ret
 
+/**
+ * lock the specified atomic lock
+ * @prototype: mx_bool_t mx_atom_lock (mx_atom_pt patom, mx_void_pt owner);
+ */
 .global mx_atom_lock
 .type mx_atom_lock, "function"
 mx_atom_lock:
@@ -29,6 +37,10 @@ mx_atom_lock:
     ldp x3, x2, [sp], #16
     ret
 
+/**
+ * unlock the specified atomic lock
+ * @prototype: void mx_atom_unlock (mx_atom_pt patom, mx_void_pt owner);
+ */
 .global mx_atom_unlock
 .type mx_atom_unlock, "function"
 mx_atom_unlock:
