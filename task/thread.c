@@ -95,10 +95,10 @@ void mx_thread_schedule ()
             {
                 mx_conductor_chstat(activetd, MX_THREAD_STATUS_READY);
                 /* if the timer status of active thread is enable, means it's do time slice cycle,
-                   thus need stop the time of active thread */
+                   thus need pause the time of active thread */
                 if (mx_timer_isenable(&activetd->timer))
                 {
-                    mx_timer_stop(&activetd->timer);
+                    mx_timer_pause(&activetd->timer);
                 }
             }
             /* do switch */
@@ -156,10 +156,10 @@ void mx_thread_schedule_interrupt (mx_void_pt context)
             {
                 mx_conductor_chstat(activetd, MX_THREAD_STATUS_READY);
                 /* if the timer status of active thread is enable, means it's do time slice cycle,
-                   thus need stop the time of active thread */
+                   thus need pause the time of active thread */
                 if (mx_timer_isenable(&activetd->timer))
                 {
-                    mx_timer_stop(&activetd->timer);
+                    mx_timer_pause(&activetd->timer);
                 }
             }
             /* do switch */
@@ -292,12 +292,82 @@ void mx_thread_start (mx_thread_pt thread)
 
 void mx_thread_sleep (mx_size_t ms)
 {
-    /* get active thread */
-    mx_thread_pt activetd = mx_conductor_active();
-    /* change this status of active thread to ready */
-    mx_conductor_chstat(activetd, MX_THREAD_STATUS_BLOCK);
-    /* launch the timer of block to periodically wake-up self */
-    mx_timer_launch(&activetd->timer, MX_TIMER_MS(ms));
+    if (ms != 0)
+    {
+        /* get active thread */
+        mx_thread_pt activetd = mx_conductor_active();
+        /* change this status of active thread to ready */
+        mx_conductor_chstat(activetd, MX_THREAD_STATUS_BLOCK);
+        /* launch the timer of block to periodically wake-up self */
+        mx_timer_launch(&activetd->timer, MX_TIMER_MS(ms));
+        /* do schedule */
+        mx_thread_schedule();
+    }
+}
+
+void mx_thread_suspend (mx_thread_pt pthread, mx_size_t tick)
+{
+    if (pthread->status == MX_THREAD_STATUS_RUNING || pthread->status == MX_THREAD_STATUS_READY)
+    {
+        /* change this status of active thread to ready */
+        mx_conductor_chstat(pthread, MX_THREAD_STATUS_BLOCK);
+        if (tick != 0)
+        {
+            /* launch the timer of block to periodically wake-up self */
+            mx_timer_launch(&pthread->timer, tick);
+        }
+        else
+        {
+            if (mx_timer_isenable(&pthread->timer))
+            {
+                mx_timer_pause(&pthread->timer);
+            }
+        }
+        /* do schedule */
+        mx_thread_schedule();
+    }
+}
+
+void mx_thread_resume (mx_thread_pt pthread)
+{
+    if (pthread->status == MX_THREAD_STATUS_BLOCK)
+    {
+        mx_conductor_chstat(pthread, MX_THREAD_STATUS_READY);
+
+        switch (mx_timer_status(&pthread->timer))
+        {
+        case MX_TIMER_STATUS_ENABLE:
+            mx_timer_init(&pthread->timer, pthread->count);
+            break;
+        case MX_TIMER_STATUS_PAUSE:
+            mx_timer_start(&pthread->timer);
+            break;
+        }
+        /* do schedule */
+        mx_thread_schedule();
+    }
+}
+
+void mx_thread_resumeall (mx_list_pt list)
+{
+    mx_list_foreach(list, l, {
+        mx_thread_pt thread = mx_thread_container(l, list);
+        if (thread->status == MX_THREAD_STATUS_BLOCK)
+        {
+            mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
+
+            switch (mx_timer_status(&thread->timer))
+            {
+            case MX_TIMER_STATUS_ENABLE:
+                mx_timer_init(&thread->timer, thread->count);
+                break;
+            case MX_TIMER_STATUS_PAUSE:
+                mx_timer_start(&thread->timer);
+                break;
+            }
+        }
+    });
+
     /* do schedule */
     mx_thread_schedule();
 }

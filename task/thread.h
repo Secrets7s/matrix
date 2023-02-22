@@ -76,6 +76,9 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_s
 /* start up a specified thread, this thread will run immediately if it priority higher than active thread */
 void mx_thread_start (mx_thread_pt thread);
 void mx_thread_sleep (mx_size_t ms);
+void mx_thread_suspend (mx_thread_pt pthread, mx_size_t tick);
+void mx_thread_resume (mx_thread_pt pthread);
+void mx_thread_resumeall (mx_list_pt list);
 void mx_thread_exit (void);
 /* voluntarily give up the right to use the cpu, and it will find a higher priority thread or same priority than active thread to run */
 void mx_thread_concede (void);
