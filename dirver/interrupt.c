@@ -19,7 +19,7 @@ void mx_interrupt_register (mx_size_t intno, mx_interrupt_handler_t handler)
  * @param intno: the interrupt number
  * @return: void
  */
-void mx_interrupt_handle (mx_size_t intno, mx_void_pt context)
+void mx_interrupt_handle (mx_size_t intno)
 {
-    intrtable[intno](context);
+    intrtable[intno]();
 }

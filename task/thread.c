@@ -41,8 +41,28 @@ extern void mx_thread_switch (mx_void_pt from, mx_void_pt to);
  */
 extern void mx_thread_switch_interrupt (mx_void_pt fromcontext, mx_void_pt from, mx_void_pt to);
 
+extern mx_void_pt mx_thread_interrupted_context (mx_void_pt context);
+
 /* schedule in timer interrupt flag */
 static mx_bool_t timerschedule = mx_false;
+
+mx_weak mx_void_pt mx_thread_interrupted_context (mx_void_pt context)
+{
+    static mx_void_pt interrupted_context = mx_null;
+    mx_void_pt temp = mx_null;
+
+    if (context == mx_null)
+    {
+        temp = interrupted_context;
+        interrupted_context = mx_null;
+    }
+    else
+    {
+        interrupted_context = context;
+    }
+
+    return temp;
+}
 
 /**
  * do task schedule, it's invoked out of interrupt
@@ -110,60 +130,66 @@ void mx_thread_schedule ()
 
 /**
  * do task schedule in interrupt, it's invoked by interrupt
- * @param context: the context of thread witch is breaked by interrupt
  * @return: void, this function never be return, thread switch in "mx_thread_switch_interrupt"
  */
-void mx_thread_schedule_interrupt (mx_void_pt context)
+void mx_thread_schedule_interrupt ()
 {
-    /* get active thread */
-    mx_thread_pt activetd = mx_conductor_active();
-    /* get the highst priority thread */
-    mx_thread_pt targettd = mx_conductor_highest();
-    /* check whether the target thread is active thread */
-    if (targettd != mx_null && targettd != activetd)
+    /* get the context of interrupted thread */
+    mx_void_pt context = mx_thread_interrupted_context(mx_null);
+    /* must call the function `mx_thread_interrupted_context` in interrupt handler ensure that
+       the context of interrupted thread be saved a temp */
+    if (context != mx_null)
     {
-        if (mx_conductor_hascrew(targettd))
+        /* get active thread */
+        mx_thread_pt activetd = mx_conductor_active();
+        /* get the highst priority thread */
+        mx_thread_pt targettd = mx_conductor_highest();
+        /* check whether the target thread is active thread */
+        if (targettd != mx_null && targettd != activetd)
         {
-            if (mx_timer_ispause(&targettd->timer))
+            if (mx_conductor_hascrew(targettd))
             {
-                mx_timer_start(&targettd->timer);
+                if (mx_timer_ispause(&targettd->timer))
+                {
+                    mx_timer_start(&targettd->timer);
+                }
+                else
+                {
+                    mx_timer_restart(&targettd->timer);
+                }
+            }
+
+            /* change the status of target thread to running */
+            mx_conductor_chstat(targettd, MX_THREAD_STATUS_RUNING);
+
+            /* change the active thread to target thread */
+            mx_conductor_chactive(targettd);
+            
+            /* two cases the activetd is null
+            1. the system startup first time and don't do schedule in the 'mxboot' function
+            2. the active thread dead and do schedule in 'thread_boot' function */
+            if (activetd == mx_null)
+            {
+                /* FIXME: here need a better way to handle it */
+                mx_uint8_t nouse[2048];
+                mx_thread_switch_interrupt(context, (mx_void_pt)&nouse[2048], targettd->stack);
             }
             else
             {
-                mx_timer_restart(&targettd->timer);
-            }
-        }
-
-        /* change the status of target thread to running */
-        mx_conductor_chstat(targettd, MX_THREAD_STATUS_RUNING);
-
-        /* change the active thread to target thread */
-        mx_conductor_chactive(targettd);
-        
-        /* two cases the activetd is null
-           1. the system startup first time and don't do schedule in the 'mxboot' function
-           2. the active thread dead and do schedule in 'thread_boot' function */
-        if (activetd == mx_null)
-        {
-            /* FIXME: here need a better way to handle it */
-            mx_uint8_t nouse[2048];
-            mx_thread_switch_interrupt(context, (mx_void_pt)&nouse[2048], targettd->stack);
-        }
-        else
-        {
-            /* if the status of active thread is runing, means that no special operations. e.g. sleep */
-            if (activetd->status == MX_THREAD_STATUS_RUNING)
-            {
-                mx_conductor_chstat(activetd, MX_THREAD_STATUS_READY);
-                /* if the timer status of active thread is enable, means it's do time slice cycle,
-                   thus need pause the time of active thread */
-                if (mx_timer_isenable(&activetd->timer))
+                /* if the status of active thread is runing, means that no special operations. e.g. sleep */
+                if (activetd->status == MX_THREAD_STATUS_RUNING)
                 {
-                    mx_timer_pause(&activetd->timer);
+                    mx_conductor_chstat(activetd, MX_THREAD_STATUS_READY);
+                    /* if the timer status of active thread is enable, means it's do time slice cycle,
+                    thus need pause the time of active thread */
+                    if (mx_timer_isenable(&activetd->timer))
+                    {
+                        mx_timer_pause(&activetd->timer);
+                    }
                 }
+                /* do switch */
+                mx_thread_switch_interrupt(context, activetd->stack, targettd->stack);
             }
-            /* do switch */
-            mx_thread_switch_interrupt(context, activetd->stack, targettd->stack);
         }
     }
 }
@@ -204,17 +230,16 @@ static void thread_boot (mx_thread_pt thread)
 
 /**
  * check whether do schedule in system timer interrupt
- * @param context: the context of breaked thread
  * @return: void
  * @note: called in system timer interrupt, this function never be return, so call it after
  *        ack timer interrupt (such as GIC | Peripheral etc.) or other necessary things
  */
-void mx_thread_timer_check (mx_void_pt context)
+void mx_thread_timer_check ()
 {
     if (timerschedule)
     {
         timerschedule = mx_false;
-        mx_thread_schedule_interrupt(context);
+        mx_thread_schedule_interrupt();
     }
 }
 

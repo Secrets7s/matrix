@@ -10,7 +10,7 @@
  * @param context: the context before being interrupt, design for schedule in interrupt
  * @return: void
  */
-typedef void (*mx_interrupt_handler_t) (mx_void_pt context);
+typedef void (*mx_interrupt_handler_t) (void);
 
 /**
  * function [ mx_interrupt_disable ] implementation
@@ -34,6 +34,6 @@ extern void mx_interrupt_enable (void);
 void mx_interrupt_register (mx_size_t intno, mx_interrupt_handler_t handler);
 
 /* handle the interrupt by interrupt number */
-void mx_interrupt_handle (mx_size_t intno, mx_void_pt context);
+void mx_interrupt_handle (mx_size_t intno);
 
 #endif

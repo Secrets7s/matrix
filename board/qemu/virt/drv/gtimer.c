@@ -17,14 +17,14 @@ static inline void vtimer_set_clr(mx_uint64_t increase_val)
     __asm__ volatile("msr CNTV_TVAL_EL0, %0"::"r"(increase_val));
 }
 
-static void gtimer_intr_handler (mx_void_pt context)
+static void gtimer_intr_handler ()
 {
     /* system soft timer */
     mx_timer_tick();
     /* clear the gtimer interrupt flag and reload tick */
     vtimer_set_clr(increase_val);
     /* check if need to switch thread */
-    mx_thread_timer_check(context);
+    mx_thread_timer_check();
 }
 
 static void gtimer_init ()

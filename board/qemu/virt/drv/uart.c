@@ -6,9 +6,10 @@
 #include "bit.h"
 
 /* uart interrupt handler */
-static void uart_intr_handler (mx_void_pt context)
+static void uart_intr_handler ()
 {
     console("%c\r\n", get_char());
+    mx_thread_schedule_interrupt();
 }
 
 static void uart_init ()
