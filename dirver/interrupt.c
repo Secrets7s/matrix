@@ -45,6 +45,11 @@ mx_void_pt mx_interrupt_getcontext ()
     return temp;
 }
 
+mx_bool_t mx_interrupt_isentered ()
+{
+    return intrdflag;
+}
+
 /**
  * register the interrupt handler to system
  * @param intno: the interrupt number

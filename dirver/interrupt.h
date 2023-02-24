@@ -35,6 +35,7 @@ void mx_interrupt_enter (mx_void_pt context);
 void mx_interrupt_leave (void);
 /* get the thread's context which has been interrupted */
 mx_void_pt mx_interrupt_getcontext ();
+mx_bool_t mx_interrupt_isentered ();
 /* register the interrupt handler to system */
 void mx_interrupt_register (mx_size_t intno, mx_interrupt_handler_t handler);
 /* handle the interrupt by interrupt number */
