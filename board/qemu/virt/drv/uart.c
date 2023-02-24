@@ -4,11 +4,15 @@
 #include "interrupt.h"
 #include "console.h"
 #include "bit.h"
+#include "semaphore.h"
+
+extern mx_semaphore_t tsem;
 
 /* uart interrupt handler */
 static void uart_intr_handler ()
 {
     console("%c\r\n", get_char());
+    mx_semaphore_sign(&tsem, 10);
 }
 
 static void uart_init ()
