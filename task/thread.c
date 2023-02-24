@@ -1,3 +1,7 @@
+/**
+ * TODO: 需要添加一个全局的锁（非中断锁）保证线程调度互斥。用原子锁即可
+ */
+
 #include "thread.h"
 #include "console.h"
 #include "conductor.h"
@@ -308,7 +312,9 @@ void mx_thread_sleep (mx_size_t ms)
 
 void mx_thread_suspend (mx_thread_pt pthread, mx_size_t tick)
 {
-    if (pthread->status == MX_THREAD_STATUS_RUNING || pthread->status == MX_THREAD_STATUS_READY)
+    mx_uint8_t status = pthread->status;
+
+    if (status == MX_THREAD_STATUS_RUNING || pthread->status == MX_THREAD_STATUS_READY)
     {
         /* change this status of active thread to ready */
         mx_conductor_chstat(pthread, MX_THREAD_STATUS_BLOCK);
@@ -324,8 +330,19 @@ void mx_thread_suspend (mx_thread_pt pthread, mx_size_t tick)
                 mx_timer_pause(&pthread->timer);
             }
         }
-        /* do schedule */
-        mx_thread_schedule();
+        /* do schedule when the target thread is runing */
+        if (status == MX_THREAD_STATUS_RUNING)
+        {
+            /* do schedule */
+            if (mx_interrupt_isentered())
+            {
+                mx_thread_schedule_interrupt();
+            }
+            else
+            {
+                mx_thread_schedule();
+            }
+        }
     }
 }
 
@@ -334,18 +351,21 @@ void mx_thread_resume (mx_thread_pt pthread)
     if (pthread->status == MX_THREAD_STATUS_BLOCK)
     {
         mx_conductor_chstat(pthread, MX_THREAD_STATUS_READY);
-
-        switch (mx_timer_status(&pthread->timer))
+        /* close the block timer */
+        if (mx_timer_isenable(&pthread->timer))
         {
-        case MX_TIMER_STATUS_ENABLE:
             mx_timer_init(&pthread->timer, pthread->count);
-            break;
-        case MX_TIMER_STATUS_PAUSE:
-            mx_timer_start(&pthread->timer);
-            break;
         }
+
         /* do schedule */
-        mx_thread_schedule();
+        if (mx_interrupt_isentered())
+        {
+            mx_thread_schedule_interrupt();
+        }
+        else
+        {
+            mx_thread_schedule();
+        }
     }
 }
 
@@ -356,21 +376,23 @@ void mx_thread_resumeall (mx_list_pt list)
         if (thread->status == MX_THREAD_STATUS_BLOCK)
         {
             mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
-
-            switch (mx_timer_status(&thread->timer))
+            /* close the block timer */
+            if (mx_timer_isenable(&thread->timer))
             {
-            case MX_TIMER_STATUS_ENABLE:
                 mx_timer_init(&thread->timer, thread->count);
-                break;
-            case MX_TIMER_STATUS_PAUSE:
-                mx_timer_start(&thread->timer);
-                break;
             }
         }
     });
 
     /* do schedule */
-    mx_thread_schedule();
+    if (mx_interrupt_isentered())
+    {
+        mx_thread_schedule_interrupt();
+    }
+    else
+    {
+        mx_thread_schedule();
+    }
 }
 
 void mx_thread_exit ()
