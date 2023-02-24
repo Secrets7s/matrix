@@ -2,6 +2,48 @@
 
 /* interrupts table */
 static mx_interrupt_handler_t intrtable[MX_INTERRUPT_NUM];
+/* interrupted context, for thread switch in interrupt */
+static mx_void_pt intrdcontext = mx_null;
+/* interrupted flag */
+static mx_bool_t intrdflag = mx_false;
+
+/**
+ * mark the interrupt already entried
+ * @param context: the context the thread which is interrupted by called interrupt handle
+ * @return: void
+ */
+void mx_interrupt_enter (mx_void_pt context)
+{
+    /* mark enter the interrupt */
+    intrdflag = mx_true;
+    /* save the interrupted thread's context */
+    intrdcontext = context;
+}
+
+/**
+ * mark the interrupt already left, clear all flags
+ * @param: void
+ * @return: void
+ */
+void mx_interrupt_leave (void)
+{
+    /* clear the interrupted thread's context */
+    intrdcontext = mx_null;
+    /* mark leave the interrupt */
+    intrdflag = mx_false;
+}
+
+/**
+ * get the thread's context which has been interrupted
+ * @param: void
+ * @return: the context of interrupted thread
+ */
+mx_void_pt mx_interrupt_getcontext ()
+{
+    mx_void_pt temp = intrdcontext;
+    mx_interrupt_leave();
+    return temp;
+}
 
 /**
  * register the interrupt handler to system

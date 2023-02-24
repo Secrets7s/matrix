@@ -1,7 +1,3 @@
-/**
- * @attention: 当前的线程切换框架不能很好地支撑 ITC，需要完善！！！
- */
-
 #include "thread.h"
 #include "console.h"
 #include "conductor.h"
@@ -41,28 +37,8 @@ extern void mx_thread_switch (mx_void_pt from, mx_void_pt to);
  */
 extern void mx_thread_switch_interrupt (mx_void_pt fromcontext, mx_void_pt from, mx_void_pt to);
 
-extern mx_void_pt mx_thread_interrupted_context (mx_void_pt context);
-
 /* schedule in timer interrupt flag */
 static mx_bool_t timerschedule = mx_false;
-
-mx_weak mx_void_pt mx_thread_interrupted_context (mx_void_pt context)
-{
-    static mx_void_pt interrupted_context = mx_null;
-    mx_void_pt temp = mx_null;
-
-    if (context == mx_null)
-    {
-        temp = interrupted_context;
-        interrupted_context = mx_null;
-    }
-    else
-    {
-        interrupted_context = context;
-    }
-
-    return temp;
-}
 
 /**
  * do task schedule, it's invoked out of interrupt
@@ -135,8 +111,8 @@ void mx_thread_schedule ()
 void mx_thread_schedule_interrupt ()
 {
     /* get the context of interrupted thread */
-    mx_void_pt context = mx_thread_interrupted_context(mx_null);
-    /* must call the function `mx_thread_interrupted_context` in interrupt handler ensure that
+    mx_void_pt context = mx_interrupt_getcontext();
+    /* must call the function `mx_interrupt_enter` in interrupt handler ensure that
        the context of interrupted thread be saved a temp */
     if (context != mx_null)
     {

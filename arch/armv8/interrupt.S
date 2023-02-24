@@ -8,7 +8,9 @@ vector_exception:
 /* IRQ for EL1 */
 .global vector_irq
 vector_irq:
-    /* save context */ /* note: don't save elr_el1/spsr_el1 because interrupt nesting never be happend */
+    /* save context */
+    /* NOTE: don't save elr_el1/spsr_el1 because interrupt nesting never be happend */
+    /* NOTE: maybe have a good way to save context to thread directly */
     stp x1, x0, [sp, #-16]!
     stp x3, x2, [sp, #-16]!
     stp x5, x4, [sp, #-16]!
@@ -26,24 +28,26 @@ vector_irq:
     stp x29, x28, [sp, #-16]!
     str x30, [sp, #-8]!
 
-    /* handler interrupt */
     // bl mx_interrupt_disable  // ARMv8 进入中断后，自动会将 DAIF 置 1，即关闭全局中断。
 
-    /* ack gicv3 */
-    bl getICC_IAR1              // 这个函数不能多次调用，否则会导致不触发中断
-    mov x28, x0
-    bl setICC_EOIR1
-
-    /* save the context of interrupted thread for do schedule in interrupt */
+    /* enter interrupt */
     add x0, sp, #(30 * 8)       // the start address of context
-    bl mx_thread_interrupted_context
+    bl mx_interrupt_enter       // save the context of interrupted thread for do schedule in interrupt
+
+    /* ack gicv3 */
+    bl getICC_IAR1              // get the interrupt number (NOTE: this register can't be accessed multiple times, otherwise the interrupt can't occur)
+    mov x28, x0                 // save the interrupt number following
+    bl setICC_EOIR1             // ack the interrupt by interrupt number
+
     /* invoke interrupt distributor */
     mov x0, x28
-    bl mx_interrupt_handle
-    /* maybe not back if do schedule in interrupt handler */
+    bl mx_interrupt_handle      // maybe not back if do schedule in interrupt handler
 
-    // bl mx_interrupt_enable   // 当前不用启动全局中断，因为 spsr_el1 中的中断掩码必然是 0, 因此当执行 eret 后，全局中断自动会打开
-                                // 如果在这里打开了全局中断，会导致下面在恢复上下文时，可能被其他中断打断，造成重大事故
+    /* leave interrupt */
+    bl mx_interrupt_leave
+
+    // bl mx_interrupt_enable   // 当前不用启动全局中断，因为 spsr_el1 中的中断掩码必然是 0, 因此当执行 eret 后，全局中断自动会打开，如果在这里打开了全局中断，会导致下面在恢复上下文时，可能被其他中断打断，造成重大事故
+
     /* restore context */
     ldr x30, [sp], #8
     ldp x29, x28, [sp], #16

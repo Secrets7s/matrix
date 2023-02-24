@@ -2,12 +2,11 @@
 #define __INTERRUPT_H
 #include "matrix.h"
 
-/* the number of interrupts the system can support  */
+/* the number of interrupts the system can support */
 #define MX_INTERRUPT_NUM 128
 
 /**
  * interrupt handler definition
- * @param context: the context before being interrupt, design for schedule in interrupt
  * @return: void
  */
 typedef void (*mx_interrupt_handler_t) (void);
@@ -30,9 +29,14 @@ extern void mx_interrupt_disable (void);
  */
 extern void mx_interrupt_enable (void);
 
+/* mark the interrupt already entried */
+void mx_interrupt_enter (mx_void_pt context);
+/* mark the interrupt already left, clear all flags */
+void mx_interrupt_leave (void);
+/* get the thread's context which has been interrupted */
+mx_void_pt mx_interrupt_getcontext ();
 /* register the interrupt handler to system */
 void mx_interrupt_register (mx_size_t intno, mx_interrupt_handler_t handler);
-
 /* handle the interrupt by interrupt number */
 void mx_interrupt_handle (mx_size_t intno);
 
