@@ -26,12 +26,12 @@ mx_inline static mx_bool_t semaphore_wait (mx_semaphore_pt psem, mx_size_t facto
                 if (psem->suspend == mx_null)
                 {
                     psem->suspend = &activetd->list;
+                    mx_thread_suspend(activetd, mx_null, 0);
                 }
                 else
                 {
-                    mx_list_insert_after(psem->suspend, &activetd->list);
+                    mx_thread_suspend(activetd, psem->suspend, 0);
                 }
-                mx_thread_suspend(activetd, 0);
             }
         }
     }
@@ -49,12 +49,12 @@ mx_inline static mx_bool_t semaphore_wait (mx_semaphore_pt psem, mx_size_t facto
                 if (psem->suspend == mx_null)
                 {
                     psem->suspend = &activetd->list;
+                    mx_thread_suspend(activetd, mx_null, tick);
                 }
                 else
                 {
-                    mx_list_insert_after(psem->suspend, &activetd->list);
+                    mx_thread_suspend(activetd, psem->suspend, tick);
                 }
-                mx_thread_suspend(activetd, tick);
             }
         } while (mx_timer_isenable(&activetd->timer) || ({ret = mx_false; ret;}));
     }

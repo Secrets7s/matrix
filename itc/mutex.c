@@ -20,12 +20,12 @@ void mx_mutex_enter (mx_mutex_pt pmutex)
             if (pmutex->suspend == mx_null)
             {
                 pmutex->suspend = &activetd->list;
+                mx_thread_suspend(activetd, mx_null, 0);
             }
             else
             {
-                mx_list_insert_after(pmutex->suspend, &activetd->list);
+                mx_thread_suspend(activetd, pmutex->suspend, 0);
             }
-            mx_thread_suspend(activetd, 0);
         }
     }
 }

@@ -310,7 +310,7 @@ void mx_thread_sleep (mx_size_t ms)
     }
 }
 
-void mx_thread_suspend (mx_thread_pt pthread, mx_size_t tick)
+void mx_thread_suspend (mx_thread_pt pthread, mx_list_pt tls, mx_size_t tick)
 {
     mx_uint8_t status = pthread->status;
 
@@ -329,6 +329,11 @@ void mx_thread_suspend (mx_thread_pt pthread, mx_size_t tick)
             {
                 mx_timer_pause(&pthread->timer);
             }
+        }
+        /* mount to target list */
+        if (tls != mx_null)
+        {
+            mx_list_insert_before(tls, &pthread->list);
         }
         /* do schedule when the target thread is runing */
         if (status == MX_THREAD_STATUS_RUNING)
