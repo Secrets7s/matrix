@@ -11,8 +11,18 @@ extern mx_semaphore_t tsem;
 /* uart interrupt handler */
 static void uart_intr_handler ()
 {
-    console("%c\r\n", get_char());
-    mx_semaphore_sign(&tsem, 10);
+    mx_int16_t ch = get_char();
+    console("%c\r\n", (char)ch);
+    if ((char)ch == 'a')
+    {
+        console("mx_semaphore_sign(&tsem, 10);\r\n");
+        mx_semaphore_sign(&tsem, 10);
+    }
+    else
+    {
+        console("mx_semaphore_sign(&tsem, 20);\r\n");
+        mx_semaphore_sign(&tsem, 20);
+    }
 }
 
 static void uart_init ()

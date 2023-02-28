@@ -376,10 +376,26 @@ void mx_thread_resume (mx_thread_pt pthread)
 
 void mx_thread_resumeall (mx_list_pt list)
 {
+    mx_bool_t allrdy = mx_true;
+    /* check whether all of thread status in linked list are block */
     mx_list_foreach(list, l, {
         mx_thread_pt thread = mx_thread_container(l, list);
-        if (thread->status == MX_THREAD_STATUS_BLOCK)
+        if (thread->status != MX_THREAD_STATUS_BLOCK)
         {
+            allrdy = mx_false;
+            break;
+        }
+    });
+
+    if (allrdy)
+    {
+#pragma region FIXME: 不够优雅
+        for (mx_list_pt next = list->next; next != list; next = list->next)
+        {
+            mx_thread_pt thread = mx_thread_container(next, list);
+            /* remove from source linked list (suspend list) */
+            mx_list_remove(next);
+            /* change the thread status to ready and mount it to ready list */
             mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
             /* close the block timer */
             if (mx_timer_isenable(&thread->timer))
@@ -387,16 +403,24 @@ void mx_thread_resumeall (mx_list_pt list)
                 mx_timer_init(&thread->timer, thread->count);
             }
         }
-    });
-
-    /* do schedule */
-    if (mx_interrupt_isentered())
-    {
-        mx_thread_schedule_interrupt();
-    }
-    else
-    {
-        mx_thread_schedule();
+        mx_thread_pt thread = mx_thread_container(list, list);
+        /* change the thread status to ready and mount it to ready list */
+        mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
+        /* close the block timer */
+        if (mx_timer_isenable(&thread->timer))
+        {
+            mx_timer_init(&thread->timer, thread->count);
+        }
+#pragma endregion
+        /* do schedule */
+        if (mx_interrupt_isentered())
+        {
+            mx_thread_schedule_interrupt();
+        }
+        else
+        {
+            mx_thread_schedule();
+        }
     }
 }
 

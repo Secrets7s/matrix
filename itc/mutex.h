@@ -5,14 +5,20 @@
 #include "atom.h"
 #include "list.h"
 
+/**
+ * the mutex struct definition
+ */
 typedef struct
 {
-    mx_list_pt suspend;
-    mx_atom_t atom;
+    mx_list_pt suspend; // the thread list that wait for mutex to be leave
+    mx_atom_t atom;     // atom lock
 } mx_mutex_t, *mx_mutex_pt;
 
+/* initialize the specified mutex */
 void mx_mutex_init (mx_mutex_pt pmutex);
+/* enter the mutex */
 void mx_mutex_enter (mx_mutex_pt pmutex);
+/* leave the mutex */
 void mx_mutex_leave (mx_mutex_pt pmutex);
 
 #endif

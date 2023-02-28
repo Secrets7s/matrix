@@ -178,3 +178,7 @@ linux 下有个 __stringify 宏就是为了解决这个问题的。
 ```
 qemu-system-aarch64 -cpu max
 ```
+
+## 不能在 IDLE 线程中使用 mx_thread_sleep 或者任何使其让出的函数
+
+IDLE 是系统中的兜底线程，它是不能被让出的，因为没人来接盘，因此在 IDLE 中使用带有让出属性的线程函数是没有作用的。
