@@ -4,10 +4,10 @@
 /* default pstate of thread, DAIF not mask */
 #define DEFAULT_PSTATE  0x00000005U
 
-mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry,
+mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_usize_t size, mx_thread_entry_t entry,
                                  mx_thread_boot_t boot, mx_thread_pt thread)
 {
-    mx_void_pt stacktop = (mx_void_pt)((mx_size_t)stack + size - 16);
+    mx_void_pt stacktop = (mx_void_pt)((mx_usize_t)stack + size - 16);
     mx_uint64_pt sp = (mx_uint64_pt)stacktop;
 
     *(sp--) = (mx_uint64_t)thread;          // X0

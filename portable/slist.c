@@ -70,9 +70,9 @@ void mx_slist_remove (mx_slist_pt sl)
  * @param sl: this pointer of single list
  * @return: the length of single list
  */
-mx_size_t mx_slist_count (mx_slist_pt sl)
+mx_usize_t mx_slist_count (mx_slist_pt sl)
 {
-    mx_size_t ret = 0;
+    mx_usize_t ret = 0;
     mx_slist_foreach(sl, l, {
         ret ++;
     });

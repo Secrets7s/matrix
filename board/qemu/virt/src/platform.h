@@ -26,6 +26,9 @@ typedef signed int mx_int32_t;
 typedef signed long long mx_int64_t;
 
 /* define unsigned machine wide */
-typedef unsigned long mx_size_t;
+typedef unsigned long mx_usize_t;
+
+/* define signed machine wide */
+typedef signed long mx_size_t;
 
 #endif

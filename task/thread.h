@@ -52,11 +52,11 @@ typedef struct
     mx_thread_entry_t entry;    // entry point of thread
     /* context of thread */
     mx_void_pt stack;           // stack address
-    mx_size_t size;             // the size of stack
+    mx_usize_t size;             // the size of stack
     /* schedule correlation */
     mx_uint8_t priority;        // schedule priority
     mx_timer_t timer;           // thread timer
-    mx_size_t count;            // time slice count
+    mx_usize_t count;            // time slice count
     mx_list_t list;             // linked list
 } mx_thread_t, *mx_thread_pt;
 
@@ -73,11 +73,11 @@ void mx_thread_schedule_interrupt (void);
 /* check whether do schedule in system timer interrupt */
 void mx_thread_timer_check ();
 /* mount a thread to the thread queue */
-void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_size_t tick, mx_void_pt stack, mx_size_t size, mx_thread_entry_t entry, mx_void_pt param);
+void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_usize_t tick, mx_void_pt stack, mx_usize_t size, mx_thread_entry_t entry, mx_void_pt param);
 /* start up a specified thread, this thread will run immediately if it priority higher than active thread */
 void mx_thread_start (mx_thread_pt thread);
-void mx_thread_sleep (mx_size_t ms);
-void mx_thread_suspend (mx_thread_pt pthread, mx_list_pt tls, mx_size_t tick);
+void mx_thread_sleep (mx_usize_t ms);
+void mx_thread_suspend (mx_thread_pt pthread, mx_list_pt tls, mx_usize_t tick);
 void mx_thread_resume (mx_thread_pt pthread);
 void mx_thread_resumeall (mx_list_pt list);
 void mx_thread_exit (void);

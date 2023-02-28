@@ -8,9 +8,9 @@ static mx_thread_pt activetd = mx_null;
 /* ready list */
 static mx_thread_pt readylist = mx_null;
 
-mx_inline static mx_size_t readylist_count ()
+mx_inline static mx_usize_t readylist_count ()
 {
-    mx_size_t count = 0;
+    mx_usize_t count = 0;
     if (readylist != mx_null)
     {
         count = mx_list_count(&readylist->list);
@@ -18,9 +18,9 @@ mx_inline static mx_size_t readylist_count ()
     return count;
 }
 
-mx_inline static mx_size_t sameprio_count (mx_thread_pt pthread)
+mx_inline static mx_usize_t sameprio_count (mx_thread_pt pthread)
 {
-    mx_size_t count = 1;
+    mx_usize_t count = 1;
     /* prev */
     for (mx_thread_pt pprev = mx_thread_prev(pthread);
          priority(pprev) == priority(pthread);

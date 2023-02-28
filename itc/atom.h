@@ -7,7 +7,7 @@
  */
 typedef struct
 {
-    mx_size_t flag;     // the atomic flag
+    mx_usize_t flag;     // the atomic flag
     mx_void_pt owner;   // the atom owner, a unique identifier, assigned when the lock is acquired
 } mx_atom_t, *mx_atom_pt;
 

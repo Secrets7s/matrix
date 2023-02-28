@@ -299,7 +299,7 @@ static char *print_number(char *buf,
 }
 
 mx_int32_t vsnprintft(char *buf,
-                  mx_size_t size,
+                  mx_usize_t size,
                   const char *fmt,
                   va_list args)
 {
@@ -684,7 +684,7 @@ void console(const char *fmt, ...)
 {
     va_list args;
     mx_uint8_t i;
-    mx_size_t length = 0;
+    mx_usize_t length = 0;
     static char outbuf[CONSOLEBUF_SIZE];
     va_start(args, fmt);
     length = vsnprintft(outbuf, sizeof(outbuf) - 1, fmt, args);

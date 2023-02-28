@@ -37,8 +37,8 @@ void mx_interrupt_leave (void);
 mx_void_pt mx_interrupt_getcontext ();
 mx_bool_t mx_interrupt_isentered ();
 /* register the interrupt handler to system */
-void mx_interrupt_register (mx_size_t intno, mx_interrupt_handler_t handler);
+void mx_interrupt_register (mx_usize_t intno, mx_interrupt_handler_t handler);
 /* handle the interrupt by interrupt number */
-void mx_interrupt_handle (mx_size_t intno);
+void mx_interrupt_handle (mx_usize_t intno);
 
 #endif

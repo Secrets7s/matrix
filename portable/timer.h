@@ -34,8 +34,8 @@ typedef struct mx_timer
 {
     mx_uint8_t status;
     mx_uint8_t ctrl;
-    mx_size_t begcnt;
-    mx_size_t curcnt;
+    mx_usize_t begcnt;
+    mx_usize_t curcnt;
     mx_void_pt func;
     struct mx_timer* next;
 } mx_timer_t, *mx_timer_pt;
@@ -48,11 +48,11 @@ void mx_timer_mount (mx_timer_pt ptimer);
 /* umount a timer from system */
 void mx_timer_umount (mx_timer_pt ptimer);
 /* init the spcified timer */
-void mx_timer_init (mx_timer_pt ptimer, mx_size_t count);
+void mx_timer_init (mx_timer_pt ptimer, mx_usize_t count);
 /* reset the spcified timer and stop it */
 void mx_timer_reset (mx_timer_pt ptimer);
 /* clear and replace the timer configuration and stop it */
-void mx_timer_clear (mx_timer_pt ptimer, mx_size_t count);
+void mx_timer_clear (mx_timer_pt ptimer, mx_usize_t count);
 /* reset the current tick of timer and start it */
 void mx_timer_restart (mx_timer_pt ptimer);
 /* start the timer when the 'begin tick' not qeual to 0 */
@@ -62,7 +62,7 @@ void mx_timer_pause (mx_timer_pt ptimer);
 /* stop the timer while it is runing */
 void mx_timer_stop (mx_timer_pt ptimer);
 /* start the timer with new configuration */
-void mx_timer_launch (mx_timer_pt ptimer, mx_size_t count);
+void mx_timer_launch (mx_timer_pt ptimer, mx_usize_t count);
 /* bind a call back function to the timer */
 void mx_timer_attach (mx_timer_pt ptimer, mx_timer_func_t func);
 /* get the status of timer */
@@ -76,7 +76,7 @@ mx_bool_t mx_timer_isdisable (mx_timer_pt ptimer);
 /* check whether the timer is paused */
 mx_bool_t mx_timer_ispause (mx_timer_pt ptimer);
 /* get current count of the specified timer */
-mx_size_t mx_timer_current (mx_timer_pt ptimer);
+mx_usize_t mx_timer_current (mx_timer_pt ptimer);
 /* set the timer callback function of the specified timer */
 void mx_timer_function (mx_timer_pt ptimer, mx_timer_func_t func);
 /* control the timer with specified mode */

@@ -56,7 +56,7 @@ mx_bool_t mx_interrupt_isentered ()
  * @param handler: the handler of the interrupt
  * @return: void
  */
-void mx_interrupt_register (mx_size_t intno, mx_interrupt_handler_t handler)
+void mx_interrupt_register (mx_usize_t intno, mx_interrupt_handler_t handler)
 {
     intrtable[intno] = handler;
 }
@@ -66,7 +66,7 @@ void mx_interrupt_register (mx_size_t intno, mx_interrupt_handler_t handler)
  * @param intno: the interrupt number
  * @return: void
  */
-void mx_interrupt_handle (mx_size_t intno)
+void mx_interrupt_handle (mx_usize_t intno)
 {
     intrtable[intno]();
 }

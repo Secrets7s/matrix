@@ -65,7 +65,7 @@ void mx_timer_umount (mx_timer_pt ptimer)
  * @param count: the timer count
  * @return: void
  */
-void mx_timer_init (mx_timer_pt ptimer, mx_size_t count)
+void mx_timer_init (mx_timer_pt ptimer, mx_usize_t count)
 {
     ptimer->begcnt = count;
     ptimer->curcnt = 0;
@@ -89,7 +89,7 @@ void mx_timer_reset (mx_timer_pt ptimer)
  * @param count: the new timer count
  * @return: void
  */
-void mx_timer_clear (mx_timer_pt ptimer, mx_size_t count)
+void mx_timer_clear (mx_timer_pt ptimer, mx_usize_t count)
 {
     ptimer->begcnt = count;
     ptimer->curcnt = 0;
@@ -152,7 +152,7 @@ void mx_timer_stop (mx_timer_pt ptimer)
  * @param count: the new timer tick
  * @return: void
  */
-void mx_timer_launch (mx_timer_pt ptimer, mx_size_t count)
+void mx_timer_launch (mx_timer_pt ptimer, mx_usize_t count)
 {
     ptimer->begcnt = count;
     ptimer->curcnt = 0;
@@ -253,7 +253,7 @@ mx_bool_t mx_timer_ispause (mx_timer_pt ptimer)
  * @param ptimer: the timer descriptor
  * @return: current count
  */
-mx_size_t mx_timer_current (mx_timer_pt ptimer)
+mx_usize_t mx_timer_current (mx_timer_pt ptimer)
 {
     return ptimer->curcnt;
 }
@@ -281,7 +281,7 @@ void mx_timer_control (mx_timer_pt ptimer, mx_timer_control_t mode, mx_void_pt p
     switch (mode)
     {
     case MX_TIMER_CONTROL_INTERVAL:
-        if ((mx_size_t)parg == mx_true)
+        if ((mx_usize_t)parg == mx_true)
         {
             CLSMSK(ptimer->ctrl, TIMER_CTRL_ONESHOOT_MASK);
         }
@@ -291,10 +291,10 @@ void mx_timer_control (mx_timer_pt ptimer, mx_timer_control_t mode, mx_void_pt p
         }
         break;
     case MX_TIMER_CONTROL_BEGCNT:
-        ptimer->begcnt = (mx_size_t)parg;
+        ptimer->begcnt = (mx_usize_t)parg;
         break;
     case MX_TIMER_CONTROL_CURCNT:
-        ptimer->curcnt = (mx_size_t)parg;
+        ptimer->curcnt = (mx_usize_t)parg;
         break;
     case MX_TIMER_CONTROL_CALLBACK:
         ptimer->func = (mx_timer_func_t)parg;

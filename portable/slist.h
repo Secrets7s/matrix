@@ -26,6 +26,6 @@ void mx_slist_insert_after (mx_slist_pt tsl, mx_slist_pt sl);
 /* this function will remove the specified single list node */
 void mx_slist_remove (mx_slist_pt sl);
 /* this function will return the length of specified single list */
-mx_size_t mx_slist_count (mx_slist_pt sl);
+mx_usize_t mx_slist_count (mx_slist_pt sl);
 
 #endif

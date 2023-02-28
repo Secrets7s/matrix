@@ -27,6 +27,6 @@ void mx_list_insert_after (mx_list_pt tl, mx_list_pt l);
 /* remove the specified list node */
 void mx_list_remove (mx_list_pt l);
 /* get the count of list */
-mx_size_t mx_list_count (mx_list_pt tl);
+mx_usize_t mx_list_count (mx_list_pt tl);
 
 #endif
