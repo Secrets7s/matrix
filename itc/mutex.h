@@ -3,14 +3,14 @@
 #include "matrix.h"
 #include "thread.h"
 #include "atom.h"
-#include "list.h"
+#include "dlist.h"
 
 /**
  * the mutex struct definition
  */
 typedef struct
 {
-    mx_list_pt suspend; // the thread list that wait for mutex to be leave
+    mx_dlist_pt suspend; // the thread list that wait for mutex to be leave
     mx_atom_t atom;     // atom lock
 } mx_mutex_t, *mx_mutex_pt;
 

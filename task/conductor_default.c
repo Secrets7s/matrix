@@ -1,5 +1,5 @@
 #include "conductor.h"
-#include "list.h"
+#include "dlist.h"
 
 #define priority(thread) (thread->priority)
 
@@ -13,7 +13,7 @@ mx_inline static mx_usize_t readylist_count ()
     mx_usize_t count = 0;
     if (readylist != mx_null)
     {
-        count = mx_list_count(&readylist->list);
+        count = mx_dlist_count(&readylist->list);
     }
     return count;
 }
@@ -96,15 +96,15 @@ mx_inline static void readylist_insert (mx_thread_pt pthread)
     {
         if (priority(mx_thread_prev(readylist)) < priority(pthread))
         {
-            mx_list_insert_before(&readylist->list, &pthread->list);
+            mx_dlist_insert_before(&readylist->list, &pthread->list);
         }
         else
         {
-            mx_list_foreach(&readylist->list, l, {
+            mx_dlist_foreach(&readylist->list, l, {
                 mx_thread_pt th = mx_thread_container(l, list);
                 if (priority(pthread) <= priority(th))
                 {
-                    mx_list_insert_before(&th->list, &pthread->list);
+                    mx_dlist_insert_before(&th->list, &pthread->list);
                     if (th == readylist)
                     {
                         readylist = pthread;
@@ -130,7 +130,7 @@ mx_inline static void readylist_remove (mx_thread_pt pthread)
             readylist = mx_null;
         }
     }
-    mx_list_remove(&pthread->list);
+    mx_dlist_remove(&pthread->list);
 }
 
 void mx_conductor_add (mx_thread_pt pthread)

@@ -265,7 +265,7 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_u
     thread->entry = entry;
     thread->param = param;
     thread->count = tick;
-    mx_list_init(&thread->list);
+    mx_dlist_init(&thread->list);
     /* initialize the initial stack structure */
     thread->stack = mx_thread_stack_init(stack, size, entry, thread_boot, thread);
     /* initialize the timer of thread for time slice switching */
@@ -310,7 +310,7 @@ void mx_thread_sleep (mx_usize_t ms)
     }
 }
 
-void mx_thread_suspend (mx_thread_pt pthread, mx_list_pt tls, mx_usize_t tick)
+void mx_thread_suspend (mx_thread_pt pthread, mx_dlist_pt tls, mx_usize_t tick)
 {
     mx_uint8_t status = pthread->status;
 
@@ -333,7 +333,7 @@ void mx_thread_suspend (mx_thread_pt pthread, mx_list_pt tls, mx_usize_t tick)
         /* mount to target list */
         if (tls != mx_null)
         {
-            mx_list_insert_before(tls, &pthread->list);
+            mx_dlist_insert_before(tls, &pthread->list);
         }
         /* do schedule when the target thread is runing */
         if (status == MX_THREAD_STATUS_RUNING)
@@ -374,11 +374,11 @@ void mx_thread_resume (mx_thread_pt pthread)
     }
 }
 
-void mx_thread_resumeall (mx_list_pt list)
+void mx_thread_resumeall (mx_dlist_pt list)
 {
     mx_bool_t allrdy = mx_true;
     /* check whether all of thread status in linked list are block */
-    mx_list_foreach(list, l, {
+    mx_dlist_foreach(list, l, {
         mx_thread_pt thread = mx_thread_container(l, list);
         if (thread->status != MX_THREAD_STATUS_BLOCK)
         {
@@ -390,11 +390,11 @@ void mx_thread_resumeall (mx_list_pt list)
     if (allrdy)
     {
 #pragma region FIXME: 不够优雅
-        for (mx_list_pt next = list->next; next != list; next = list->next)
+        for (mx_dlist_pt next = list->next; next != list; next = list->next)
         {
             mx_thread_pt thread = mx_thread_container(next, list);
             /* remove from source linked list (suspend list) */
-            mx_list_remove(next);
+            mx_dlist_remove(next);
             /* change the thread status to ready and mount it to ready list */
             mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
             /* close the block timer */

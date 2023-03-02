@@ -56,7 +56,7 @@ void mx_mutex_leave (mx_mutex_pt pmutex)
         mx_atom_unlock(&pmutex->atom, activetd);
         if (pmutex->suspend != mx_null)
         {
-            mx_list_pt temp = pmutex->suspend;
+            mx_dlist_pt temp = pmutex->suspend;
             pmutex->suspend = mx_null;
             mx_thread_resumeall(temp);
         }

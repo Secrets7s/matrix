@@ -132,7 +132,7 @@ void mx_semaphore_sign (mx_semaphore_pt psem, mx_size_t factor)
         /* resume all of suspend thread which hanging on the linked list of semaphore */
         if (psem->suspend != mx_null)
         {
-            mx_list_pt temp = psem->suspend;
+            mx_dlist_pt temp = psem->suspend;
             /* all of suspend thread has been set to ready, therefore set it to null */
             psem->suspend = mx_null;
             mx_thread_resumeall(temp);

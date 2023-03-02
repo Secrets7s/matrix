@@ -2,7 +2,7 @@
 #define __SEMAPHORE_H
 #include "matrix.h"
 #include "atom.h"
-#include "list.h"
+#include "dlist.h"
 
 /**
  * the semaphore struct definition
@@ -10,7 +10,7 @@
 typedef struct
 {
     mx_size_t factor;   // released factor, can not less than 0
-    mx_list_pt suspend; // the thread list that wait for semaphore to be sign
+    mx_dlist_pt suspend; // the thread list that wait for semaphore to be sign
     mx_atom_t atom;     // mutiple sign of semaphore lock
 } mx_semaphore_t, *mx_semaphore_pt;
 
