@@ -3,6 +3,9 @@
 #include "stdtype.h"
 #include "symbol.h"
 
+/* use assert */
+#define USE_ASSERT
+
 /* symbol auto execute */
 #define SYMBOL_CLUSTER_BOARDINIT mxboardinit
 #define SYMBOL_CLUSTER_APPINIT mxappinit
