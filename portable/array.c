@@ -17,13 +17,18 @@ void mx_array_remove (mx_array_node_pt pnode)
     if (pnode->owner != mx_null)
     {
         pnode->owner->count --;
+        pnode->owner = mx_null;
         mx_dlist_remove(&pnode->dlist);
     }
 }
 
 void mx_array_add (mx_array_pt parray, mx_array_node_pt pnode)
 {
-    mx_array_remove(pnode);
+    if (pnode->owner != mx_null)
+    {
+        pnode->owner->count --;
+        mx_dlist_remove(&pnode->dlist);
+    }
     parray->count ++;
     pnode->owner = parray;
     mx_dlist_insert_before(&parray->dlist, &pnode->dlist);
@@ -63,26 +68,23 @@ mx_array_node_pt mx_array_get (mx_array_pt parray, mx_usize_t index)
     return ret;
 }
 
-mx_bool_t mx_array_index (mx_array_node_pt pnode, mx_usize_pt count)
+mx_size_t mx_array_index (mx_array_node_pt pnode)
 {
-    mx_bool_t ret = mx_false;
+    mx_size_t count = -1;
     if (pnode->owner != mx_null)
     {
-        *count = 0;
         mx_array_foreach(pnode->owner, node, {
-            *count ++;
+            count ++;
             if (node == pnode)
             {
                 break;
             }
         });
-        *count --;
-        ret = mx_true;
     }
-    return ret;
+    return count;
 }
 
-mx_usize_t mx_array_count (mx_array_pt parray)
+mx_size_t mx_array_count (mx_array_pt parray)
 {
     return parray->count;
 }
