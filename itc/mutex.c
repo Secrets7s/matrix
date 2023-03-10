@@ -1,3 +1,8 @@
+/**
+ * FIXME: 目前还存在重大 bug，例如当两个线程等待同一个互斥锁时，线程调度可能破坏
+ *        互斥锁 suspend 链表
+ */
+
 #include "mutex.h"
 #include "conductor.h"
 

@@ -1,3 +1,8 @@
+/**
+ * FIXME: 目前还存在重大 bug，例如当两个线程等待同一个信号量时，线程调度可能破坏
+ *        信号量 suspend 链表
+ */
+
 #include "semaphore.h"
 #include "conductor.h"
 
