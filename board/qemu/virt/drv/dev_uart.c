@@ -4,6 +4,7 @@
 #include "GICv3.h"
 #include "interrupt.h"
 #include "bit.h"
+#include "console.h"
 
 typedef enum
 {
@@ -65,12 +66,20 @@ static mx_size_t uart0_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
     
 }
 
-static mx_device_ops_t ops = {
+static mx_size_t uart0_write ()
+{
 
+}
+
+static mx_device_ops_t ops = {
+    .open = uart0_open,
+    .close = uart0_close,
+    .read = uart0_read,
+    .write = uart0_write,
 };
 
 /* uart interrupt handler */
-static void uart0_handler (mx_void_pt context)
+static void uart0_handler ()
 {
     console("%c\r\n", get_char());
 }
@@ -83,7 +92,7 @@ void device_uart_init ()
     ConfigureSPI(uart0config.irqnum, gicdicfgr_Level);              // Set INTID 33 as level-sensitive
 
     /* register uart interrupt handler to system */
-    mx_interrupt_register(PL011_UART0_IRQNUM, uart_intr_handler);
+    mx_interrupt_register(PL011_UART0_IRQNUM, uart0_handler);
 
-    mx_device_mount(&dev_uart0, "uart0", &ops, (mx_void_pt)uart0config);
+    mx_device_mount(&dev_uart0, "uart0", &ops, (mx_void_pt)&uart0config);
 }

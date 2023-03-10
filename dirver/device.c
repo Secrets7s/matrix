@@ -18,18 +18,18 @@ void mx_device_mount (mx_device_pt pdev, char* name, mx_device_ops_pt ops, mx_vo
 
     if (devbase == mx_null)
     {
-        mx_list_init(&pdev->list);
+        mx_dlist_init(&pdev->dlist);
         devbase = pdev;
     }
     else
     {
-        mx_list_insert_before(&devbase->list, &pdev->list);
+        mx_dlist_insert_before(&devbase->dlist, &pdev->dlist);
     }
 }
 
 void mx_device_umount (mx_device_pt pdev)
 {
-    mx_list_remove(&pdev->list);
+    mx_dlist_remove(&pdev->dlist);
 }
 
 mx_bool_t mx_device_open (mx_device_pt pdev)
@@ -56,7 +56,7 @@ mx_size_t mx_device_write (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
     return ops->write(pdev, buf, size);
 }
 
-mx_size_t mx_device_ctrl (mx_device_pt pdev, mx_device_ctrl_t ctrl, mx_void_pt arg)
+mx_size_t mx_device_ctrl (mx_device_pt pdev, mx_size_t ctrl, mx_void_pt arg)
 {
     mx_device_ops_pt ops = pdev->ops;
     return ops->ctrl(pdev, ctrl, arg);
