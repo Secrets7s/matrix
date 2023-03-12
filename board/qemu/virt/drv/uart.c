@@ -6,7 +6,7 @@
 #include "bit.h"
 
 /* uart interrupt handler */
-static void uart_intr_handler ()
+static void uart_intr_handler (mx_void_pt param)
 {
     console("%c\r\n", get_char());
 }
@@ -23,10 +23,10 @@ static void uart_init ()
     EnableSPI(PL011_UART0_IRQNUM);                                   // Enable INTID 33
 
     /* register uart interrupt handler to system */
-    mx_interrupt_register(PL011_UART0_IRQNUM, uart_intr_handler);
+    mx_interrupt_register("uart0-int33", PL011_UART0_IRQNUM, uart_intr_handler, mx_null);
 
     /* uart configuration */
     SETBIT(*uartimsc, 4);   // enable uart rx interrupt
     SETBIT(*uartcr, 0);     // enable uart
 }
-MX_BOARDINIT_EXPORT(uart_init, 1);
+// MX_BOARDINIT_EXPORT(uart_init, 1);

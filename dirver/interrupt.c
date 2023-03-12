@@ -1,7 +1,7 @@
 #include "interrupt.h"
 
 /* interrupts table */
-static mx_interrupt_handler_t intrtable[MX_INTERRUPT_NUM];
+static mx_interrupt_t intrtable[MX_INTERRUPT_NUM];
 /* interrupted context, for thread switch in interrupt */
 static mx_void_pt intrdcontext = mx_null;
 /* interrupted flag */
@@ -45,6 +45,11 @@ mx_void_pt mx_interrupt_getcontext ()
     return temp;
 }
 
+/**
+ * check if it is currently interrupted
+ * @param:void
+ * @return: mx_true/mx_false
+ */
 mx_bool_t mx_interrupt_isentered ()
 {
     return intrdflag;
@@ -52,13 +57,17 @@ mx_bool_t mx_interrupt_isentered ()
 
 /**
  * register the interrupt handler to system
+ * @param name: interrupt name
  * @param intno: the interrupt number
  * @param handler: the handler of the interrupt
+ * @param param: interrupt parameter
  * @return: void
  */
-void mx_interrupt_register (mx_usize_t intno, mx_interrupt_handler_t handler)
+void mx_interrupt_register (char* name, mx_usize_t intno, mx_interrupt_handler_t handler, mx_void_pt param)
 {
-    intrtable[intno] = handler;
+    intrtable[intno].name = name;
+    intrtable[intno].handler = handler;
+    intrtable[intno].param = param;
 }
 
 /**
@@ -68,5 +77,5 @@ void mx_interrupt_register (mx_usize_t intno, mx_interrupt_handler_t handler)
  */
 void mx_interrupt_handle (mx_usize_t intno)
 {
-    intrtable[intno]();
+    intrtable[intno].handler(intrtable[intno].param);
 }

@@ -37,6 +37,7 @@ typedef struct
 
 void mx_device_mount (mx_device_pt pdev, char* name, mx_device_ops_pt ops, mx_void_pt data);
 void mx_device_umount (mx_device_pt pdev);
+mx_device_pt mx_device_get (char* name);
 mx_bool_t mx_device_open (mx_device_pt pdev);
 mx_bool_t mx_device_close (mx_device_pt pdev);
 mx_size_t mx_device_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size);

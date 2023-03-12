@@ -17,7 +17,7 @@ static inline void vtimer_set_clr(mx_uint64_t increase_val)
     __asm__ volatile("msr CNTV_TVAL_EL0, %0"::"r"(increase_val));
 }
 
-static void gtimer_intr_handler ()
+static void gtimer_intr_handler (mx_void_pt param)
 {
     /* system soft timer */
     mx_timer_tick();
@@ -39,7 +39,7 @@ static void gtimer_init ()
     SetPrivateIntSecurity(gicr, GTIMER_INTR_ID, gicigroupr_G1NS);
     EnablePrivateInt(gicr, GTIMER_INTR_ID);
     
-    mx_interrupt_register(GTIMER_INTR_ID, gtimer_intr_handler);
+    mx_interrupt_register("gtimer-int27", GTIMER_INTR_ID, gtimer_intr_handler, mx_null);
     
     vtimer_set_clr(increase_val);
     setEL1VirtualTimerCtrl(CNTV_CTL_ENABLE);
