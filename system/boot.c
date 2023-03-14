@@ -46,6 +46,9 @@ void mxboot (void)
     /* initialize symbol export */
     symbol_execute_auto(SYMBOL_CLUSTER_BOARDINIT, auto_init_t);
 
+    /* console initialization */
+    console_init(CONSOLE_DEV_NAME, CONSOLE_BUF_SIZE);
+
     /* system logo */
     mxlogo();
 

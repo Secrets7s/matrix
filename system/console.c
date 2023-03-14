@@ -5,11 +5,14 @@
 #include "uart.h"
 
 /* use precision */
+#ifdef CONSOLE_USE_PRECISION
 #define PRINTF_PRECISION
-/* size of print buffer */
-#define CONSOLEBUF_SIZE 512
+#endif
+
 /* printf long long */
-// #define PRINTF_LONGLONG
+#ifdef CONSOLE_USE_LONGLONG
+#define PRINTF_LONGLONG
+#endif
 
 #define ZEROPAD     (1 << 0)    /* pad with zero */
 #define SIGN        (1 << 1)    /* unsigned/signed long */
@@ -18,32 +21,25 @@
 #define LEFT        (1 << 4)    /* left justified */
 #define SPECIAL     (1 << 5)    /* 0x */
 #define LARGE       (1 << 6)    /* use 'ABCDEF' instead of 'abcdef' */
-#define _ISDIGIT(c)  ((unsigned)((c) - '0') < 10)
+#define ISDIGIT(c)  ((unsigned)((c) - '0') < 10)
 
-/* default console callback */
-static void def_console (char c)
+/* console info definition */
+static struct
 {
-    put_char(c);
-}
-
-/* base console */
-static console_t cons = {
-    .name = "tty",
-    .putc = def_console,
-    .slist = {.next = &cons.slist}
+    volatile mx_device_pt dev;
+    volatile mx_usize_t bufsize;
+} console_info = {
+    .dev = mx_null,
+    .bufsize = CONSOLE_BUF_SIZE
 };
-
-/* target console */
-static volatile console_pt pbase = &cons;
 
 static inline int skip_atoi(const char **s)
 {
     register int i = 0;
-    while (_ISDIGIT(**s))
+    while (ISDIGIT(**s))
     {
         i = i * 10 + *((*s)++) - '0';        
     }
-
     return i;
 }
 
@@ -361,7 +357,7 @@ mx_int32_t vsnprintft(char *buf,
 
         /* get field width */
         field_width = -1;
-        if (_ISDIGIT(*fmt))
+        if (ISDIGIT(*fmt))
         {
             field_width = skip_atoi(&fmt);            
         }
@@ -383,7 +379,7 @@ mx_int32_t vsnprintft(char *buf,
         if (*fmt == '.')
         {
             ++ fmt;
-            if (_ISDIGIT(*fmt))
+            if (ISDIGIT(*fmt))
             {
                 precision = skip_atoi(&fmt);                
             }
@@ -609,92 +605,78 @@ mx_int32_t vsnprintft(char *buf,
 }
 
 /**
- * add a console port
- * @param pconsole: the pointer of console
- * @param name: the console name
- * @param putc: put char function callback of console
+ * initialize console
+ * @param devname: device name
+ * @param bufsize: console buffer size
  * @return: void
  */
-void console_add (console_pt pconsole, const char* name, console_putc_t putc)
+void console_init (char* devname, mx_usize_t bufsize)
 {
-    pconsole->name = name;
-    pconsole->putc = putc;
-    mx_slist_insert_after(&cons.slist, &pconsole->slist);
-}
-
-/**
- * add a console port and use it
- * @param pconsole: the pointer of console
- * @param name: the console name
- * @param putc: put char function callback of console
- * @return: void
- */
-void console_addau (console_pt pconsole, char* name, console_putc_t putc)
-{
-    console_add(pconsole, name, putc);
-    pbase = pconsole;
-}
-
-/**
- * get a console by name
- * @param name: the console name
- * @return: the console pointer
- */
-console_pt console_get (char* name)
-{
-    console_pt ret = mx_null;
-
-    mx_slist_foreach(&cons.slist, l, {
-        console_pt con = container(l, console_t, slist);
-        if (mx_strcmp(con->name, name) == 0)
-        {
-            ret = con;
-        }
-    });
-    return ret;
-}
-
-/**
- * choose a console
- * @param name: the console name
- * @return: mx_true/mx_false
- */
-mx_bool_t console_choose (char* name)
-{
-    console_pt con;
-    con = console_get(name);
-    if (con)
+    mx_device_pt dev = mx_device_get(devname);
+    if (dev != mx_null)
     {
-        pbase = con;
-        return mx_true;
+        console_info.dev = dev;
     }
-    else
+    if (bufsize)
     {
-        return mx_false;
+        console_info.bufsize = bufsize;
     }
 }
 
 /**
- * console log
+ * print a string on console
  * @param fmt: string format
- * @param ...: place variable
+ * @param ...: pattern variable
  * @return: void
  */
 void console(const char *fmt, ...)
 {
     va_list args;
-    mx_uint8_t i;
-    mx_usize_t length = 0;
-    static char outbuf[CONSOLEBUF_SIZE];
-    va_start(args, fmt);
-    length = vsnprintft(outbuf, sizeof(outbuf) - 1, fmt, args);
-    if (length > CONSOLEBUF_SIZE - 1)
+    mx_usize_t bufsize = console_info.bufsize;
+    char outbuf[bufsize];
+    mx_device_pt dev = console_info.dev;
+    if (dev != mx_null)
     {
-        length = CONSOLEBUF_SIZE - 1;        
+        va_start(args, fmt);
+        mx_usize_t len = vsnprintft(outbuf, bufsize - 1, fmt, args);
+        if (len > bufsize - 1)
+        {
+            len = bufsize - 1;        
+        }
+        mx_device_write(dev, outbuf, len);
+        va_end(args);
     }
-    for (i = 0; i < mx_strlen(outbuf); i++)
+}
+
+/**
+ * print a string on console with new line
+ * @param fmt: string format
+ * @param ...: pattern variable
+ * @return: void
+ */
+void consoleline (const char *fmt, ...)
+{
+    va_list args;
+    mx_usize_t bufsize = console_info.bufsize;
+    char outbuf[bufsize + 2];
+    mx_device_pt dev = console_info.dev;
+    if (dev != mx_null)
     {
-        pbase->putc(outbuf[i]);
+        va_start(args, fmt);
+        mx_usize_t len = vsnprintft(outbuf, bufsize - 1, fmt, args);
+        if (len > bufsize - 1)
+        {
+            len = bufsize - 1;        
+        }
+#ifdef CONSOLE_NEWLINE_SPECIAL
+        outbuf[len] = '\r';
+        outbuf[len + 1] = '\n';
+        len += 2;
+#else
+        outbuf[len] = '\n';
+        len ++;
+#endif
+        mx_device_write(dev, outbuf, len);
+        va_end(args);
     }
-    va_end(args);
 }
