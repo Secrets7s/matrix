@@ -51,38 +51,53 @@
 #define APC     ESC"_"  /* ESC _, (0x9FU) Application Program Command */
 
 /* CSI (Control Sequence Introducer) sequences */
-#define CUU(n)      CSI#n"A"        /* Cursor Up */
-#define CUD(n)      CSI#n"B"        /* Cursor Down */
-#define CUF(n)      CSI#n"C"        /* Cursor Forward */
-#define CUB(n)      CSI#n"D"        /* Cursor Back */
-#define CNL(n)      CSI#n"E"        /* Cursor Next Line */
-#define CPL(n)      CSI#n"F"        /* Cursor Previous Line */
-#define CHA(n)      CSI#n"G"        /* Cursor Horizontal Absolute */
-#define CUP(x, y)   CSI#x";"#y"H"   /* Cursor Position */
-#define ED(n)       CSI#n"J"        /* Erase in Display */
-#define EL(n)       CSI#n"K"        /* Erase in Line */
-#define SU(n)       CSI#n"S"        /* Scroll Up */
-#define SD(n)       CSI#n"T"        /* Scroll Down */
-#define HVP(n, m)   CSI#n";"#m"H"   /* Vertical Position */
-#define SGR(n)      CSI#n"m"        /* Select Graphic Rendition */
-#define AUX         CSI"5i"         /* Port On */
-#define AUX         CSI"4i"         /* Port Off */
+#define _CUU(n)     CSI#n"A"        /* Cursor Up */
+#define _CUD(n)     CSI#n"B"        /* Cursor Down */
+#define _CUF(n)     CSI#n"C"        /* Cursor Forward */
+#define _CUB(n)     CSI#n"D"        /* Cursor Back */
+#define _CNL(n)     CSI#n"E"        /* Cursor Next Line */
+#define _CPL(n)     CSI#n"F"        /* Cursor Previous Line */
+#define _CHA(n)     CSI#n"G"        /* Cursor Horizontal Absolute */
+#define _CUP(x, y)  CSI#x";"#y"H"   /* Cursor Position */
+#define _ED(n)      CSI#n"J"        /* Erase in Display */
+#define _EL(n)      CSI#n"K"        /* Erase in Line */
+#define _SU(n)      CSI#n"S"        /* Scroll Up */
+#define _SD(n)      CSI#n"T"        /* Scroll Down */
+#define _HVP(n, m)  CSI#n";"#m"H"   /* Vertical Position */
+#define _SGR(n)     CSI#n"m"        /* Select Graphic Rendition */
+#define AUXON       CSI"5i"         /* Port On */
+#define AUXOFF      CSI"4i"         /* Port Off */
 #define DSR         CSI"6n"         /* Device Status Report */
 #define SCP         CSI"s"          /* Save Current Cursor Position */
 #define RCP         CSI"u"          /* Restore Saved Cursor Position */
-                                    /* CSI ? 25 h	    DECTCEM */
-                                    /* CSI ? 25 l	    DECTCEM */
-                                    /* CSI ? 1004 h    Enable reporting focus. */
-                                    /* CSI ? 1004 l    Disable reporting focus. */
-                                    /* CSI ? 1049 h    Enable alternative screen buffer, from xterm */
-                                    /* CSI ? 1049 l    Disable alternative screen buffer, from xterm */
-                                    /* CSI ? 2004 h    Turn on bracketed paste mode. */
-                                    /* CSI ? 2004 l    Turn off bracketed paste mode. */
+                                    /* ...... */
+// solve the problem of macro not expanding
+#define CUU(n)      _CUU(n)
+#define CUD(n)      _CUD(n)
+#define CUF(n)      _CUF(n)
+#define CUB(n)      _CUB(n)
+#define CNL(n)      _CNL(n)
+#define CPL(n)      _CPL(n)
+#define CHA(n)      _CHA(n)
+#define CUP(x, y)   _CUP(x, y)
+#define ED(n)       _ED(n)
+#define EL(n)       _EL(n)
+#define SU(n)       _SU(n)
+#define SD(n)       _SD(n)
+#define HVP(n, m)   _HVP(n, m)
+#define SGR(n)      _SGR(n)
 
-/* others */
-// #define _RGB8(n)        "5;"#n          /* 8-bit color param maker, full 8-bit color, see comparison table, color = 16 + 36 * r + 6 * g + b */
-// #define RGB8(n)         _RGB8(n)
-// #define _RGB24(r, g, b) "2;"#r";"#g";"#b    // 需要将 "" 都去掉
-// #define RGB24(r, g, b)  _RGB24(r, g, b)
+/* SGR (Select Graphic Rendition) parameters */
+// from 0 ~ 107, see the table [SGR (Select Graphic Rendition) parameters]
+// online doc: https://handwiki.org/wiki/ANSI_escape_code
+// local path: document/specifications/ANSI escape code.pdf
+
+/* Colors */
+// samples:
+// printf(SGR(38;RGB8(5)) "matrix\n");  // set foreground color
+// printf(SGR(48;RGB24(55, 44, 224)) "matrix\n");   // set background color
+// printf(SGR(58;RGB24(55, 44, 224)) "matrix\n");   // set underline color
+#define RGB8(n)         5;n
+#define RGB24(r, g, b)  2;r;g;b
 
 #endif
