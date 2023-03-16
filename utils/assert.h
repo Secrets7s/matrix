@@ -2,19 +2,22 @@
 #define __ASSERT_H
 #include "matrix.h"
 #include "console.h"
+#include "ansi.h"
 
 #ifdef USE_ASSERT
 
 #define assert_true(cond) { \
     if (!(cond)) {    \
-        console("asserted, line: %d, "#cond" failed\r\n", __LINE__);    \
+        consoleline(fcolor4b(BrightBlack)"[ASSERTED] in file: %s:%d", __FILE__, __LINE__);    \
+        consoleline("           "#cond SGR(0));     \
         while (mx_true) { /* block here */ }    \
     }   \
 }
 
 #define assert_false(cond) { \
     if ((cond)) {    \
-        console("asserted, line: %d, "#cond" failed\r\n", __LINE__);    \
+        consoleline(fcolor4b(BrightBlack)"[ASSERTED] in file: %s:%d", __FILE__, __LINE__);    \
+        consoleline("           "#cond SGR(0));     \
         while (mx_true) { /* block here */ }    \
     }   \
 }
