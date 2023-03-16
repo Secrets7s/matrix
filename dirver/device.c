@@ -15,7 +15,7 @@ void mx_device_mount (mx_device_pt pdev, char* name, mx_device_ops_pt ops, mx_vo
 {
     pdev->name = name;
     pdev->data = data;
-    pdev->ops = ops;
+    pdev->ops = (mx_void_pt)ops;
     pdev->seek = 0;
 
     if (devbase == mx_null)
@@ -57,30 +57,30 @@ mx_device_pt mx_device_get (char* name)
 
 mx_bool_t mx_device_open (mx_device_pt pdev)
 {
-    mx_device_ops_pt ops = pdev->ops;
+    mx_device_ops_pt ops = (mx_device_ops_pt)pdev->ops;
     return ops->open(pdev);
 }
 
 mx_bool_t mx_device_close (mx_device_pt pdev)
 {
-    mx_device_ops_pt ops = pdev->ops;
+    mx_device_ops_pt ops = (mx_device_ops_pt)pdev->ops;
     return ops->close(pdev);
 }
 
 mx_size_t mx_device_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
 {
-    mx_device_ops_pt ops = pdev->ops;
+    mx_device_ops_pt ops = (mx_device_ops_pt)pdev->ops;
     return ops->read(pdev, buf, size);
 }
 
 mx_size_t mx_device_write (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
 {
-    mx_device_ops_pt ops = pdev->ops;
+    mx_device_ops_pt ops = (mx_device_ops_pt)pdev->ops;
     return ops->write(pdev, buf, size);
 }
 
 mx_size_t mx_device_ctrl (mx_device_pt pdev, mx_size_t ctrl, mx_void_pt arg)
 {
-    mx_device_ops_pt ops = pdev->ops;
+    mx_device_ops_pt ops = (mx_device_ops_pt)pdev->ops;
     return ops->ctrl(pdev, ctrl, arg);
 }
