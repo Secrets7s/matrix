@@ -92,12 +92,47 @@
 // online doc: https://handwiki.org/wiki/ANSI_escape_code
 // local path: document/specifications/ANSI escape code.pdf
 
-/* Colors */
-// samples:
-// printf(SGR(38;RGB8(5)) "matrix\n");  // set foreground color
-// printf(SGR(48;RGB24(55, 44, 224)) "matrix\n");   // set background color
-// printf(SGR(58;RGB24(55, 44, 224)) "matrix\n");   // set underline color
-#define RGB8(n)         5;n
-#define RGB24(r, g, b)  2;r;g;b
+/* SGR colors */
+#define Black               0
+#define Red                 1
+#define Green               2
+#define Yellow              3
+#define Blue                4
+#define Magenta             5
+#define Cyan                6
+#define White               7
+#define BrightBlack         0
+#define BrightRed           1
+#define BrightGreen         2
+#define BrightYellow        3
+#define BrightBlue          4
+#define BrightMagenta       5
+#define BrightCyan          6
+#define BrightWhite         7
+
+#define RGB8(n)             5;n
+#define RGB24(r, g, b)      2;r;g;b
+
+#define _fcolor4(c)         SGR(3##c)                   // 4-bit foreground color, 0 ≤ c ≤ 7
+#define _fcolor4b(c)        SGR(9##c)                   // 4-bit background color, 0 ≤ c ≤ 7
+#define _bcolor4(b)         SGR(4##b)                   // 4-bit foreground bright color, 0 ≤ b ≤ 7
+#define _bcolor4b(b)        SGR(10##b)                  // 4-bit background bright color, 0 ≤ b ≤ 7
+#define _fcolor8(n)         SGR(38;RGB8(n))             // 8-bit foreground color, 0 ≤ c ≤ 255 (when c in [231:16], the formulas is `c = 16+36*r+6*g+b (0 ≤ r, g, b ≤ 5)`)
+#define _bcolor8(n)         SGR(48;RGB8(n))             // 8-bit background color, 0 ≤ c ≤ 255 (when c in [231:16], the formulas is `c = 16+36*r+6*g+b (0 ≤ r, g, b ≤ 5)`)
+#define _ucolor8(n)         SGR(58;RGB8(n))             // 8-bit underline color, 0 ≤ c ≤ 255 (when c in [231:16], the formulas is `c = 16+36*r+6*g+b (0 ≤ r, g, b ≤ 5)`)
+#define _fcolor24(r, g, b)  SGR(38;RGB24(r, g, b))      // 24-bit foreground color, 0 ≤ r|g|b ≤ 255
+#define _bcolor24(r, g, b)  SGR(48;RGB24(r, g, b))      // 24-bit background color, 0 ≤ r|g|b ≤ 255
+#define _ucolor24(r, g, b)  SGR(58;RGB24(r, g, b))      // 24-bit underline color, 0 ≤ r|g|b ≤ 255
+// solve the problem of macro not expanding
+#define fcolor4(c)          _fcolor4(c)
+#define fcolor4b(c)         _fcolor4b(c)
+#define bcolor4(b)          _bcolor4(b)
+#define bcolor4b(b)         _bcolor4b(b)
+#define fcolor8(n)          _fcolor8(n)
+#define bcolor8(n)          _bcolor8(n)
+#define ucolor8(n)          _ucolor8(n)
+#define fcolor24(r, g, b)   _fcolor24(r, g, b)
+#define bcolor24(r, g, b)   _bcolor24(r, g, b)
+#define ucolor24(r, g, b)   _ucolor24(r, g, b)
 
 #endif
