@@ -1,9 +1,5 @@
 #include "memory.h"
-#include "bit.h"
-
-#define PLATFORM_WID sizeof(mx_void_pt)
-#define ADDRESS_MASK (PLATFORM_WID - 1)
-
+#include "assert.h"
 
 typedef struct
 {
@@ -18,9 +14,15 @@ static mmblock_t mmblock;
 static void mmblock_init (mx_memory_pt pmemory, mx_void_pt addr, mx_usize_t size, mx_void_pt parm)
 {
     mx_usize_t bsize = (mx_usize_t)parm;
-    /* PLATFORM_WID align */
-    bsize += ADDRESS_MASK;
-    bsize &= ~ADDRESS_MASK;
+
+    assert_true(pmemory != mx_null);
+    assert_true(addr != mx_null);
+    assert_true(size != 0);
+    assert_true(bsize != 0);
+    
+    /* PLATFORM_BIT_WIDTH align */
+    bsize += PLATFORM_BIT_WIDTH_MASK;
+    bsize &= ~PLATFORM_BIT_WIDTH_MASK;
     
     memory.addr = addr;
     memory.size = size;
@@ -32,9 +34,3 @@ static void mmblock_init (mx_memory_pt pmemory, mx_void_pt addr, mx_usize_t size
 static mx_memory_ops_t ops = {
     .init = mmblock_init,
 };
-
-static void dev_mmblock_init ()
-{
-    memory.data = &mmblock;
-
-}
