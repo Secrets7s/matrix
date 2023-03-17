@@ -5,7 +5,7 @@
 
 /* platform */
 #define PLATFORM_BIT_WIDTH sizeof(mx_void_pt)
-#define PLATFORM_BIT_WIDTH_MASK (PLATFORM_WIDTH - 1)
+#define PLATFORM_BIT_WIDTH_MASK (PLATFORM_BIT_WIDTH - 1)
 
 /* use assert */
 #define USE_ASSERT

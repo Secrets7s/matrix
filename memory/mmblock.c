@@ -1,36 +1,34 @@
 #include "memory.h"
+#include "mmblock.h"
 #include "assert.h"
 
-typedef struct
-{
-    mx_usize_t bszie;
-    mx_void_pt apointer;
-    mx_void_pt fpointer;
-} mmblock_t;
-
-static mx_memory_t memory;
-static mmblock_t mmblock;
-
-static void mmblock_init (mx_memory_pt pmemory, mx_void_pt addr, mx_usize_t size, mx_void_pt parm)
+static void mmblock_init (mx_memory_pt pmemory, mx_void_pt parm)
 {
     mx_usize_t bsize = (mx_usize_t)parm;
+    mx_mmblock_pt pmmblock = (mx_mmblock_pt)pmemory;
 
-    assert_true(pmemory != mx_null);
-    assert_true(addr != mx_null);
-    assert_true(size != 0);
     assert_true(bsize != 0);
     
     /* PLATFORM_BIT_WIDTH align */
     bsize += PLATFORM_BIT_WIDTH_MASK;
     bsize &= ~PLATFORM_BIT_WIDTH_MASK;
     
-    memory.addr = addr;
-    memory.size = size;
+    pmmblock->apointer = pmemory->addr;
+    pmmblock->fpointer = mx_null;
+}
 
-    mmblock.apointer = addr;
-    mmblock.fpointer = mx_null;
+static mx_void_pt mmblock_alloc (mx_memory_pt pmemory, mx_usize_t size)
+{
+
+}
+
+static void mmblock_free (mx_memory_pt pmemory, mx_void_pt addr)
+{
+
 }
 
 static mx_memory_ops_t ops = {
     .init = mmblock_init,
+    .alloc = mmblock_alloc,
+    .free = mmblock_free
 };

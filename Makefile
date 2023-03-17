@@ -1,10 +1,11 @@
--include ./arch/config.mk
--include ./portable/config.mk
--include ./system/config.mk
--include ./utils/config.mk
--include ./task/config.mk
--include ./dirver/config.mk
--include ./itc/config.mk
+-include arch/config.mk
+-include portable/config.mk
+-include system/config.mk
+-include utils/config.mk
+-include task/config.mk
+-include dirver/config.mk
+-include itc/config.mk
+-include memory/config.mk
 
 #### makefile's arguments
 _V			:= 0
