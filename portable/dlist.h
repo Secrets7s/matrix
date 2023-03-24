@@ -2,12 +2,11 @@
 #define __DLIST_H
 #include "matrix.h"
 
-/* double list definition */
-typedef struct mx_dlist
-{
-    struct mx_dlist* prev;
-    struct mx_dlist* next;
-} mx_dlist_t, *mx_dlist_pt;
+/* get next dlist */
+#define mx_dlist_next(l) (((mx_dlist_pt)(l))->next)
+
+/* get prev dlist */
+#define mx_dlist_prev(l) (((mx_dlist_pt)(l))->prev)
 
 /**
  * this function will iterate the specified double list
@@ -15,8 +14,32 @@ typedef struct mx_dlist
  * @note: do not change the struct of double list, such as remove or insert nodes
  */
 #define mx_dlist_foreach(sl, l, ...) {   \
-    mx_dlist_pt l; mx_bool_t flag = mx_true; \
-    for (l = sl; l != sl || ({mx_bool_t rf = mx_false; if (flag) {flag = mx_false; rf = mx_true;} rf;}); l = l->next) {__VA_ARGS__}}
+    mx_dlist_pt l;  \
+    mx_bool_t flag = mx_true; \
+    for (l = (sl); l != (sl) || ({mx_bool_t rf = flag; flag = mx_false; rf;}); l = l->next) {   \
+            __VA_ARGS__    \
+        }   \
+    }
+
+/**
+ * this function will iterate the specified double list (order -> prev)
+ * @prototype: void mx_dlist_foreach_prev (mx_dlist_pt, <l>, {...});
+ * @note: do not change the struct of double list, such as remove or insert nodes
+ */
+#define mx_dlist_foreach_prev(sl, l, ...) {   \
+    mx_dlist_pt l;  \
+    mx_bool_t flag = mx_true; \
+    for (l = (sl); l != (sl) || ({mx_bool_t rf = flag; flag = mx_false; rf;}); l = l->prev) {   \
+            __VA_ARGS__    \
+        }   \
+    }
+
+/* double list definition */
+typedef struct mx_dlist
+{
+    struct mx_dlist* prev;
+    struct mx_dlist* next;
+} mx_dlist_t, *mx_dlist_pt;
 
 /* double link list init */
 void mx_dlist_init (mx_dlist_pt l);
