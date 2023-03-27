@@ -60,6 +60,16 @@
     }   \
 }
 
+/**
+ * get the first node of order array
+ */
+#define mx_oarray_firstnode(array) ((mx_oarray_node_pt)mx_dlist_next(array))
+
+/**
+ * get the last node of order array
+ */
+#define mx_oarray_lastnode(array) ((mx_oarray_node_pt)mx_dlist_prev(array))
+
 typedef enum
 {
     MX_OARRAY_SORT_NONE = 0,    // none order
