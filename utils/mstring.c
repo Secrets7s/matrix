@@ -1,6 +1,6 @@
 #include "mstring.h"
 
-int mx_strlen(const char* const s)
+int mx_strlen (const char* const s)
 {
     int i;
     for (i = 0; s[i]; i++) ;
@@ -21,4 +21,12 @@ int mx_strcmp (const char *p1, const char *p2)
     } while (c1 == c2);
 
     return c1 - c2;
+}
+
+void mx_memset (mx_uint8_pt addr, mx_uint8_t value, mx_usize_t size)
+{
+    while (size-- != 0)
+    {
+        *addr++ = value;
+    }
 }
