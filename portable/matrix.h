@@ -4,7 +4,7 @@
 #include "symbol.h"
 
 /* platform */
-#define PLATFORM_BIT_WIDTH sizeof(mx_void_pt)
+#define PLATFORM_BIT_WIDTH 8    // sizeof(void)
 #define PLATFORM_BIT_WIDTH_MASK (PLATFORM_BIT_WIDTH - 1)
 #if (PLATFORM_BIT_WIDTH == 4)
 #define PLATFORM_BIT_WIDTH_NUM  2

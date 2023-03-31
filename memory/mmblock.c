@@ -1,78 +1,88 @@
-#include "memory.h"
 #include "mmblock.h"
 #include "assert.h"
 #include "mstring.h"
 #include "bit.h"
 
-mx_inline static void mmblock_mark (mx_memory_pt pmemory, mx_void_pt addr)
+mx_inline static void mmblock_mark (mx_mmblock_pt pmmblock, mx_void_pt addr)
 {
-    mx_mmblock_pt pmmblock = (mx_mmblock_pt)pmemory;
-    mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmemory->gran;
+    mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmmblock->bsize;
     mx_usize_t bitgr = bitno >> BYTE_WIDTH_NUM;
-    SETBIT(((mx_uint8_pt)pmemory->addr)[bitgr], bitno & BYTE_WIDTH_MASK);
+    SETBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & BYTE_WIDTH_MASK);
 }
 
-mx_inline static void mmblock_unmark (mx_memory_pt pmemory, mx_void_pt addr)
+mx_inline static void mmblock_unmark (mx_mmblock_pt pmmblock, mx_void_pt addr)
 {
-    mx_mmblock_pt pmmblock = (mx_mmblock_pt)pmemory;
-    mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmemory->gran;
+    mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmmblock->bsize;
     mx_usize_t bitgr = bitno >> BYTE_WIDTH_NUM;
-    CLSBIT(((mx_uint8_pt)pmemory->addr)[bitgr], bitno & BYTE_WIDTH_MASK);
+    CLSBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & BYTE_WIDTH_MASK);
 }
 
-static void mmblock_init (mx_memory_pt pmemory, mx_void_pt parm)
+mx_inline static mx_bool_t mmblock_isuse (mx_mmblock_pt pmmblock, mx_void_pt addr)
 {
-    mx_usize_t bsize = (mx_usize_t)parm;
-    mx_mmblock_pt pmmblock = (mx_mmblock_pt)pmemory;
+    mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmmblock->bsize;
+    mx_usize_t bitgr = bitno >> BYTE_WIDTH_NUM;
+    GETBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & BYTE_WIDTH_MASK);
+}
 
+void mx_mmblock_init (mx_mmblock_pt pmmblock, mx_void_pt addr, mx_usize_t size, mx_usize_t bsize)
+{
+    assert_true(pmmblock != mx_null);
+    assert_true(addr != mx_null);
     assert_true(bsize != 0);
+    assert_true(size > bsize);
     
     /* PLATFORM_BIT_WIDTH align */
     bsize += PLATFORM_BIT_WIDTH_MASK;
     bsize &= ~PLATFORM_BIT_WIDTH_MASK;
 
     /* calculate reserved area size */
-    mx_uint8_t rasize = pmemory->size / bsize;
-    rasize = rasize / 8;
+    mx_uint8_t rasize = size / bsize;
+    rasize = rasize >> BYTE_WIDTH_NUM;
     rasize += PLATFORM_BIT_WIDTH_MASK;
     rasize &= ~PLATFORM_BIT_WIDTH_MASK;
 
     /* initialize properties */
-    pmemory->gran = bsize;
-    pmmblock->apointer = pmemory->addr + rasize;
-    pmmblock->allocaddr = pmmblock->apointer;
+    pmmblock->addr = addr;
+    pmmblock->size = size;
+    pmmblock->end = addr + size;
+    pmmblock->bsize = bsize;
+    pmmblock->allocaddr = pmmblock->addr + rasize;
+    pmmblock->apointer = pmmblock->allocaddr;
     pmmblock->fpointer = mx_null;
-    mx_memset((mx_uint8_pt)pmemory->addr, 0, rasize);
+    mx_memset((mx_uint8_pt)pmmblock->addr, 0, rasize);
 }
 
-static mx_void_pt mmblock_alloc (mx_memory_pt pmemory, mx_usize_t size)
+mx_void_pt mx_mmblock_alloc (mx_mmblock_pt pmmblock)
 {
     mx_void_pt ret = mx_null;
-    mx_mmblock_pt pmmblock = (mx_mmblock_pt)pmemory;
-
-    if (size <= pmemory->gran)
+    if (pmmblock->fpointer != mx_null)
     {
-        if (pmmblock->fpointer != mx_null)
+        /* use fpointer's block if fpointer not null */
+        ret = pmmblock->fpointer;
+        mmblock_mark(pmmblock, ret);
+        pmmblock->fpointer = (mx_void_pt)*((mx_addr_pt)pmmblock->fpointer);
+    }
+    else
+    {
+        /* use apointer's block if apointer not out of range */
+        if ((pmmblock->apointer + pmmblock->bsize) <= pmmblock->end)
         {
-            ret = pmmblock->fpointer;
-            mmblock_mark(pmemory, ret);
-            pmmblock->fpointer = (mx_void_pt)*((mx_addr_pt)pmmblock->fpointer);
-        }
-        else
-        {
-            
+            ret = pmmblock->apointer;
+            mmblock_mark(pmmblock, ret);
+            pmmblock->apointer += pmmblock->bsize;
         }
     }
     return ret;
 }
 
-static void mmblock_free (mx_memory_pt pmemory, mx_void_pt addr)
+void mx_mmblock_free (mx_mmblock_pt pmmblock, mx_void_pt addr)
 {
-
+    if (addr >= pmmblock->allocaddr && addr <= pmmblock->end)
+    {
+        /* block align */
+        addr = (mx_void_pt)(((((mx_usize_t)addr - (mx_usize_t)pmmblock->allocaddr) / pmmblock->bsize) * pmmblock->bsize) + pmmblock->allocaddr);
+        mmblock_unmark(pmmblock, addr);
+        *((mx_addr_pt)addr) = (mx_addr_t)pmmblock->fpointer;
+        pmmblock->fpointer = addr;
+    }
 }
-
-static mx_memory_ops_t ops = {
-    .init = mmblock_init,
-    .alloc = mmblock_alloc,
-    .free = mmblock_free
-};
