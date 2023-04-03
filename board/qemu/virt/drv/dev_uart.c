@@ -6,6 +6,9 @@
 #include "bit.h"
 #include "console.h"
 #include "semaphore.h"
+#include "ringbuffer.h"
+
+#define UART0_BUF_SIZE 32
 
 typedef enum
 {
@@ -18,7 +21,8 @@ typedef struct
     uart_baud_t baudrate;
     mx_uint8_t irqnum;
     mx_semaphore_t sem;
-    volatile mx_uint8_t ch;
+    volatile mx_bool_t wflag;   // wait flag
+    mx_ringbuffer_t rbuf;       // receive ringbuffer
     struct
     {
         mx_uint16_pt dr;
@@ -28,12 +32,13 @@ typedef struct
         mx_uint16_pt ris;
         mx_uint16_pt icr;
     } uart;
-
+    mx_uint8_t buf[UART0_BUF_SIZE];
 } uart_config_t;
 
 uart_config_t uart0config = {
     .baudrate = UART_BAUD_115200,
     .irqnum = PL011_UART0_IRQNUM,
+    .wflag = mx_false,
     .uart = {
         .dr = (mx_uint16_pt)PL011_UARTDR,
         .fr = (mx_uint16_pt)PL011_UARTFR,
@@ -75,12 +80,17 @@ static mx_bool_t uart0_close (mx_device_pt pdev)
 static mx_size_t uart0_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
 {
     mx_size_t ret = 0;
-    if (size == 1)
+    uart_config_t* ucfg = (uart_config_t*)pdev->data;
+    mx_usize_t cnt = mx_ringbuffer_count(&ucfg->rbuf);
+    if (cnt == 0)
     {
-        uart_config_t* ucfg = (uart_config_t*)pdev->data;
+        ucfg->wflag = mx_true;
         mx_semaphore_waitforever(&ucfg->sem, 0);
-        *((mx_uint8_pt)buf) = ucfg->ch;
-        ret = size;
+    }
+    ret = size > cnt ? cnt : size;
+    for (mx_size_t i = 0; i < ret; i++)
+    {
+        ((mx_uint8_pt)buf)[i] = (mx_uint8_t)mx_ringbuffer_getchar(&ucfg->rbuf);
     }
     return ret;
 }
@@ -109,8 +119,12 @@ static void uart0_intr_handler (mx_void_pt param)
     uart_config_t* ucfg = (uart_config_t*)param;
     if (!(*(ucfg->uart.fr) & UARTFR_RXFE))
     {
-        ucfg->ch = (mx_uint8_t)*(ucfg->uart.dr);
-        mx_semaphore_sign(&ucfg->sem, 0);
+        mx_ringbuffer_putchar(&ucfg->rbuf, (mx_uint8_t)*(ucfg->uart.dr));
+        if (ucfg->wflag)
+        {
+            ucfg->wflag = mx_false;
+            mx_semaphore_sign(&ucfg->sem, 0);
+        }
     }
 }
 
@@ -118,6 +132,8 @@ void device_uart_init ()
 {
     /* initialize semaphore */
     mx_semaphore_init(&uart0config.sem);
+    /* initialize ringbuffer */
+    mx_ringbuffer_init(&uart0config.rbuf, uart0config.buf, UART0_BUF_SIZE);
     
     /* uart spi interrupt configuration */
     SetSPIRoute(uart0config.irqnum, 0, gicdirouter_ModeSpecific);   // Route INTID 33 to 0.0.0.0 (this core)
