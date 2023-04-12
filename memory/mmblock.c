@@ -86,3 +86,10 @@ void mx_mmblock_free (mx_mmblock_pt pmmblock, mx_void_pt addr)
         pmmblock->fpointer = addr;
     }
 }
+
+void mx_mmblock_freeall (mx_mmblock_pt pmmblock)
+{
+    mx_memset(pmmblock->addr, 0, pmmblock->allocaddr - pmmblock->addr);
+    pmmblock->apointer = pmmblock->allocaddr;
+    pmmblock->fpointer = mx_null;
+}

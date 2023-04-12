@@ -38,12 +38,12 @@ void mx_array_remove (mx_array_node_pt pnode)
 }
 
 /**
- * add an array node to the specified array
+ * add an array node to the specified array's last
  * @param parray: the descriptor of array
  * @param pnode: the descriptor of array node
  * @return: void
  */
-void mx_array_add (mx_array_pt parray, mx_array_node_pt pnode)
+void mx_array_append (mx_array_pt parray, mx_array_node_pt pnode)
 {
     if (pnode->owner != mx_null)
     {
@@ -53,6 +53,24 @@ void mx_array_add (mx_array_pt parray, mx_array_node_pt pnode)
     parray->count ++;
     pnode->owner = parray;
     mx_dlist_insert_before(&parray->dlist, &pnode->dlist);
+}
+
+/**
+ * add an array node to the specified array's first
+ * @param parray: the descriptor of array
+ * @param pnode: the descriptor of array node
+ * @return: void
+ */
+void mx_array_preppend (mx_array_pt parray, mx_array_node_pt pnode)
+{
+    if (pnode->owner != mx_null)
+    {
+        pnode->owner->count --;
+        mx_dlist_remove(&pnode->dlist);
+    }
+    parray->count ++;
+    pnode->owner = parray;
+    mx_dlist_insert_after(&parray->dlist, &pnode->dlist);
 }
 
 /**
@@ -135,4 +153,50 @@ mx_size_t mx_array_count (mx_array_pt parray)
 mx_bool_t mx_array_iscontain (mx_array_pt parray, mx_array_node_pt pnode)
 {
     return (parray == pnode->owner);
+}
+
+/**
+ * insert an node before the specified node
+ * @param tnode: target node
+ * @param node: the node to be insert
+ */
+mx_bool_t mx_array_node_insert_before (mx_array_node_pt tnode, mx_array_node_pt node)
+{
+    mx_bool_t ret = mx_false;
+    if (tnode->owner != mx_null)
+    {
+        if (node->owner != mx_null)
+        {
+            node->owner->count --;
+            mx_dlist_remove(&node->dlist);
+        }
+        tnode->owner->count ++;
+        node->owner = tnode->owner;
+        mx_dlist_insert_before(&tnode->dlist, &node->dlist);
+        ret = mx_true;
+    }
+    return ret;
+}
+
+/**
+ * insert an node after the specified node
+ * @param tnode: target node
+ * @param node: the node to be insert
+ */
+mx_bool_t mx_array_node_insert_after (mx_array_node_pt tnode, mx_array_node_pt node)
+{
+    mx_bool_t ret = mx_false;
+    if (tnode->owner != mx_null)
+    {
+        if (node->owner != mx_null)
+        {
+            node->owner->count --;
+            mx_dlist_remove(&node->dlist);
+        }
+        tnode->owner->count ++;
+        node->owner = tnode->owner;
+        mx_dlist_insert_after(&tnode->dlist, &node->dlist);
+        ret = mx_true;
+    }
+    return ret;
 }

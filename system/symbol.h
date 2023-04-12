@@ -26,6 +26,14 @@
 #define SYMBOL_POINTER_EXPORT(cluster, symbol, level) _SYMBOL_POINTER_EXPORT(cluster, symbol, level)
 
 /**
+ * export the object symbol to ".#cluster" section
+ * @note: this macro is same as 'SYMBOL_POINTER_EXPORT' but is for non-pointer variable
+ */
+#define _SYMBOL_OBJECT_EXPORT(cluster, symbol, level)   \
+    __attribute((section("."#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = (mx_void_pt)&symbol
+#define SYMBOL_OBJECT_EXPORT(cluster, symbol, level) _SYMBOL_OBJECT_EXPORT(cluster, symbol, level)
+
+/**
  * execute functions automatically by specified #cluster
  * @prototype: void _symbol_execute_auto (cluster, functype);
  * @param cluster: the specified cluster section
@@ -43,6 +51,12 @@
 /* resolve macro not expanding problem */
 #define symbol_execute_auto(cluster, functype) _symbol_execute_auto(cluster, functype)
 
+/**
+ * traverse each symbol based on the specified cluster
+ * @prototype: void _symbol_foreach (cluster, var, { ... });
+ * @param cluster: the specified cluster section
+ * @param var: every symbol
+ */
 #define _symbol_foreach(cluster, var, ...) { \
     extern mx_addr_t cluster##_start;   \
     extern mx_addr_t cluster##_end; \
@@ -52,10 +66,7 @@
         __VA_ARGS__ \
     }   \
 }
+/* resolve macro not expanding problem */
 #define symbol_foreach(cluster, var, ...) _symbol_foreach(cluster, var, __VA_ARGS__);
-
-#define _SYMBOL_OBJECT_EXPORT(cluster, symbol, level)   \
-    __attribute((section("."#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = (mx_void_pt)&symbol;
-#define SYMBOL_OBJECT_EXPORT(cluster, symbol, level) _SYMBOL_OBJECT_EXPORT(cluster, symbol, level)
 
 #endif

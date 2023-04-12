@@ -6,6 +6,7 @@
 -include dirver/config.mk
 -include itc/config.mk
 -include memory/config.mk
+-include shell/config.mk
 
 #### makefile's arguments
 _V			:= 0

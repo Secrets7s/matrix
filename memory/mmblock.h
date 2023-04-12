@@ -16,5 +16,6 @@ typedef struct
 void mx_mmblock_init (mx_mmblock_pt pmmblock, mx_void_pt addr, mx_usize_t size, mx_usize_t bsize);
 mx_void_pt mx_mmblock_alloc (mx_mmblock_pt pmmblock);
 void mx_mmblock_free (mx_mmblock_pt pmmblock, mx_void_pt addr);
+void mx_mmblock_freeall (mx_mmblock_pt pmmblock);
 
 #endif

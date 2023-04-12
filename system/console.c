@@ -615,12 +615,21 @@ void console_init (char* devname, mx_usize_t bufsize)
     mx_device_pt dev = mx_device_get(devname);
     if (dev != mx_null)
     {
+        mx_device_open(dev);
         console_info.dev = dev;
     }
     if (bufsize)
     {
         console_info.bufsize = bufsize;
     }
+}
+
+/**
+ * get the device of console
+ */
+mx_device_pt console_device ()
+{
+    return console_info.dev;
 }
 
 /**

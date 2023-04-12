@@ -62,6 +62,26 @@
 }
 
 /**
+ * get the first node of array
+ */
+#define mx_array_firstnode(array) (mx_dlist_next(array) == mx_dlist_prev(array) ? mx_null : (mx_array_node_pt)mx_dlist_next(array))
+
+/**
+ * get the last node of array
+ */
+#define mx_array_lastnode(array) (mx_dlist_next(array) == mx_dlist_prev(array) ? mx_null : (mx_array_node_pt)mx_dlist_prev(array))
+
+/**
+ * check whether the spcified node is the first in array
+ */
+#define mx_array_node_isfirst(node) (mx_dlist_prev(node) == (mx_dlist_pt)((node)->owner))
+
+/**
+ * check whether the spcified node is the last in array
+ */
+#define mx_array_node_islast(node) (mx_dlist_next(node) == (mx_dlist_pt)((node)->owner))
+
+/**
  * struct array definition
  */
 typedef struct
@@ -86,8 +106,10 @@ void mx_array_init (mx_array_pt parray);
 void mx_array_node_init (mx_array_node_pt pnode);
 /* remove the specified array node from array which it is affiliated */
 void mx_array_remove (mx_array_node_pt pnode);
-/* add an array node to the specified array */
-void mx_array_add (mx_array_pt parray, mx_array_node_pt pnode);
+/* add an array node to the specified array's last */
+void mx_array_append (mx_array_pt parray, mx_array_node_pt pnode);
+/* add an array node to the specified array's first */
+void mx_array_preppend (mx_array_pt parray, mx_array_node_pt pnode);
 /* get an array node from array by index */
 mx_array_node_pt mx_array_get (mx_array_pt parray, mx_usize_t index);
 /* get the index of the specified array node in his host */
@@ -96,5 +118,9 @@ mx_size_t mx_array_index (mx_array_node_pt pnode);
 mx_size_t mx_array_count (mx_array_pt parray);
 /* check whether the specified node contain in the array */
 mx_bool_t mx_array_iscontain (mx_array_pt parray, mx_array_node_pt pnode);
+/* insert an node before the specified node */
+mx_bool_t mx_array_node_insert_before (mx_array_node_pt tnode, mx_array_node_pt node);
+/* insert an node after the specified node */
+mx_bool_t mx_array_node_insert_after (mx_array_node_pt tnode, mx_array_node_pt node);
 
 #endif

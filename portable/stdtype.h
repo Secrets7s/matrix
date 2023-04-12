@@ -57,4 +57,7 @@ typedef mx_usize_t* mx_addr_pt;
 /* define bool type */
 typedef mx_uint8_t mx_bool_t;
 
+/* define string type */
+typedef char* mx_string_pt;
+
 #endif

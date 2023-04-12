@@ -18,6 +18,8 @@
 
 /* initialize console */
 void console_init (char* devname, mx_usize_t bufsize);
+/* get the device of console */
+mx_device_pt console_device (void);
 /* print a string on console */
 void console (const char *fmt, ...);
 /* print a string on console with new line */

@@ -1,0 +1,2 @@
+SRCDIRS += $(PROJPATH)/shell
+INCDIRS += $(PROJPATH)/shell

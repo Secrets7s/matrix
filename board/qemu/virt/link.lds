@@ -34,6 +34,14 @@ SECTIONS
         mxappinit_end = .;
     } > RAM_CODE
 
+    .terminal :
+    {
+        . = ALIGN(8);
+        terminal_start = .;
+        KEEP(*(SORT_BY_NAME(.terminal_*)));
+        terminal_end = .;
+    } > RAM_CODE
+
     .data :
     {
         _data_start = .;

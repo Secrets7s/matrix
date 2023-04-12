@@ -1,7 +1,46 @@
 #ifndef __TERMINAL_H
 #define __TERMINAL_H
 #include "matrix.h"
+#include "console.h"
+#include "oarray.h"
+#include "symbol.h"
 
+#define MX_TERMINAL_SYMBOL_CLUSTER terminal
 
+#define mx_terminal_register(name, func) {  \
+    static mx_terminal_cmd_t tcmd; \
+    mx_terminal_cmdadd(&tcmd, name, func); \
+}
+
+#define MX_TERMINAL_EXPORT(mname, mfunc)  \
+    static mx_terminal_cmd_t var##_##mfunc = {  \
+        .name = mname,   \
+        .func = mfunc    \
+    };  \
+    SYMBOL_OBJECT_EXPORT(MX_TERMINAL_SYMBOL_CLUSTER, var##_##mfunc, 1);
+
+/* terminal command callback */
+typedef mx_size_t (*mx_terminal_callback_t) (mx_usize_t argc, char** argv);
+
+/* terminal code operation callback */
+typedef void (*mx_terminal_code_handler_t) (mx_uint8_t ch);
+typedef void (*mx_terminal_csi_handler_t)(mx_uint8_pt pch, mx_uint8_t len);
+
+typedef struct
+{
+    char* name;
+    mx_terminal_callback_t func;
+    mx_oarray_node_t onode;
+} mx_terminal_cmd_t, *mx_terminal_cmd_pt;
+
+typedef struct
+{
+    mx_terminal_code_handler_t ptable_code_handler;
+    mx_terminal_code_handler_t ctrl_code_handler;
+    mx_terminal_csi_handler_t csi_code_handler;
+} mx_terminal_ops_t, *mx_terminal_ops_pt;
+
+void mx_terminal_cmdadd (mx_terminal_cmd_pt pcmd, mx_string_pt name, mx_terminal_callback_t func);
+void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd);
 
 #endif

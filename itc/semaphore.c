@@ -82,7 +82,8 @@ mx_inline static mx_bool_t semaphore_wait (mx_semaphore_pt psem, mx_size_t facto
                         mx_thread_suspend(activetd, psem->suspend, tick);
                     }   // FIXME: 超时自动从 block 变成 ready ，破坏了 suspend 链表
                 }
-            } while (mx_timer_isenable(&activetd->timer) || ({ret = mx_false; ret;}));
+            } while (mx_timer_isenable(&activetd->timer) || ({psem->factor = SEMAPHORE_INVALID; ret = mx_false; ret;}));
+            /* FIXME：该函数无法确定是被 sign 唤醒还是被超时唤醒 */
         }
     }
     return ret;

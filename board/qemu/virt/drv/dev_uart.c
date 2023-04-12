@@ -7,6 +7,7 @@
 #include "console.h"
 #include "semaphore.h"
 #include "ringbuffer.h"
+#include "error.h"
 
 #define UART0_BUF_SIZE 32
 
@@ -19,6 +20,7 @@ typedef enum
 typedef struct
 {
     uart_baud_t baudrate;
+    mx_usize_t rtimeout;        // read timeout (tick)
     mx_uint8_t irqnum;
     mx_semaphore_t sem;
     volatile mx_bool_t wflag;   // wait flag
@@ -37,6 +39,7 @@ typedef struct
 
 uart_config_t uart0config = {
     .baudrate = UART_BAUD_115200,
+    .rtimeout = 0,
     .irqnum = PL011_UART0_IRQNUM,
     .wflag = mx_false,
     .uart = {
@@ -80,17 +83,29 @@ static mx_bool_t uart0_close (mx_device_pt pdev)
 static mx_size_t uart0_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
 {
     mx_size_t ret = 0;
+    mx_usize_t cnt;
     uart_config_t* ucfg = (uart_config_t*)pdev->data;
-    mx_usize_t cnt = mx_ringbuffer_count(&ucfg->rbuf);
+    cnt = mx_ringbuffer_count(&ucfg->rbuf);
     if (cnt == 0)
     {
         ucfg->wflag = mx_true;
-        mx_semaphore_waitforever(&ucfg->sem, 0);
+        if (ucfg->rtimeout == 0)
+        {
+            mx_semaphore_waitforever(&ucfg->sem, 0);
+        }
+        else
+        {
+            mx_semaphore_wait(&ucfg->sem, 0, ucfg->rtimeout);
+        }
+        cnt = mx_ringbuffer_count(&ucfg->rbuf);
     }
-    ret = size > cnt ? cnt : size;
-    for (mx_size_t i = 0; i < ret; i++)
+    if (cnt > 0)
     {
-        ((mx_uint8_pt)buf)[i] = (mx_uint8_t)mx_ringbuffer_getchar(&ucfg->rbuf);
+        ret = size > cnt ? cnt : size;
+        for (mx_size_t i = 0; i < ret; i++)
+        {
+            ((mx_uint8_pt)buf)[i] = (mx_uint8_t)mx_ringbuffer_getchar(&ucfg->rbuf);
+        }
     }
     return ret;
 }
@@ -106,11 +121,29 @@ static mx_size_t uart0_write (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
     return size;
 }
 
+static mx_size_t uart0_ctrl (mx_device_pt pdev, mx_size_t ctrl, mx_void_pt arg)
+{
+    mx_size_t ret = DEV_EER;
+    uart_config_t* ucfg = (uart_config_t*)pdev->data;
+    switch (ctrl)
+    {
+    case 1: // read timeout configuration
+        ucfg->rtimeout = (mx_usize_t)arg;
+        ret = DEV_EOK;
+        break;
+    
+    default:
+        break;
+    }
+    return ret;
+}
+
 static mx_device_ops_t ops = {
     .open = uart0_open,
     .close = uart0_close,
     .read = uart0_read,
     .write = uart0_write,
+    .ctrl = uart0_ctrl
 };
 
 /* uart interrupt handler */
