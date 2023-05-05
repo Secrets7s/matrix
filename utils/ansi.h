@@ -119,6 +119,8 @@
 #define DSR         CSI"6n"         /* Device Status Report (Get cursor position) */
 #define SCP         CSI"s"          /* Save Current Cursor Position */
 #define RCP         CSI"u"          /* Restore Saved Cursor Position */
+// #define SCP         _ESC"7"          /* Save Current Cursor Position */
+// #define RCP         _ESC"8"          /* Restore Saved Cursor Position */
                                     /* ...... */
 // solve the problem of macro not expanding
 #define CUU(n)      _CUU(n)
