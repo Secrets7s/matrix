@@ -1,6 +1,6 @@
 #ifndef __TIMER_H
 #define __TIMER_H
-#include "matrix.h"
+#include "stdtype.h"
 
 /* period of timer (Hz), 
    depends on the hardware timer call period */

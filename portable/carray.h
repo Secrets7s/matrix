@@ -1,6 +1,6 @@
 #ifndef __CARRAY_H
 #define __CARRAY_H
-#include "matrix.h"
+#include "stdtype.h"
 #include "dlist.h"
 #include "general.h"
 #include "assert.h"

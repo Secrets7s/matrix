@@ -1,6 +1,6 @@
 #ifndef __OARRAY_H
 #define __OARRAY_H
-#include "matrix.h"
+#include "stdtype.h"
 #include "dlist.h"
 #include "assert.h"
 

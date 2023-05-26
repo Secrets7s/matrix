@@ -1,6 +1,6 @@
 #ifndef __RINGBUFFER_H
 #define __RINGBUFFER_H
-#include "matrix.h"
+#include "stdtype.h"
 
 /* no data */
 #define MX_RINGBUFFER_NULL  -1

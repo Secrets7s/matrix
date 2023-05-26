@@ -1,6 +1,6 @@
 #ifndef __DLIST_H
 #define __DLIST_H
-#include "matrix.h"
+#include "stdtype.h"
 
 /* get next dlist */
 #define mx_dlist_next(l) (((mx_dlist_pt)(l))->next)

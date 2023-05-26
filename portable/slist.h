@@ -1,6 +1,6 @@
 #ifndef __SLIST_H
 #define __SLIST_H
-#include "matrix.h"
+#include "stdtype.h"
 
 /* single list definition */
 typedef struct mx_slist
