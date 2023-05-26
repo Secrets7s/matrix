@@ -1,11 +1,11 @@
-#include "array.h"
+#include "carray.h"
 
 /**
  * initialize the specified array
  * @param parray: the descriptor of array
  * @return: void
  */
-void mx_array_init (mx_array_pt parray)
+void mx_carray_init (mx_carray_pt parray)
 {
     parray->count = 0;
     mx_dlist_init(&parray->dlist);
@@ -16,7 +16,7 @@ void mx_array_init (mx_array_pt parray)
  * @param pnode: the descriptor of array node
  * @return: void
  */
-void mx_array_node_init (mx_array_node_pt pnode)
+void mx_carray_node_init (mx_carray_node_pt pnode)
 {
     pnode->owner = mx_null;
     mx_dlist_init(&pnode->dlist);
@@ -27,7 +27,7 @@ void mx_array_node_init (mx_array_node_pt pnode)
  * @param pnode: the descriptor of array node
  * @return: void
  */
-void mx_array_remove (mx_array_node_pt pnode)
+void mx_carray_remove (mx_carray_node_pt pnode)
 {
     if (pnode->owner != mx_null)
     {
@@ -43,7 +43,7 @@ void mx_array_remove (mx_array_node_pt pnode)
  * @param pnode: the descriptor of array node
  * @return: void
  */
-void mx_array_append (mx_array_pt parray, mx_array_node_pt pnode)
+void mx_carray_append (mx_carray_pt parray, mx_carray_node_pt pnode)
 {
     if (pnode->owner != mx_null)
     {
@@ -61,7 +61,7 @@ void mx_array_append (mx_array_pt parray, mx_array_node_pt pnode)
  * @param pnode: the descriptor of array node
  * @return: void
  */
-void mx_array_preppend (mx_array_pt parray, mx_array_node_pt pnode)
+void mx_carray_preppend (mx_carray_pt parray, mx_carray_node_pt pnode)
 {
     if (pnode->owner != mx_null)
     {
@@ -79,16 +79,16 @@ void mx_array_preppend (mx_array_pt parray, mx_array_node_pt pnode)
  * @param index: array node index
  * @return: the descriptor of array node
  */
-mx_array_node_pt mx_array_get (mx_array_pt parray, mx_usize_t index)
+mx_carray_node_pt mx_carray_get (mx_carray_pt parray, mx_usize_t index)
 {
-    mx_array_node_pt ret = mx_null;
+    mx_carray_node_pt ret = mx_null;
     if (index < parray->count)
     {
         mx_usize_t i;
         if (parray->count - index - 1 < index)
         {
             i = parray->count - 1;
-            mx_array_foreach_prev(parray, node, {
+            mx_carray_foreach_prev(parray, node, {
                 if (i == index)
                 {
                     ret = node;
@@ -100,7 +100,7 @@ mx_array_node_pt mx_array_get (mx_array_pt parray, mx_usize_t index)
         else
         {
             i = 0;
-            mx_array_foreach(parray, node, {
+            mx_carray_foreach(parray, node, {
                 if (i == index)
                 {
                     ret = node;
@@ -118,12 +118,12 @@ mx_array_node_pt mx_array_get (mx_array_pt parray, mx_usize_t index)
  * @param pnode: the descriptor of array node
  * @return: the index of array node
  */
-mx_size_t mx_array_index (mx_array_node_pt pnode)
+mx_size_t mx_carray_index (mx_carray_node_pt pnode)
 {
     mx_size_t count = -1;
     if (pnode->owner != mx_null)
     {
-        mx_array_foreach(pnode->owner, node, {
+        mx_carray_foreach(pnode->owner, node, {
             count ++;
             if (node == pnode)
             {
@@ -139,7 +139,7 @@ mx_size_t mx_array_index (mx_array_node_pt pnode)
  * @param parray: the descriptor of array
  * @return: the count of node(s)
  */
-mx_size_t mx_array_count (mx_array_pt parray)
+mx_size_t mx_carray_count (mx_carray_pt parray)
 {
     return parray->count;
 }
@@ -150,7 +150,7 @@ mx_size_t mx_array_count (mx_array_pt parray)
  * @param pnode: the descriptor of array node
  * @return: mx_true(contain) / mx_false(not contain)
  */
-mx_bool_t mx_array_iscontain (mx_array_pt parray, mx_array_node_pt pnode)
+mx_bool_t mx_carray_iscontain (mx_carray_pt parray, mx_carray_node_pt pnode)
 {
     return (parray == pnode->owner);
 }
@@ -160,7 +160,7 @@ mx_bool_t mx_array_iscontain (mx_array_pt parray, mx_array_node_pt pnode)
  * @param tnode: target node
  * @param node: the node to be insert
  */
-mx_bool_t mx_array_node_insert_before (mx_array_node_pt tnode, mx_array_node_pt node)
+mx_bool_t mx_carray_node_insert_before (mx_carray_node_pt tnode, mx_carray_node_pt node)
 {
     mx_bool_t ret = mx_false;
     if (tnode->owner != mx_null)
@@ -183,7 +183,7 @@ mx_bool_t mx_array_node_insert_before (mx_array_node_pt tnode, mx_array_node_pt 
  * @param tnode: target node
  * @param node: the node to be insert
  */
-mx_bool_t mx_array_node_insert_after (mx_array_node_pt tnode, mx_array_node_pt node)
+mx_bool_t mx_carray_node_insert_after (mx_carray_node_pt tnode, mx_carray_node_pt node)
 {
     mx_bool_t ret = mx_false;
     if (tnode->owner != mx_null)

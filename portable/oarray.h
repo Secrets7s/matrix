@@ -6,7 +6,7 @@
 
 /**
  * this function will get the next node
- * @prototype: mx_oarray_node_pt mx_array_node_next(mx_oarray_node_pt);
+ * @prototype: mx_oarray_node_pt mx_oarray_node_next(mx_oarray_node_pt);
  * @note: make sure that the specified node in an array
  */
 #define mx_oarray_node_next(node) ({ \
@@ -22,7 +22,7 @@
 
 /**
  * this function will get the prev node
- * @prototype: mx_oarray_node_pt mx_array_node_prev(mx_oarray_node_pt);
+ * @prototype: mx_oarray_node_pt mx_oarray_node_prev(mx_oarray_node_pt);
  * @note: make sure that the specified node in an array
  */
 #define mx_oarray_node_prev(node) ({ \

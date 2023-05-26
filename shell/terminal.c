@@ -7,7 +7,7 @@
 #include "thread.h"
 #include "device.h"
 #include "assert.h"
-#include "array.h"
+#include "carray.h"
 #include "ansi.h"
 
 #define CMDLEN  64
@@ -17,13 +17,13 @@
 typedef struct
 {
     mx_uint8_t c;
-    mx_array_node_t node;
+    mx_carray_node_t node;
 } ch_t, *ch_pt;
 
 typedef struct
 {
     char cmd[CMDLEN + 1];
-    mx_array_node_t node;
+    mx_carray_node_t node;
 } his_cmd_t, *his_cmd_pt;
 
 static struct
@@ -32,15 +32,15 @@ static struct
     mx_terminal_ops_pt ops;
     struct
     {
-        mx_array_t cs;              // char(s)
+        mx_carray_t cs;              // char(s)
         mx_mmblock_t pool;          // free char(s) memory pool
-        mx_array_node_pt cursor;    // the cursor position
+        mx_carray_node_pt cursor;    // the cursor position
         ch_t buf[CMDLEN];
     } input;
     struct
     {
-        mx_array_t cmds;
-        mx_array_node_pt pointer;   // current history entry
+        mx_carray_t cmds;
+        mx_carray_node_pt pointer;   // current history entry
         mx_mmblock_t pool;          // free history command string pool
         his_cmd_t buf[HISLEN];
     } history;
@@ -89,11 +89,11 @@ mx_inline static mx_string_pt get_input_string ()
 {
     static mx_uint8_t strbuf[CMDLEN + 1];
     strbuf[0] = '\0';
-    if (mx_array_count(&terminal.input.cs) > 0)
+    if (mx_carray_count(&terminal.input.cs) > 0)
     {
         ch_pt chr;
         mx_uint8_t i = 0;
-        mx_array_foreach(&terminal.input.cs, chnode, {
+        mx_carray_foreach(&terminal.input.cs, chnode, {
             chr = container(chnode, ch_t, node);
             strbuf[i++] = chr->c;
         });
@@ -104,7 +104,7 @@ mx_inline static mx_string_pt get_input_string ()
 
 mx_inline static void clear_input_string ()
 {
-    mx_array_init(&terminal.input.cs);  // the node needn't be initialize, because of it will be init when printable char insert
+    mx_carray_init(&terminal.input.cs);  // the node needn't be initialize, because of it will be init when printable char insert
     terminal.input.cursor = mx_null;
     mx_mmblock_freeall(&terminal.input.pool);
 }
@@ -115,26 +115,26 @@ mx_inline static mx_string_pt get_clear_input_string ()
     mx_string_pt ret = mx_null;
 
     /* check whether the input buffer has data */
-    if (mx_array_count(&terminal.input.cs) > 0)
+    if (mx_carray_count(&terminal.input.cs) > 0)
     {
         /* get history buffer */
         his_cmd_pt hiscmd = (his_cmd_pt)mx_mmblock_alloc(&terminal.history.pool);
         if (hiscmd == mx_null)
         {
-            mx_array_node_pt lastnode = mx_array_lastnode(&terminal.history.cmds);
-            mx_array_remove(lastnode);
+            mx_carray_node_pt lastnode = mx_carray_lastnode(&terminal.history.cmds);
+            mx_carray_remove(lastnode);
             hiscmd = container(lastnode, his_cmd_t, node);
         }
         hiscmd->cmd[0] = '\0';
         /* copy data to history buffer */
         ch_pt chr;
         mx_uint8_t i = 0;
-        mx_array_foreach(&terminal.input.cs, chnode, {
+        mx_carray_foreach(&terminal.input.cs, chnode, {
             chr = container(chnode, ch_t, node);
             hiscmd->cmd[i++] = chr->c;
         });
         hiscmd->cmd[i] = '\0';
-        mx_array_preppend(&terminal.history.cmds, &hiscmd->node);
+        mx_carray_preppend(&terminal.history.cmds, &hiscmd->node);
         ret = hiscmd->cmd;
         /* clear input buffer */
         clear_input_string();
@@ -145,26 +145,26 @@ mx_inline static mx_string_pt get_clear_input_string ()
 mx_inline static void history_view (mx_bool_t isup)
 {
     mx_bool_t isaval = mx_false;
-    if (mx_array_count(&terminal.history.cmds) != 0)
+    if (mx_carray_count(&terminal.history.cmds) != 0)
     {
         if (terminal.history.pointer == mx_null)
         {
             if (isup)
             {
-                terminal.history.pointer = mx_array_firstnode(&terminal.history.cmds);
+                terminal.history.pointer = mx_carray_firstnode(&terminal.history.cmds);
                 isaval = mx_true;
             }
         }
         else
         {
-            if (isup && mx_array_node_islast(terminal.history.pointer) == mx_false)
+            if (isup && mx_carray_node_islast(terminal.history.pointer) == mx_false)
             {
-                terminal.history.pointer = mx_array_node_next(terminal.history.pointer);
+                terminal.history.pointer = mx_carray_node_next(terminal.history.pointer);
                 isaval = mx_true;
             }
-            else if (isup == mx_false && mx_array_node_isfirst(terminal.history.pointer) == mx_false)
+            else if (isup == mx_false && mx_carray_node_isfirst(terminal.history.pointer) == mx_false)
             {
-                terminal.history.pointer = mx_array_node_prev(terminal.history.pointer);
+                terminal.history.pointer = mx_carray_node_prev(terminal.history.pointer);
                 isaval = mx_true;
             }
         }
@@ -194,13 +194,13 @@ mx_inline static mx_bool_t cursor_moveleft ()
     mx_bool_t ret = mx_false;
     if (terminal.input.cursor != mx_null)
     {
-        if (mx_array_node_isfirst(terminal.input.cursor))
+        if (mx_carray_node_isfirst(terminal.input.cursor))
         {
             terminal.input.cursor = mx_null;
         }
         else
         {
-            terminal.input.cursor = mx_array_node_prev(terminal.input.cursor);
+            terminal.input.cursor = mx_carray_node_prev(terminal.input.cursor);
         }
         ret = mx_true;
     }
@@ -212,21 +212,21 @@ mx_inline static mx_bool_t cursor_moveright ()
     mx_bool_t ret = mx_false;
     if (terminal.input.cursor == mx_null)
     {
-        if (mx_array_count(&terminal.input.cs) == 0)
+        if (mx_carray_count(&terminal.input.cs) == 0)
         {
             ret = mx_false;
         }
         else
         {
-            terminal.input.cursor = mx_array_firstnode(&terminal.input.cs);
+            terminal.input.cursor = mx_carray_firstnode(&terminal.input.cs);
             ret = mx_true;
         }
     }
     else
     {
-        if (!mx_array_node_islast(terminal.input.cursor))
+        if (!mx_carray_node_islast(terminal.input.cursor))
         {
-            terminal.input.cursor = mx_array_node_next(terminal.input.cursor);
+            terminal.input.cursor = mx_carray_node_next(terminal.input.cursor);
             ret = mx_true;
         }
     }
@@ -235,7 +235,7 @@ mx_inline static mx_bool_t cursor_moveright ()
 
 mx_inline static void input_reset ()
 {
-    mx_array_init(&terminal.input.cs);
+    mx_carray_init(&terminal.input.cs);
     terminal.input.cursor = mx_null;
     mx_mmblock_freeall(&terminal.input.pool);
 }
@@ -301,15 +301,15 @@ static void ptable_code_handler (mx_uint8_t ch)
     if (chnode != mx_null)
     {
         console("%c", ch);
-        mx_array_node_init(&chnode->node);
+        mx_carray_node_init(&chnode->node);
         chnode->c = ch;
         if (terminal.input.cursor == mx_null)
         {
-            mx_array_preppend(&terminal.input.cs, &chnode->node);
+            mx_carray_preppend(&terminal.input.cs, &chnode->node);
         }
         else
         {
-            mx_array_node_insert_after(terminal.input.cursor, &chnode->node);
+            mx_carray_node_insert_after(terminal.input.cursor, &chnode->node);
         }
         terminal.input.cursor = &chnode->node;
     }
@@ -483,12 +483,12 @@ static void terminal_init ()
     /* cmd */
     mx_oarray_init(&terminal.cmds, MX_OARRAY_SORT_ASCE);
     /* input */
-    mx_array_init(&terminal.input.cs);
+    mx_carray_init(&terminal.input.cs);
     mx_mmblock_init(&terminal.input.pool, terminal.input.buf, sizeof(terminal.input.buf), sizeof(ch_t));
     terminal.input.cursor = mx_null;
     /* history */
     terminal.history.pointer = mx_null;
-    mx_array_init(&terminal.history.cmds);
+    mx_carray_init(&terminal.history.cmds);
     mx_mmblock_init(&terminal.history.pool, terminal.history.buf, sizeof(terminal.history.buf), sizeof(his_cmd_t));
     /* commands auto register */
     symbol_foreach(MX_TERMINAL_SYMBOL_CLUSTER, sym, {
