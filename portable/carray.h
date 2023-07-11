@@ -64,12 +64,12 @@
 /**
  * get the first node of array
  */
-#define mx_carray_firstnode(array) (mx_dlist_next(array) == mx_dlist_prev(array) ? mx_null : (mx_carray_node_pt)mx_dlist_next(array))
+#define mx_carray_firstnode(array) (mx_dlist_next(array) == (mx_dlist_pt)array ? mx_null : (mx_carray_node_pt)mx_dlist_next(array))
 
 /**
  * get the last node of array
  */
-#define mx_carray_lastnode(array) (mx_dlist_next(array) == mx_dlist_prev(array) ? mx_null : (mx_carray_node_pt)mx_dlist_prev(array))
+#define mx_carray_lastnode(array) (mx_dlist_next(array) == (mx_dlist_pt)array ? mx_null : (mx_carray_node_pt)mx_dlist_prev(array))
 
 /**
  * check whether the spcified node is the first in array
