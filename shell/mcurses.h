@@ -2,19 +2,38 @@
 #define __MCURSES_H
 #include "matrix.h"
 
+/* let the cursor to the end of the specified direction,
+   just for the parameter of `cnt` that the following functions */
+#define MX_MCURSES_TOEND 0
+
+/* let the cursor keep there */
+#define MX_MCURSES_KEEP 0
+
 typedef enum
 {
-    MCURSES_CURSOR_UP,
-    MCURSES_CURSOR_DOWN,
-    MCURSES_CURSOR_LEFT,
-    MCURSES_CURSOR_RIGHT,
-    MCURSES_CURSOR_INDEX,
-    MCURSES_CURSOR_HOME,
-    MCURSES_CURSOR_END
-} mcurses_cursor;
+    MX_MCURSES_DIRECTION_UP,
+    MX_MCURSES_DIRECTION_DOWN,
+    MX_MCURSES_DIRECTION_LEFT,
+    MX_MCURSES_DIRECTION_RIGHT
+} mx_mcurses_direction;
 
+/* get the size of terminal window */
 void mx_mcurses_windsize (void);
-void mx_mcurses_insertmode (mx_bool_t state);
-void mx_mcurses_cursor (mcurses_cursor state, mx_usize_t count);
+/* move the cursor with direction, if the `cnt` equals MX_MCURSES_TOEND(0),
+   the cursor will move to the end of the direction */
+void mx_mcurses_move (mx_mcurses_direction dir, mx_usize_t cnt);
+/* move the cursor to anywhere by line and colume */
+void mx_mcurses_goto (mx_usize_t line, mx_usize_t col);
+/* delete from current cursor position to target position which depend on the spcified `dir` and `cnt`,
+   if the `cnt` equals MX_MCURSES_TOEND(0), the target position is end of the direction */
+void mx_mcurses_delete (mx_mcurses_direction dir, mx_usize_t cnt);
+/* insert string in current position */
+void mx_mcurses_insert (mx_string_pt str, mx_string_pt after);
+/* insert char in current position */
+void mx_mcurses_insertc (char c, mx_string_pt after);
+/* clear line */
+void mx_mcurses_clearline (void);
+/* clear full screen */
+void mx_mcurses_clear (void);
 
 #endif

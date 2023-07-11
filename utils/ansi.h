@@ -105,7 +105,7 @@
 #define _CPL(n)     CSI#n"F"        /* Cursor Previous Line */
 #define _CHA(n)     CSI#n"G"        /* Cursor Horizontal Absolute */
 #define _CUP(x, y)  CSI#x";"#y"H"   /* Cursor Position */
-#define _ED(n)      CSI#n"J"        /* Erase in Display */
+#define _ED(n)      CSI#n"J"        /* Erase in Display, 0=erase all front, 1=erase all back, 2=rease all screen */
 #define _EL(n)      CSI#n"K"        /* Erase in Line */
 #define _SU(n)      CSI#n"S"        /* Scroll Up */
 #define _SD(n)      CSI#n"T"        /* Scroll Down */

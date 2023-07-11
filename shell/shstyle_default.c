@@ -1,105 +1,53 @@
 #include "shstyle.h"
 #include "console.h"
+#include "mcurses.h"
+#include "mstring.h"
 #include "ansi.h"
 
-#define ROUNDF "●"
-#define ROUNDN "○"
-#define APART  ">"
-
-static struct
-{
-    struct
-    {
-        mx_string_pt style;
-    } input;
-    struct
-    {
-        mx_string_pt content;
-        mx_string_pt style;
-    } prefix;
-} shell = {
-    .input = {
-        .style = fcolor4(Magenta)
-    },
-    .prefix = {
-        .content = "matrix",
-        .style = fcolor4(Blue)
-    }
+static mx_shstyle_t shstyle = {
+    .head = { "matrix", " ", "●>", 0 },
+    .style = { fcolor4(Blue), "", fcolor4(Blue), fcolor4(Magenta), fcolor4(Yellow) }
 };
 
-// void mx_shstyle_prefix (mx_size_t style)
-// {
-//     static mx_bool_t isfirst = mx_true;
-//     if (isfirst)
-//     {
-//         console("%s%s " SCP ROUNDN APART SGR(0), shell.prefix.style, shell.prefix.content);
-//         isfirst = mx_false;
-//     }
-//     else
-//     {
-//         switch (style)
-//         {
-//         case 0:
-//             console(RCP fcolor4(Green) ROUNDF "%s" APART SGR(0), shell.prefix.style);
-//             break;
-//         case -1:
-//             console(RCP fcolor4(Red) ROUNDN "%s" APART SGR(0), shell.prefix.style);
-//             break;
-//         case 127:
-//             break;
-        
-//         default:
-//             console(RCP fcolor4(Black) ROUNDN "%s" APART SGR(0), shell.prefix.style);
-//             break;
-//         }
-//         console("\033[999f");
-//         console("%s%s " SCP ROUNDN "" APART SGR(0), shell.prefix.style, shell.prefix.content);
-//     }
-// }
-
-void mx_shstyle_prefix (mx_size_t style)
+void mx_shstyle_drawhead ()
 {
-    static mx_bool_t isfirst = mx_true;
-    if (isfirst)
-    {
-        console("%s%s " SCP ROUNDN APART SGR(0), shell.prefix.style, shell.prefix.content);
-        isfirst = mx_false;
-    }
-    else
-    {
-        switch (style)
-        {
-        case 0:
-            console(RCP fcolor4(Green) ROUNDF "%s" APART SGR(0), shell.prefix.style);
-            break;
-        case -1:
-            console(RCP fcolor4(Red) ROUNDF "%s" APART SGR(0), shell.prefix.style);
-            break;
-        case 127:
-            break;
-        
-        default:
-            console(RCP fcolor4(Black) ROUNDF "%s" APART SGR(0), shell.prefix.style);
-            break;
-        }
-        console("\033[999f");
-        console("%s%s " SCP ROUNDF "" APART SGR(0), shell.prefix.style, shell.prefix.content);
-    }
+    shstyle.head.length = mx_strlen(shstyle.head.logo) +
+                          mx_strlen(shstyle.head.info) +
+                          mx_strlen(shstyle.head.div);
+    console("%s%s%s%s%s%s",
+            shstyle.style.logo, shstyle.head.logo,
+            shstyle.style.info, shstyle.head.info,
+            shstyle.style.div, shstyle.head.div);
+    shstyle.style.current = shstyle.style.div;
 }
 
-mx_usize_t mx_shstyle_prefix_length ()
+void mx_shstyle_change (mx_shstyle_mode mode)
 {
-    return 9;
-}
-
-void mx_shstyle_input (mx_bool_t state)
-{
-    if (state)
+    mx_string_pt style;
+    switch (mode)
     {
-        console("%s", shell.input.style);
+    case MX_SHSTYLE_MODE_NONE:
+        style = SGR(0);
+        break;
+    case MX_SHSTYLE_MODE_LOGO:
+        style = shstyle.style.logo;
+        break;
+    case MX_SHSTYLE_MODE_INFO:
+        style = shstyle.style.info;
+        break;
+    case MX_SHSTYLE_MODE_DIV:
+        style = shstyle.style.div;
+        break;
+    case MX_SHSTYLE_MODE_CONTENT:
+        style = shstyle.style.content;
+        break;
+    case MX_SHSTYLE_MODE_WARN:
+        style = shstyle.style.warn;
+        break;
     }
-    else
+    if (shstyle.style.current != style && style != mx_null && !mx_strisempt(style))
     {
-        console(SGR(0));
+        shstyle.style.current = style;
+        console("%s", style);
     }
 }

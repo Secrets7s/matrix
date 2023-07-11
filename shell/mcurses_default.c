@@ -1,10 +1,11 @@
 #include "mcurses.h"
 #include "console.h"
+#include "mstring.h"
 #include "ansi.h"
 
 /**
- * get terminal window size
  * @param: void
+ * get the size of terminal window
  * @return: void
  * @note: terminal return the size information, format is \033[<lines>;<column>R
  *        sample: \033[20;199R
@@ -15,42 +16,144 @@ void mx_mcurses_windsize ()
     console("%s", SCP CUP(999, 999) DSR RCP);
 }
 
-void mx_mcurses_insertmode (mx_bool_t state)
+void mx_mcurses_move (mx_mcurses_direction dir, mx_usize_t cnt)
 {
-    if (state)
+    switch (dir)
     {
-        console(IME);
-    }
-    else
-    {
-        console(IMD);
+    case MX_MCURSES_DIRECTION_UP:
+        if (cnt > 1)
+        {
+            console(CUU(%u), cnt);
+        }
+        else if (cnt == 1)
+        {
+            console(CUU());
+        }
+        else
+        {
+            /* reserved */
+        }
+        break;
+    case MX_MCURSES_DIRECTION_DOWN:
+        if (cnt > 1)
+        {
+            console(CUD(%u), cnt);
+        }
+        else if (cnt == 1)
+        {
+            console(CUD());
+        }
+        else
+        {
+            /* reserved */
+        }
+        break;
+    case MX_MCURSES_DIRECTION_LEFT:
+        if (cnt > 1)
+        {
+            console(CUB(%u), cnt);
+        }
+        else if (cnt == 1)
+        {
+            console(CUB());
+        }
+        else
+        {
+            console(_CR);
+        }
+        break;
+    case MX_MCURSES_DIRECTION_RIGHT:
+        if (cnt > 1)
+        {
+            console(CUF(%u), cnt);
+        }
+        else if (cnt == 1)
+        {
+            console(CUF());
+        }
+        else
+        {
+            /* reserved */
+        }
+        break;
     }
 }
 
-void mx_mcurses_cursor (mcurses_cursor state, mx_usize_t count)
+void mx_mcurses_goto (mx_usize_t line, mx_usize_t col)
 {
-    switch (state)
+}
+
+void mx_mcurses_delete (mx_mcurses_direction dir, mx_usize_t cnt)
+{
+    switch (dir)
     {
-    case MCURSES_CURSOR_UP:
-        if (count > 1) { console(CUU(%u), count); } else { console(CUU()); }
+    case MX_MCURSES_DIRECTION_LEFT:
+        if (cnt > 1)
+        {
+            /* (<-) (delete) */
+            console(CUB(%u) DCH(%u), cnt, cnt);
+        }
+        else if (cnt == 1)
+        {
+            console(CUB() DCH());
+        }
+        else
+        {
+            console(ED(1));
+        }
         break;
-    case MCURSES_CURSOR_DOWN:
-        if (count > 1) { console(CUD(%u), count); } else { console(CUD()); }
-        break;
-    case MCURSES_CURSOR_LEFT:
-        if (count > 1) { console(CUB(%u), count); } else { console(CUB()); }
-        break;
-    case MCURSES_CURSOR_RIGHT:
-        if (count > 1) { console(CUF(%u), count); } else { console(CUF()); }
-        break;
-    case MCURSES_CURSOR_INDEX:
-        /* (/r) (->) (clear end) */
-        console(_CR CUF(%u) EL(), count);
-        break;
-    case MCURSES_CURSOR_HOME:
-        console(_CR);
-        break;
-    case MCURSES_CURSOR_END:
+    case MX_MCURSES_DIRECTION_RIGHT:
+        if (cnt > 1)
+        {
+            /* (<-) (delete) */
+            console(CUF(%u) DCH(%u), cnt, cnt);
+        }
+        else if (cnt == 1)
+        {
+            console(CUF() DCH());
+        }
+        else
+        {
+            console(ED(0));
+        }
         break;
     }
+}
+
+/**
+ * insert string in current position
+ * @param str: target string to be insert
+ * @param after: the string follows the insert position
+ * @note: the parameter of `after` doesn't have to be used
+ */
+void mx_mcurses_insert (mx_string_pt str, mx_string_pt after)
+{
+    mx_mcurses_delete(MX_MCURSES_DIRECTION_RIGHT, MX_MCURSES_TOEND);
+    console(str);
+    console(after);
+}
+
+void mx_mcurses_insertc (char c, mx_string_pt after)
+{
+    mx_mcurses_delete(MX_MCURSES_DIRECTION_RIGHT, MX_MCURSES_TOEND);
+    console("%c%s", c, after);
+    mx_mcurses_move(MX_MCURSES_DIRECTION_LEFT, mx_strlen(after));
+}
+
+/**
+ * clear line
+ * @param: void
+ * @return: void
+ */
+void mx_mcurses_clearline ()
+{
+    /* line HOME */
+    mx_mcurses_move(MX_MCURSES_DIRECTION_LEFT, MX_MCURSES_TOEND);
+    /* delete right */
+    mx_mcurses_delete(MX_MCURSES_DIRECTION_RIGHT, MX_MCURSES_TOEND);
+}
+
+void mx_mcurses_clear ()
+{
+    console(ED(2));
 }

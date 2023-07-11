@@ -32,15 +32,15 @@ static struct
     mx_terminal_ops_pt ops;
     struct
     {
-        mx_carray_t cs;              // char(s)
+        mx_carray_t cs;             // char(s)
         mx_mmblock_t pool;          // free char(s) memory pool
-        mx_carray_node_pt cursor;    // the cursor position
+        mx_carray_node_pt cursor;   // the cursor position, if it is `mx_null` means that in first
         ch_t buf[CMDLEN];
     } input;
     struct
     {
         mx_carray_t cmds;
-        mx_carray_node_pt pointer;   // current history entry
+        mx_carray_node_pt pointer;  // current history entry
         mx_mmblock_t pool;          // free history command string pool
         his_cmd_t buf[HISLEN];
     } history;
@@ -85,23 +85,6 @@ void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd)
     mx_oarray_remove(&pcmd->onode);
 }
 
-mx_inline static mx_string_pt get_input_string ()
-{
-    static mx_uint8_t strbuf[CMDLEN + 1];
-    strbuf[0] = '\0';
-    if (mx_carray_count(&terminal.input.cs) > 0)
-    {
-        ch_pt chr;
-        mx_uint8_t i = 0;
-        mx_carray_foreach(&terminal.input.cs, chnode, {
-            chr = container(chnode, ch_t, node);
-            strbuf[i++] = chr->c;
-        });
-        strbuf[i] = '\0';
-    }
-    return strbuf;
-}
-
 mx_inline static void clear_input_string ()
 {
     mx_carray_init(&terminal.input.cs);  // the node needn't be initialize, because of it will be init when printable char insert
@@ -110,7 +93,7 @@ mx_inline static void clear_input_string ()
 }
 
 // TODO: 历史记录第一条去重
-mx_inline static mx_string_pt get_clear_input_string ()
+mx_inline static mx_string_pt fetch_input_string ()
 {
     mx_string_pt ret = mx_null;
 
@@ -140,6 +123,37 @@ mx_inline static mx_string_pt get_clear_input_string ()
         clear_input_string();
     }
     return ret;
+}
+
+mx_inline static mx_string_pt get_string_after_cursor ()
+{
+    static mx_uint8_t strbuf[CMDLEN + 1];
+    strbuf[0] = '\0';
+    if (mx_carray_count(&terminal.input.cs) > 0)
+    {
+        mx_carray_node_pt next;
+        if (terminal.input.cursor == mx_null)
+        {
+            next = mx_carray_firstnode(&terminal.input.cs);
+        }
+        else
+        {
+            next = mx_carray_node_islast(terminal.input.cursor) ? mx_null : mx_carray_node_next(terminal.input.cursor);
+        }
+        if (next != mx_null)
+        {
+            mx_usize_t i;
+            for (i = 0; !mx_carray_node_islast(next); i++)
+            {
+                ch_pt chr = container(next, ch_t, node);
+                strbuf[i] = chr->c;
+                next = mx_carray_node_next(next);
+            }
+            strbuf[i] = container(next, ch_t, node)->c;
+            strbuf[i + 1] = '\0';
+        }
+    }
+    return strbuf;
 }
 
 mx_inline static void history_view (mx_bool_t isup)
@@ -173,7 +187,8 @@ mx_inline static void history_view (mx_bool_t isup)
         {
             his_cmd_pt cmd = container(terminal.history.pointer, his_cmd_t, node);
             /* clear the input buffer of terminal */
-            mx_mcurses_cursor(MCURSES_CURSOR_INDEX, mx_shstyle_prefix_length());
+            mx_mcurses_clearline();
+            mx_shstyle_drawhead();
             /* clear input string and put new string */
             clear_input_string();
             for (mx_size_t i = 0; i < mx_strlen(cmd->cmd); i++)
@@ -285,7 +300,8 @@ static void error_dispose (mx_size_t code)
     switch (code)
     {
     case -1:
-        consoleline(fcolor4(Yellow) "undefined command" SGR(0));
+        mx_shstyle_change(MX_SHSTYLE_MODE_WARN);
+        consoleline("undefined command");
         break;
     
     default:
@@ -300,7 +316,17 @@ static void ptable_code_handler (mx_uint8_t ch)
     ch_pt chnode = mx_mmblock_alloc(&terminal.input.pool);
     if (chnode != mx_null)
     {
-        console("%c", ch);
+        /* print on terminal */
+        mx_shstyle_change(MX_SHSTYLE_MODE_CONTENT);
+        if (terminal.input.cursor == mx_null || mx_carray_node_islast(terminal.input.cursor))
+        {
+            console("%c", ch);
+        }
+        else
+        {
+            mx_mcurses_insertc(ch, get_string_after_cursor());
+        }
+        /* write to buffer */
         mx_carray_node_init(&chnode->node);
         chnode->c = ch;
         if (terminal.input.cursor == mx_null)
@@ -323,25 +349,22 @@ static void ctrl_code_handler (mx_uint8_t ch)
     switch (ch)
     {
     case ETX:   // '^C, ctrl c'
-        consoleline("ctrl c");
+        console("%s", get_string_after_cursor());
         break;
     case BS:    // '\b, backspace'
         consoleline("backspace");
         break;
     case CR:    // '\r, new line'
         /* get input string from oarray and clear it */
-        cmdstr = get_clear_input_string();
+        cmdstr = fetch_input_string();
         /* reset history pointer */
         history_reset();
-        /* disable terminal insert mode */
-        mx_mcurses_insertmode(mx_false);
-        mx_shstyle_input(mx_false);
         consoleline("");
+        mx_shstyle_change(MX_SHSTYLE_MODE_NONE);
         /* do command */
         res = cmd_exec(cmdstr);
         error_dispose(res);
-        mx_shstyle_prefix(res);
-        mx_shstyle_input(mx_true);
+        mx_shstyle_drawhead();
         break;
     case ESC:   // '^E, esc'
         consoleline("esc");
@@ -366,19 +389,14 @@ static void csi_code_handler (mx_uint8_pt pch, mx_uint8_t len)
     case 'C':  // cursor forward (→)
         if (cursor_moveright())
         {
-            mx_mcurses_cursor(MCURSES_CURSOR_RIGHT, 1);
-            mx_mcurses_insertmode(mx_true);
+            mx_mcurses_move(MX_MCURSES_DIRECTION_RIGHT, 1);
         }
         break;
     case 'D':  // cursor back (←)
         if (cursor_moveleft())
         {
-            mx_mcurses_cursor(MCURSES_CURSOR_LEFT, 1);
-            mx_mcurses_insertmode(mx_true);
+            mx_mcurses_move(MX_MCURSES_DIRECTION_LEFT, 1);
         }
-        break;
-    
-    default:
         break;
     }
 }
@@ -442,7 +460,7 @@ static mx_int32_t shell_thread_entry (mx_void_pt param)
     mx_uint8_t csiidx;
     mx_device_pt cdev = console_device();
 
-    mx_shstyle_prefix(127);
+    mx_shstyle_drawhead();
 
     while (mx_true)
     {
