@@ -248,6 +248,19 @@ mx_inline static mx_bool_t cursor_moveright ()
     return ret;
 }
 
+mx_inline static mx_bool_t cursor_backspace ()
+{
+    mx_bool_t ret = mx_false;
+    if (terminal.input.cursor != mx_null)
+    {
+        mx_carray_node_pt tmp = terminal.input.cursor;
+        terminal.input.cursor = mx_carray_node_isfirst(terminal.input.cursor) ? mx_null : mx_carray_node_prev(terminal.input.cursor);
+        mx_carray_remove(tmp);
+        ret = mx_true;
+    }
+    return ret;
+}
+
 mx_inline static void input_reset ()
 {
     mx_carray_init(&terminal.input.cs);
@@ -352,7 +365,11 @@ static void ctrl_code_handler (mx_uint8_t ch)
         console("%s", get_string_after_cursor());
         break;
     case BS:    // '\b, backspace'
-        consoleline("backspace");
+    case DEL:
+        if (cursor_backspace())
+        {
+            mx_mcurses_delete(MX_MCURSES_DIRECTION_LEFT, 1);
+        }
         break;
     case CR:    // '\r, new line'
         /* get input string from oarray and clear it */
@@ -366,7 +383,7 @@ static void ctrl_code_handler (mx_uint8_t ch)
         error_dispose(res);
         mx_shstyle_drawhead();
         break;
-    case ESC:   // '^E, esc'
+    case ESC:   // '^E, esc'    // FIXME: ESC 和 DEL 按键现在是一样的（实际上是不一样的）
         consoleline("esc");
         break;
     default:
