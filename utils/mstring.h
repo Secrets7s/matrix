@@ -1,6 +1,6 @@
 #ifndef __MSTRING_H
 #define __MSTRING_H
-#include "matrix.h"
+#include "stdtype.h"
 
 mx_size_t mx_strlen (const char* const s);
 mx_size_t mx_strcmp (const char *p1, const char *p2);
