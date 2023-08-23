@@ -8,6 +8,10 @@
 
 #define mx_io volatile
 
+#ifndef CPU_BITWIDE
+#define CPU_BITWIDE 32
+#endif
+
 #if defined(__GNUC__)
     #define mx_inline inline
     #define mx_weak __attribute((weak))
