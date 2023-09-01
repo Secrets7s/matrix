@@ -29,6 +29,7 @@
 #define CLSMSK(var, mask) ((var) &= (~(mask)))  // clear the bit value of the mask bit to 0
 #define GETMSK(var, mask) ((var) & (mask))      // get the value by bit mask
 #define FILMSK(var, mask, value) ((var) = (((var) & (~(mask))) | ((value) & (mask))))   // fill the specified data with bit mask
+#define GETMSKS(var, mask) (((var) & (mask)) >> lsbindex(mask))     // get the value by bit mask and shift it to start at address 0
 
 #if(CPU_BITWIDE == 32)
 /* get the msb index */
