@@ -1,5 +1,60 @@
 # 记录开发中遇到的问题
 
+## vscode 远程调试
+
+系统中未添加 MMU 相关代码时，launch.js 文件中的内容：
+
+```json
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "GDB-QEMU-VIRT",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceRoot}/board/qemu/virt/build/matrix.elf",
+            "cwd": "${workspaceRoot}",
+            "stopAtEntry": true,
+            "linux": {
+                "MIMode": "gdb",
+                "miDebuggerPath": "aarch64-none-linux-gnu-gdb",
+                "miDebuggerServerAddress": ":1234"
+            }
+        }
+    ]
+}
+```
+
+系统中添加 MMU 相关代码时，launch.js 文件中的内容：
+
+```json
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "GDB-QEMU-VIRT",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceRoot}/board/qemu/virt/build/matrix.elf",
+            "cwd": "${workspaceRoot}",
+            "stopAtEntry": true,
+            "linux": {
+                "MIMode": "gdb",
+                "miDebuggerPath": "aarch64-none-linux-gnu-gdb",
+                "miDebuggerServerAddress": ":1234",
+                "setupCommands": [
+                    {"text": "add-symbol-file ${workspaceRoot}/board/qemu/virt/build/matrix.elf 0x40080000"}
+                ]
+            }
+        }
+    ]
+}
+```
+
+> 添加了 MMU 代码后，链接脚本的地址为 `0xffff000040080000`，因此 GDB 加载 matrix.elf 后符号是放在 `0xffff000040080000` 地址处的，而实际上 matrix.bin 的代码是放在 `0x40080000` 处的，因此为了使 GDB 能够调试开启 MMU 之前的代码，需要使用 `add-symbol-file`  命令将 matrix.elf 的符号在 `0x40080000` 处也加载一份。
+>
+> 在 vscode 中，通过 `setupCommands` 命令可以添加 GDB 运行以后执行的命令。
+
 ## console 的汇编代码中使用 Q 寄存器导致同步终止异常
 
 这个问题在很早之前就遇到过（rt-smart），解决方案是在编译器后面添加 `-march=armv8-a+nofp+nosimd` 选项。
@@ -182,3 +237,129 @@ qemu-system-aarch64 -cpu max
 ## 不能在 IDLE 线程中使用 mx_thread_sleep 或者任何使其让出的函数
 
 IDLE 是系统中的兜底线程，它是不能被让出的，因为没人来接盘，因此在 IDLE 中使用带有让出属性的线程函数是没有作用的。
+
+## 将地址为 0xffff00004xxxxxxx 中断向量表存入 VBAR 中竟然可以工作
+
+在不开启 MMU 的情况下，将地址为 0xffff00004xxxxxxx 的中断向量表存入 VBAR 寄存器中，在发生异常的情况下，PC 可以跳转到对应的错误处理函数中运行。
+
+讲道理 VBAR 中存放的是一个非法地址（虚拟地址），之所以在发生异常时可以正常跳转，可能是因为 ARM 内核使用了 b 跳转指令进行了跳转，由于 b 指令是相对跳转，因此会将 VBAR 寄存器中的值与发生异常的指令的地址相减（两个虚拟地址相减），得到偏移，然后使用 PC 寄存器中的值（0x4xxxxxxx），加上/减去这个偏移地址，得到最后的跳转地址。
+
+以上运行结果是在 QEMU 中运行得出的，上面的猜想是没有经过实际验证的。
+
+> 备注：由于 b 指令的跳转是由范围的，如 b.cond 这种带条件的 b 指令的跳转范围为 +/- 1MB，而不带条件的 b 指令它的跳转范围为 +/- 128MB。ARM 内核肯定使用的是不带条件的 b 指令跳转，因为发生异常时没有任何条件可言。
+
+## GDB 调试虚拟地址程序
+
+当前的开发阶段是像 matrix 操作系统中添加 MMU 功能，但是在程序启动过程出了点问题，在调试过程中，遇到了一些坑，在这里记录一下：
+
+已知为了将程序编译到虚拟地址 0xffff000040080000，我在连接脚本中做了如下修改：
+
+```
+ENTRY(__start)
+_stack_base = 0xffff000040100000 + 512K + 512K;
+
+MEMORY
+{
+    RAM_CODE(rx)    : ORIGIN = 0xffff000040080000, LENGTH = 0x80000 /* qemu-virt 代码加载地址为 0x40080000 */
+    RAM_RW(rw)      : ORIGIN = 0xffff000040100000, LENGTH = 512K
+}
+```
+
+那么 GDB 加载 elf 后，程序中所有的符号地址都是从 0xffff000040080000 开始的，而由于 qemu-virt 的启动地址为 0x40080000，因此我们需要将这个虚拟地址的程序加载到 0x40080000 处，这样程序才能正常启动（前提是启动代码中没有绝对地址跳转）。
+
+问题就处在 GDB 中加载的符号都是虚拟地址，与 QEMU 中的实际地址不符，这就造成了 GDB 与 QEMU 调试时代码位置对不上的问题，顾调试过程中无法查看源代码（这个问题应该只会出现在启动代码上，因此当启动 MMU 后虚拟地址便成了有效的地址了）。
+
+为了解决上述启动代码调试的问题，我们需要告诉 GDB 被调试程序的符号位置从 0x40080000 处，可以通过 `add-symbol-file` 命令告诉 GDB 符号的位置：
+
+```shell
+# 指令格式：add-symbol-file <elf 程序> <加载地址>
+add-symbol-file matrix.elf 0x40080000
+```
+
+完事之后，我们可以通过 `info files` 命令查看结果，`add-symbol-file` 执行前后，GDB 中的符号结果如下：
+
+```shell
+# 执行 add-symbol-file 命令之前，执行 info files 命令：
+(gdb) info files
+Symbols from "/home/elvis/field/gitee-elvis/temp/matrix/board/qemu/virt/build/matrix.elf".
+Local exec file:
+        `/matrix/board/qemu/virt/build/matrix.elf', file type elf64-littleaarch64.
+        Entry point: 0xffff000040080000
+        0xffff000040080000 - 0xffff00004008b516 is .text
+        0xffff00004008b518 - 0xffff00004008b650 is AArch64_GenericTimer
+        0xffff00004008b650 - 0xffff00004008d398 is .eh_frame
+        0xffff00004008d398 - 0xffff00004008d3c0 is .mxboardinit
+        0xffff00004008d3c0 - 0xffff00004008d3d0 is .mxappinit
+        0xffff00004008d3d0 - 0xffff00004008d3e8 is .terminal
+        0xffff000040100000 - 0xffff0000401001e8 is .data
+        0xffff0000401001e8 - 0xffff000040110c88 is .bss
+
+# 执行 add-symbol-file 命令之后，执行 info files 命令：
+(gdb) info files
+Symbols from "/home/elvis/field/gitee-elvis/temp/matrix/board/qemu/virt/build/matrix.elf".
+Local exec file:
+        `matrix/board/qemu/virt/build/matrix.elf', file type elf64-littleaarch64.
+        Entry point: 0xffff000040080000
+        0xffff000040080000 - 0xffff00004008b516 is .text
+        0xffff00004008b518 - 0xffff00004008b650 is AArch64_GenericTimer
+        0xffff00004008b650 - 0xffff00004008d398 is .eh_frame
+        0xffff00004008d398 - 0xffff00004008d3c0 is .mxboardinit
+        0xffff00004008d3c0 - 0xffff00004008d3d0 is .mxappinit
+        0xffff00004008d3d0 - 0xffff00004008d3e8 is .terminal
+        0xffff000040100000 - 0xffff0000401001e8 is .data
+        0xffff0000401001e8 - 0xffff000040110c88 is .bss
+`       0x0000000040080000 - 0x000000004008b516 is .text		# 这一条是关键
+        0xffff00004008b518 - 0xffff00004008b650 is AArch64_GenericTimer
+        0xffff00004008b650 - 0xffff00004008d398 is .eh_frame
+        0xffff00004008d398 - 0xffff00004008d3c0 is .mxboardinit
+        0xffff00004008d3c0 - 0xffff00004008d3d0 is .mxappinit
+        0xffff00004008d3d0 - 0xffff00004008d3e8 is .terminal
+        0xffff000040100000 - 0xffff0000401001e8 is .data
+        0xffff0000401001e8 - 0xffff000040110c88 is .bss
+```
+
+> 备注：至于为什么只有 .text 节被弄个到了 `0x0000000040080000` 我也不是很清楚，具体没有研究过。
+
+调试完整步骤如下：
+
+```shell
+# 1. cd 到编译目录下（build），并启动 gdb
+aarch64-none-linux-gnu-gdb matrix.elf
+# 2. 执行 add-symbol-file 命令，将符号信息在低地址加载一份
+add-symbol-file matrix.elf 0x40080000
+# 3. 设置断点，gdb
+b __start   # 如果是调用函数，则需要使用 s 步入调试命令
+# 4. 连接 gdb-server，ip不填，端口默认为 1234
+target remote :1234
+# 5. 运行程序
+c
+```
+
+## ADR 指令超出跳转范围 +/- 1MB 报错
+
+报错代码：
+
+```assembly
+# 链接脚本中的 _stack_base 符号
+_stack_base = 0xffff000040100000 + 512K + 512K;
+# 报错代码
+adr x0, _stack_base		# 代码地址：0xffff00004008000c
+```
+
+报错内容如下：
+
+```
+board/qemu/virt/build/arch/armv8/start.o: in function `__start':
+/home/elvis/field/gitee-elvis/temp/matrix/arch/armv8/start.S:10:(.text.entrypoint+0xc): relocation truncated to fit: R_AARCH64_ADR_PREL_LO21 against symbol `_stack_base' defined in *ABS* section in board/qemu/virt/build/matrix.elf
+```
+
+> 备注：ABS section 是指那些没有被引用的节，_stack_base 在代码中没有被调用过。
+
+符号 _stack_base 的值为 0xffff000040200000，而 adr 指令的地址为 0xffff00004008000c，这两个地址之间的偏移超过了 1MB，因此 adr 指令无法工作。
+
+> ARM 官方文档对 ADR 的使用说明：Is the program label whose address is to be calculated. Its offset from the address of this instruction, in the range +/-1MB, is encoded in "immhi:immlo".
+
+解决方法：
+
+1. 在链接脚本中将 _stack_base 的值修改为相对于 adr 指令地址的偏移小于 1MB；
+2. 在启动时临时使用一个栈地址，等操作系统完全启动后设置新的栈地址，qemu-virt 的代码地址之所以设置为 0x40080000，这 `0x40000000 ~ 0x40080000` 可能就是为了给我们当作栈地址使用的。

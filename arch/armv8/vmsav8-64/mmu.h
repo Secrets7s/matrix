@@ -80,16 +80,16 @@
 #define _MMU_TABLED_ADDRALIGN_TG4K 12
 #define _MMU_TABLED_ADDRALIGN_TG16K 14
 #define _MMU_TABLED_ADDRALIGN_TG64K 16
-#define _MMU_TABLED_ADDRALIGN_MASK_TG4K ((1 << _MMU_TABLED_ADDRALIGN_TG4K) - 1)
-#define _MMU_TABLED_ADDRALIGN_MASK_TG16K ((1 << _MMU_TABLED_ADDRALIGN_TG16K) - 1)
-#define _MMU_TABLED_ADDRALIGN_MASK_TG64K ((1 << _MMU_TABLED_ADDRALIGN_TG64K) - 1)
+#define _MMU_TABLED_ADDRALIGN_TG4K_MASK ((1UL << _MMU_TABLED_ADDRALIGN_TG4K) - 1)
+#define _MMU_TABLED_ADDRALIGN_TG16K_MASK ((1UL << _MMU_TABLED_ADDRALIGN_TG16K) - 1)
+#define _MMU_TABLED_ADDRALIGN_TG64K_MASK ((1UL << _MMU_TABLED_ADDRALIGN_TG64K) - 1)
 
 #define _MMU_TABLED_ENTRY(alignmask, ns, ap, xn, pxn, ntaddr) (((mx_uint64_t)(ns) << 63) | ((mx_uint64_t)(ap) << 61) |    \
                                                                ((mx_uint64_t)(xn) << 60) | ((mx_uint64_t)(pxn) << 59)|    \
                                                                (ntaddr & ~alignmask) | 0x03)
-#define MMU_TABLED_ENTRY_4K(ns, ap, xn, pxn, ntaddr) _MMU_TABLED_ENTRY(_MMU_TABLED_ADDRALIGN_MASK_TG4K, ns, ap, xn, pxn, ntaddr)
-#define MMU_TABLED_ENTRY_16K(ns, ap, xn, pxn, ntaddr) _MMU_TABLED_ENTRY(_MMU_TABLED_ADDRALIGN_MASK_TG16K, ns, ap, xn, pxn, ntaddr)
-#define MMU_TABLED_ENTRY_64K(ns, ap, xn, pxn, ntaddr) _MMU_TABLED_ENTRY(_MMU_TABLED_ADDRALIGN_MASK_TG64K, ns, ap, xn, pxn, ntaddr)
+#define MMU_TABLED_ENTRY_TG4K(ns, ap, xn, pxn, ntaddr) _MMU_TABLED_ENTRY(_MMU_TABLED_ADDRALIGN_TG4K_MASK, ns, ap, xn, pxn, ntaddr)
+#define MMU_TABLED_ENTRY_TG16K(ns, ap, xn, pxn, ntaddr) _MMU_TABLED_ENTRY(_MMU_TABLED_ADDRALIGN_TG16K_MASK, ns, ap, xn, pxn, ntaddr)
+#define MMU_TABLED_ENTRY_TG64K(ns, ap, xn, pxn, ntaddr) _MMU_TABLED_ENTRY(_MMU_TABLED_ADDRALIGN_TG64K_MASK, ns, ap, xn, pxn, ntaddr)
 
 /**
  * the mmu block entry for level1/2 stage 1, entry of level0 can't be block
@@ -105,17 +105,21 @@
  *      @param blkaddr: block address (start address of PA)
  *      @return: mmu block entry
  */
-#define _MMU_BLOCK_TG4K_L1 30
-#define _MMU_BLOCK_TG4K_L2 21
-#define _MMU_BLOCK_TG16K_L2 25
-#define _MMU_BLOCK_TG64K_L2 29
+#define _MMU_BLOCK_ADDRALIGN_TG4K_L1 30
+#define _MMU_BLOCK_ADDRALIGN_TG4K_L2 21
+#define _MMU_BLOCK_ADDRALIGN_TG16K_L2 25
+#define _MMU_BLOCK_ADDRALIGN_TG64K_L2 29
+#define _MMU_BLOCK_ADDRALIGN_TG4K_L1_MASK ((1UL << _MMU_BLOCK_ADDRALIGN_TG4K_L1) - 1)
+#define _MMU_BLOCK_ADDRALIGN_TG4K_L2_MASK ((1UL << _MMU_BLOCK_ADDRALIGN_TG4K_L2) - 1)
+#define _MMU_BLOCK_ADDRALIGN_TG16K_L2_MASK ((1UL << _MMU_BLOCK_ADDRALIGN_TG16K_L2) - 1)
+#define _MMU_BLOCK_ADDRALIGN_TG64K_L2_MASK ((1UL << _MMU_BLOCK_ADDRALIGN_TG64K_L2) - 1)
 
-#define _MMU_BLOCK12_ENTRY(tgl, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) ((rfs << 55) | (uxn << 54) | (pxn << 53) | (blkaddr << tgl) |    \
-                                                                              (af << 10) | (sh << 8) | (ap << 6) | (ns << 5) | (idx << 2) | 0x01)
-#define MMU_BLOCK_ENTRY_4K_L1(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK12_ENTRY(_MMU_BLOCK_TG4K_L1, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
-#define MMU_BLOCK_ENTRY_4K_L2(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK12_ENTRY(_MMU_BLOCK_TG4K_L2, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
-#define MMU_BLOCK_ENTRY_16K_L2(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK12_ENTRY(_MMU_BLOCK_TG16K_L2, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
-#define MMU_BLOCK_ENTRY_64K_L2(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK12_ENTRY(_MMU_BLOCK_TG64K_L2, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
+#define _MMU_BLOCK12_ENTRY(alignmask, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) ((rfs << 55) | (uxn << 54) | (pxn << 53) | (blkaddr & ~alignmask) |    \
+                                                                                    (af << 10) | (sh << 8) | (ap << 6) | (ns << 5) | (idx << 2) | 0x01)
+#define MMU_BLOCK_ENTRY_TG4K_L1(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK12_ENTRY(_MMU_BLOCK_ADDRALIGN_TG4K_L1_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
+#define MMU_BLOCK_ENTRY_TG4K_L2(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK12_ENTRY(_MMU_BLOCK_ADDRALIGN_TG4K_L2_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
+#define MMU_BLOCK_ENTRY_TG16K_L2(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK12_ENTRY(_MMU_BLOCK_ADDRALIGN_TG16K_L2_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
+#define MMU_BLOCK_ENTRY_TG64K_L2(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK12_ENTRY(_MMU_BLOCK_ADDRALIGN_TG64K_L2_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
 
 /**
  * the mmu block entry for level3 stage 1
@@ -134,32 +138,41 @@
 #define _MMU_BLOCK_ADDRALIGN_TG4K_L3 12
 #define _MMU_BLOCK_ADDRALIGN_TG16K_L3 14
 #define _MMU_BLOCK_ADDRALIGN_TG64K_L3 16
-#define _MMU_BLOCK_ADDRALIGN_TG4K_L3_MASK ((1 << _MMU_BLOCK_ADDRALIGN_TG4K_L3) - 1)
-#define _MMU_BLOCK_ADDRALIGN_TG16K_L3_MASK ((1 << _MMU_BLOCK_ADDRALIGN_TG16K_L3) - 1)
-#define _MMU_BLOCK_ADDRALIGN_TG64K_L3_MASK ((1 << _MMU_BLOCK_ADDRALIGN_TG64K_L3) - 1)
+#define _MMU_BLOCK_ADDRALIGN_TG4K_L3_MASK ((1UL << _MMU_BLOCK_ADDRALIGN_TG4K_L3) - 1)
+#define _MMU_BLOCK_ADDRALIGN_TG16K_L3_MASK ((1UL << _MMU_BLOCK_ADDRALIGN_TG16K_L3) - 1)
+#define _MMU_BLOCK_ADDRALIGN_TG64K_L3_MASK ((1UL << _MMU_BLOCK_ADDRALIGN_TG64K_L3) - 1)
 
 #define _MMU_BLOCK3_ENTRY(alignmask, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) (((mx_uint64_t)(rfs) << 55) | ((mx_uint64_t)(uxn) << 54) | ((mx_uint64_t)(pxn) << 53) | (blkaddr & ~alignmask) |    \
                                                                                    (af << 10) | (sh << 8) | (ap << 6) | (ns << 5) | (idx << 2) | 0x03)
-#define MMU_BLOCK_ENTRY_4K_L3(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK3_ENTRY(_MMU_BLOCK_ADDRALIGN_TG4K_L3_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
-#define MMU_BLOCK_ENTRY_16K_L3(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK3_ENTRY(_MMU_BLOCK_ADDRALIGN_TG16K_L3_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
-#define MMU_BLOCK_ENTRY_64K_L3(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK3_ENTRY(_MMU_BLOCK_ADDRALIGN_TG64K_L3_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
+#define MMU_BLOCK_ENTRY_TG4K_L3(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK3_ENTRY(_MMU_BLOCK_ADDRALIGN_TG4K_L3_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
+#define MMU_BLOCK_ENTRY_TG16K_L3(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK3_ENTRY(_MMU_BLOCK_ADDRALIGN_TG16K_L3_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
+#define MMU_BLOCK_ENTRY_TG64K_L3(rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr) _MMU_BLOCK3_ENTRY(_MMU_BLOCK_ADDRALIGN_TG64K_L3_MASK, rfs, uxn, pxn, af, sh, ap, ns, idx, blkaddr)
 
 /* mmu table entry region mask */
-/// mmu levelx table descriptor entry next-level-table address mask
+// next-level-table address mask for levelx table descriptor mmu entry 
 #define MMU_NTADDR_TG4K_MASK RNGMSK(47, _MMU_TABLED_ADDRALIGN_TG4K)
 #define MMU_NTADDR_TG16K_MASK RNGMSK(47, _MMU_TABLED_ADDRALIGN_TG16K)
 #define MMU_NTADDR_TG64K_MASK RNGMSK(47, _MMU_TABLED_ADDRALIGN_TG64K)
-/// mmu level3 block entry output-address mask
+// output-address mask for level3 block mmu entry
 #define MMU_BLKADDR_TG4K_L3_MASK RNGMSK(47, _MMU_BLOCK_TG4K_L3)
 #define MMU_BLKADDR_TG16K_L3_MASK RNGMSK(47, _MMU_BLOCK_TG16K_L3)
 #define MMU_BLKADDR_TG64K_L3_MASK RNGMSK(47, _MMU_BLOCK_TG64K_L3)
-/// mmu entry bit[0]
-#define MMU_TABLE_ENTRY_AVALID_MASK BITMSK(0)
+// valid-indication mask for mmu entry (bit[0])
+#define MMU_TABLE_ENTRY_VALID_MASK BITMSK(0)
 
 /* virtual address level mask */
-#define MMU_VA_4K_LEVEL0_MASK RNGMSK(47, 39)
-#define MMU_VA_4K_LEVEL1_MASK RNGMSK(38, 30)
-#define MMU_VA_4K_LEVEL2_MASK RNGMSK(29, 21)
-#define MMU_VA_4K_LEVEL3_MASK RNGMSK(20, 12)
+// levelx offset mask for virtual address of granule size 4K
+#define MMU_OFFSET_TG4K_L0_MASK RNGMSK(47, 39)
+#define MMU_OFFSET_TG4K_L1_MASK RNGMSK(38, 30)
+#define MMU_OFFSET_TG4K_L2_MASK RNGMSK(29, 21)
+#define MMU_OFFSET_TG4K_L3_MASK RNGMSK(20, 12)
+// levelx offset mask for virtual address of granule size 16K
+// ......
 
-void mmu_map_4k (mx_uint64_pt table, mx_uint64_t va, mx_uint64_t pa, mx_usize_t multi);
+/* common align */
+#define MMU_ALIGN_4K 12
+#define MMU_VALUE_4K (1UL << MMU_ALIGN_4K)
+#define MMU_ALIGN_4K_MASK (MMU_VALUE_4K - 1)
+
+/* map 4k (granule size is 4k) */
+void mmu_map_4k (mx_uint64_pt table, mx_void_pt va, mx_void_pt pa, mx_bool_t isdev, mx_usize_t multi);
