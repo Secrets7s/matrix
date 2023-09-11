@@ -6,22 +6,22 @@
 mx_inline static void mmblock_mark (mx_mmblock_pt pmmblock, mx_void_pt addr)
 {
     mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmmblock->bsize;
-    mx_usize_t bitgr = bitno >> BYTE_WIDTH_NUM;
-    SETBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & BYTE_WIDTH_MASK);
+    mx_usize_t bitgr = bitno >> MX_BYTEWIDE_NUM;
+    SETBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & MX_BYTEWIDE_MASK);
 }
 
 mx_inline static void mmblock_unmark (mx_mmblock_pt pmmblock, mx_void_pt addr)
 {
     mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmmblock->bsize;
-    mx_usize_t bitgr = bitno >> BYTE_WIDTH_NUM;
-    CLSBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & BYTE_WIDTH_MASK);
+    mx_usize_t bitgr = bitno >> MX_BYTEWIDE_NUM;
+    CLSBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & MX_BYTEWIDE_MASK);
 }
 
 mx_inline static mx_bool_t mmblock_isuse (mx_mmblock_pt pmmblock, mx_void_pt addr)
 {
     mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmmblock->bsize;
-    mx_usize_t bitgr = bitno >> BYTE_WIDTH_NUM;
-    GETBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & BYTE_WIDTH_MASK);
+    mx_usize_t bitgr = bitno >> MX_BYTEWIDE_NUM;
+    GETBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & MX_BYTEWIDE_MASK);
 }
 
 void mx_mmblock_init (mx_mmblock_pt pmmblock, mx_void_pt addr, mx_usize_t size, mx_usize_t bsize)
@@ -31,15 +31,15 @@ void mx_mmblock_init (mx_mmblock_pt pmmblock, mx_void_pt addr, mx_usize_t size, 
     assert_true(bsize != 0);
     assert_true(size > bsize);
     
-    /* PLATFORM_BIT_WIDTH align */
-    bsize += PLATFORM_BIT_WIDTH_MASK;
-    bsize &= ~PLATFORM_BIT_WIDTH_MASK;
+    /* cpu bit wide align */
+    bsize += MX_CPU_BITWIDE_MASK;
+    bsize &= ~MX_CPU_BITWIDE_MASK;
 
     /* calculate reserved area size */
     mx_uint8_t rasize = size / bsize;
-    rasize = rasize >> BYTE_WIDTH_NUM;
-    rasize += PLATFORM_BIT_WIDTH_MASK;
-    rasize &= ~PLATFORM_BIT_WIDTH_MASK;
+    rasize = (rasize + MX_BYTEWIDE_MASK) >> MX_BYTEWIDE_NUM;
+    rasize += MX_CPU_BITWIDE_MASK;
+    rasize &= ~MX_CPU_BITWIDE_MASK;
 
     /* initialize properties */
     pmmblock->addr = addr;

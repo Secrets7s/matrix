@@ -1,7 +1,7 @@
 #ifndef __PLATFORM_H
 #define __PLATFORM_H
 
-#define CPU_BITWIDE 64
+#define MX_CPU_BITWIDE 64
 
 /* define unsigned 8bits */
 typedef unsigned char mx_uint8_t;
