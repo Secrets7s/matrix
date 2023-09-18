@@ -1,24 +1,27 @@
 #include "mmu_config.h"
 #include "mmu.h"
+#include "svma.h"
+
+#define TALBE_SIZE 0x1000   // the table size when the granule size is 4k
 
 extern mx_void_pt _stack_base;
 extern mx_void_pt __start;
 
+/* the implementation of `mmu_table_alloc_tg4k` */
 mx_void_pt mmu_table_alloc_tg4k ()
 {
-    mx_uint64_t start_addr = 0x40040000;
-    mx_uint64_t ret;
-    static mx_size_t incr = 0;
-    ret = start_addr + incr;
-    incr += 0x1000;
-    return (mx_void_pt)ret;
+    return mx_svma_heap_alloc();
 }
 
-void mmu_config ()
+static mx_uint64_t ttbr0;
+static mx_uint64_t ttbr1;
+
+/* implementation of `mx_svma_mmuconfig` */
+mx_usize_t mx_svma_mmuconfig ()
 {
     /* TTBR initialization */
-    mx_uint64_t ttbr0 = TTBR0_EL1;
-    mx_uint64_t ttbr1 = TTBR1_EL1;
+    ttbr0 = (mx_uint64_t)mx_svma_tbm_alloc(TALBE_SIZE);
+    ttbr1 = (mx_uint64_t)mx_svma_tbm_alloc(TALBE_SIZE);
     asm volatile("msr ttbr0_el1, %0\n"::"r"(ttbr0));
     asm volatile("msr ttbr1_el1, %0\n dsb sy\n"::"r"(ttbr1));
     /* MAIR configuration */
@@ -45,14 +48,21 @@ void mmu_config ()
     CLSMSK(regv, MMU_TCR_TBI0_MASK);            /* TTBR0, disable tag function */
     CLSMSK(regv, MMU_TCR_TBI1_MASK);            /* TTBR1, disable tag function */
     asm volatile("msr tcr_el1, %0\n"::"r"(regv));
-    /* mmu table configuration */
-    // system code map
-    mx_usize_t mul = (mx_uint64_t)&_stack_base - (mx_uint64_t)&__start;
+    return (1 << 12);
+}
+
+/* implementation of `mx_svma_sysmap` */
+void mx_svma_sysmap ()
+{
+    /* kernel map */
+    mx_usize_t system_space = (mx_usize_t)&_stack_base - (mx_usize_t)&__start + 0x80000;
+    system_space += MMU_ALIGN_4K_MASK;
+    system_space &= ~MMU_ALIGN_4K_MASK;
     mmu_map_4k((mx_uint64_pt)ttbr0, (mx_void_pt)0x40080000, (mx_void_pt)0x40080000, mx_false, 1);
-    mmu_map_4k((mx_uint64_pt)ttbr1, (mx_void_pt)0xffff000040080000, (mx_void_pt)0x40080000, mx_false, (mul / 0x1000));
-    // GIC map
+    mmu_map_4k((mx_uint64_pt)ttbr1, (mx_void_pt)0xffff000000000000, (mx_void_pt)0x40000000, mx_false, system_space / (1 << MMU_ALIGN_4K));
+    /* GIC map */
     mmu_map_4k((mx_uint64_pt)ttbr0, (mx_void_pt)0x8000000U, (mx_void_pt)0x8000000U, mx_true, 0x10000 / (1 << MMU_ALIGN_4K));
     mmu_map_4k((mx_uint64_pt)ttbr0, (mx_void_pt)0x80a0000U, (mx_void_pt)0x80a0000U, mx_true, 0x20000 / (1 << MMU_ALIGN_4K));
-    // uart map
+    /* uart map */
     mmu_map_4k((mx_uint64_pt)ttbr0, (mx_void_pt)0x09000000, (mx_void_pt)0x09000000, mx_true, 0x1000 / (1 << MMU_ALIGN_4K));
 }

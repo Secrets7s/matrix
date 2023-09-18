@@ -1,10 +1,21 @@
 ENTRY(__start)
-_stack_base = 0xffff000040100000 + 512K + 512K;
+/**
+ * FIXME: following information can append to the `.bss` section, but after `.bss` section, the value of counter `.`
+ *        can't be the end of RAM_RW(0xffff000000100000 + 512K).
+ *        i don't know how to force `.` to the end of RAM_RW(0xffff000000100000 + 512K).
+ */
+
+/* the stack base address, it is the top of stack (descending) */
+_stack_base = 0xffff000000100000 + 512K + 512K;
+
+/* the heap information */
+_heap_start = _stack_base;  /* FIXME: how to align 4k if `_stack_base` is not 4k aligned */
+_heap_end = _heap_start + 1M;
 
 MEMORY
 {
-    RAM_CODE(rx)    : ORIGIN = 0xffff000040080000, LENGTH = 0x80000 /* qemu-virt 代码加载地址为 0x40080000 */
-    RAM_RW(rw)      : ORIGIN = 0xffff000040100000, LENGTH = 512K
+    RAM_CODE(rx)    : ORIGIN = 0xffff000000080000, LENGTH = 0x80000 /* qemu-virt code startup address is 0x40080000 */
+    RAM_RW(rw)      : ORIGIN = 0xffff000000100000, LENGTH = 512K
 }
 
 SECTIONS
@@ -58,6 +69,5 @@ SECTIONS
         *(.bss.*)
         . = ALIGN(8);
         _bss_end = .;
-        _heap_start = .;
     } > RAM_RW
 }

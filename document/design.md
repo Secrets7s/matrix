@@ -42,9 +42,9 @@ Shell 程序具体实现细节如下：
 
 - ~~命令执行结果（实现不了，大部分 shell 控制台不兼容）~~；
 
-# 重大变故
+# 重大变故 - 支持 SWP 原子操作
 
-## 为了让编译器支持原子操作指令 SWP 进行如下变更
+为了让编译器支持原子操作指令 SWP 进行如下变更。
 
 修改 board/qemu/virt/Makefile 文件中的编译选项：
 
@@ -59,3 +59,25 @@ qemu 的 -cpu 选项更改为 "max"：
 ```
 qemu-system-aarch64 -cpu max -M virt,gic-version=3 -kernel ./build/matrix.bin -nographic
 ```
+
+# 重大变故 - 开启 MMU
+
+为了给操作系统添加 MMU 功能，我们需要将链接脚本中的地址改为虚拟地址，详细内容见 question.md 中记录的内容。
+
+MMU 功能提交记录分界线：23fb62e3f821a100638fd78982531084f65dd94e。
+
+## 内核地址空间划分
+
+为了更好地适配 MMU，重新布局了内核地址空间：
+
+![memory_mangement.drawio](./mind-map/memory_mangement.drawio.png)
+
+从上图可以看出，heap 的地址空间被放到了 stack 后面。
+
+SVMA memory space 的用途是存放 level0 页表，和一些内存管理相关的信息。
+
+## 关于 SVMA
+
+System Virtual Memory Architecture (SVMA)，系统虚拟内存架构，它是 Matrix 操作系统为了兼容不同的硬件 MMU 而设计出来的系统架构。
+
+SVMA memory space 是一段物理地址空间，它是给 SVMA 使用的一段内存，用于记录信息等。

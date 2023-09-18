@@ -1,4 +1,4 @@
-#define MX_USE_MMU 1
+#include "mxsetup.h"
 
 .section .text.entrypoint, "ax"
 .global __start
@@ -17,8 +17,9 @@ __start:
     ldr x0, =_bss_start
     ldr x1, =_bss_end
 #if (MX_USE_MMU == 1)
-    and x0, x0, #0x00000000ffffffff
-    and x1, x1, #0x00000000ffffffff
+    ldr x2, =MX_KERNEL_VPOFF
+    add x0, x0, x2
+    add x1, x1, x2
 #endif
 clean_bss_start:
     cmp x0, x1
@@ -30,8 +31,10 @@ clean_bss:
 clean_bss_end:
 
 #if (MX_USE_MMU == 1)
-    /* mmu configuration */
-    bl mmu_config
+    /* SVMA initialization */
+    ldr x0, =MX_SVMA_MS_START_PA    /* start address of svma memory space */
+    ldr x1, =MX_SVMA_MS_START_PA    /* size of svma memory space */
+    bl mx_svma_init
 
     /* enable mmu */
     ldr x30, =mmu_enabled   /* set lr */
