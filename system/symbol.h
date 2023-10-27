@@ -1,8 +1,6 @@
 #ifndef __SYMBOL_H
 #define __SYMBOL_H
-#include "matrix.h"
-
-#define SYMBOL_CLUSTER ".symbol"
+/* (#include "matrix.h") can't be included because of linker script may include this file */
 
 /**
  * export the pointer symbol to ".#cluster" section
@@ -20,6 +18,7 @@
  *            KEEP(*(SORT(.xxxx_*)));             KEEP(*(SORT(.init_*)));
  *            xxxx_end = .;                       init_end = .;
  *        } > ????                            } > ????
+ * @note: call `symbol_section_build` to quick build
  */
 #define _SYMBOL_POINTER_EXPORT(cluster, symbol, level) \
             __attribute((section("."#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = symbol
@@ -68,5 +67,20 @@
 }
 /* resolve macro not expanding problem */
 #define symbol_foreach(cluster, var, ...) _symbol_foreach(cluster, var, __VA_ARGS__);
+
+/**
+ * bild section in linker script (for meta programming)
+ * @param sname: section name
+ * @param mem: memory region for placement
+ * @note: call it in linker script
+ */
+#define symbol_section_build(sname, mem) \
+    .sname : \
+    {   \
+        . = ALIGN(8);   \
+        sname##_start = .; \
+        KEEP(*(SORT(.##sname##_*))); \
+        sname##_end = .;   \
+    } > mem
 
 #endif

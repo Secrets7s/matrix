@@ -16,7 +16,7 @@ __start:
     /* clear the bss section to 0 */   /* FIXME: 8 字节对齐写入，效率较低 */
     ldr x0, =_bss_start
     ldr x1, =_bss_end
-#if (MX_USE_MMU == 1)
+#if defined(MX_USE_MMU)
     ldr x2, =MX_KERNEL_VPOFF
     add x0, x0, x2
     add x1, x1, x2
@@ -30,7 +30,7 @@ clean_bss:
     b clean_bss_start
 clean_bss_end:
 
-#if (MX_USE_MMU == 1)
+#if defined(MX_USE_MMU)
     /* SVMA initialization */
     ldr x0, =MX_SVMA_MS_START_PA    /* start address of svma memory space */
     ldr x1, =MX_SVMA_MS_START_PA    /* size of svma memory space */

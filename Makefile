@@ -28,7 +28,10 @@ ifeq ("$(origin O)", "command line")
 	_O		:= -O$(O)
 endif
 
+# linker script name
+LDSNAME		:= link.lds
 CFLAGS		+= $(_O)
+LFLAGS		+= -T$(BUILD)/$(LDSNAME)
 
 #### generate target file full path
 PROJPATH	:= $(abspath ./)
@@ -50,6 +53,7 @@ I			:= $(foreach dir, $(INCDIRS), -I$(dir))
 #### rules
 $(BUILD)/$(TARGET).elf : $(OBJS)
 	$(LMSG)
+	$(SILENT) $(CC) -E -P $(I) $(LDSPATH) -o $(BUILD)/$(LDSNAME)
 	$(SILENT) $(LD) $(LFLAGS) -o $@ $^
 	$(SILENT) $(OBJCOPY) -O binary $@ $(BUILD)/$(TARGET).bin
 	$(SILENT) $(OBJDUMP) -D $@ > $(BUILD)/$(TARGET).dump
