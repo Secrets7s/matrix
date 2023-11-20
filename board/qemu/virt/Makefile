@@ -28,5 +28,7 @@ export INCDIRS		:=  $(CURPATH)/src	\
 
 ALL:
 	@make -C ../../../ CC=$(CC) LD=$(LD)
+
 clean:
-	@rm -rf ./build/*
+	@rm -rf $(BUILD)/*
+	@echo Clean up completed.

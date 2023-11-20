@@ -71,16 +71,16 @@
 /**
  * bild section in linker script (for meta programming)
  * @param sname: section name
- * @param mem: memory region for placement
+ * @param mregion: memory region for placement
  * @note: call it in linker script
  */
-#define symbol_section_build(sname, mem) \
+#define symbol_section_build(sname, mregion) \
     .sname : \
     {   \
         . = ALIGN(8);   \
         sname##_start = .; \
         KEEP(*(SORT(.##sname##_*))); \
         sname##_end = .;   \
-    } > mem
+    } > mregion
 
 #endif

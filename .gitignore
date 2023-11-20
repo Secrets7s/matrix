@@ -1,1 +1,10 @@
+# vscode ide
 .vscode
+*.code-workspace
+
+# ctags
+**/tags
+**/TAGS
+
+# macos
+**/.DS_Store
