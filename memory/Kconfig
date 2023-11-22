@@ -1,0 +1,21 @@
+menu "Memory Support"
+    config MX_SVMA_MS_START_PA
+        hex "SVMA memory space start (PA)"
+        default 0x40000000
+
+    config MX_SVMA_MS_SIZE
+        hex "SVMA memory spece size"
+        default 0x80000
+    
+    config ENABLE_MMALIGN
+        bool "Enable mmalign"
+        default y
+
+    config ENABLE_MMBLOCK
+        bool "Enable mmblock"
+        default y
+
+    config ENABLE_MMFLAT
+        bool "Enable mmflat"
+        default y
+endmenu

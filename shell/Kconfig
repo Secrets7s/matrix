@@ -1,0 +1,41 @@
+#
+# Shell Correlation
+#
+
+menuconfig MODULE_USING_SHELL
+    bool "Enable Shell"
+    default y
+    if MODULE_USING_SHELL
+        config SHSTYLE_LOGO
+            string "Logo Name"
+            default "matrix"
+
+        config TERMINAL_CMDLEN
+            int "Command Length"
+            range 32 1024   # FIXME: 命令在补全的时候，好像没有考虑最大可输入限制
+            default 64
+
+        config TERMINAL_HISLEN
+            int "History Count"
+            range 8 128
+            default 32
+
+        config TERMINAL_STACK_SIZE
+            int "Stack Size"
+            range 2048 16384
+            default 8192
+        
+        choice
+            prompt "Shell Style"
+            default FILE_SHSTYLE_DEFAULT
+            config FILE_SHSTYLE_DEFAULT
+                bool "default"
+        endchoice
+
+        choice
+            prompt "Mcurses Type"
+            default FILE_MCURSES_DEFAULT
+            config FILE_MCURSES_DEFAULT
+                bool "default"
+        endchoice
+    endif

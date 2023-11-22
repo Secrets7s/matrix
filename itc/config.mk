@@ -1,2 +1,0 @@
-SRCDIRS		+= $(PROJPATH)/itc
-INCDIRS		+= $(PROJPATH)/itc

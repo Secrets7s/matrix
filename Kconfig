@@ -1,0 +1,16 @@
+#
+# TOP Level Kconfig for board
+#
+
+#
+# Input argument:
+#   $REL_PATH - relative path, Caller relative to this file
+#
+# Example:
+#   config REL_PATH
+#       string
+#       default "../../../"
+#
+
+source "$REL_PATH/shell/Kconfig"
+source "$REL_PATH/memory/Kconfig"

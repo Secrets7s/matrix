@@ -1,2 +1,11 @@
+# IDE
 .vscode
+
+# Kconfig
+.config
+.config.old
+
+# Output file
 build
+link.lds
+mxsetup.h

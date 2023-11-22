@@ -1,10 +1,13 @@
 CURPATH				:= $(abspath ./)
+PROJPATH			:= $(abspath ../../../)
+CONFIG				:= mxsetup.h
+KCONFIG				:= .config
 # build path
 export BUILD		:= $(CURPATH)/build
 # exec file name
 export TARGET		:= matrix
 # linker script origin and name
-export LDSPATH		:= $(CURPATH)/link.lds.S
+export LDSPATH		:= $(CURPATH)
 # compiler
 CC					:= aarch64-none-linux-gnu-gcc
 LD					:= aarch64-none-linux-gnu-ld
@@ -20,15 +23,37 @@ export SRCDIRS		:=  $(CURPATH)/src	\
 						$(CURPATH)/test	\
 						$(CURPATH)/gicv3
 # header file path
-export INCDIRS		:=  $(CURPATH)/src	\
+export INCDIRS		:=  $(CURPATH)		\
+						$(CURPATH)/src	\
 						$(CURPATH)/drv	\
 						$(CURPATH)/lib	\
 						$(CURPATH)/test	\
 						$(CURPATH)/gicv3
 
-ALL:
-	@make -C ../../../ CC=$(CC) LD=$(LD)
+# meta
+export META_FILEPATH	:= $(CURPATH)
+export META_INCPATH		:= $(CURPATH)
+
+# rules
+$(BUILD)/$(TARGET).elf : $(CONFIG)
+	@$(MAKE) -C $(PROJPATH) -f meta.mk
+	@$(MAKE) -C $(PROJPATH) CC=$(CC) LD=$(LD)
+
+$(CONFIG) : $(KCONFIG)
+	@python3 $(PROJPATH)/tools/kconfig/generate.py $< $@
+
+$(KCONFIG):
+	@kconfig-mconf Kconfig
+
+menuconfig:
+	@kconfig-mconf Kconfig
+	@python3 $(PROJPATH)/tools/kconfig/generate.py $(KCONFIG) $(CONFIG)
 
 clean:
 	@rm -rf $(BUILD)/*
-	@echo Clean up completed.
+	@echo clean up completed.
+
+distclean:
+	@rm -rf $(BUILD)/* .config .config.old mxsetup.h
+	@$(MAKE) -f $(PROJPATH)/meta.mk clean
+	@echo distclean up completed.

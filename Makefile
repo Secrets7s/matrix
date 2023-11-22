@@ -8,6 +8,24 @@
 -include memory/config.mk
 -include shell/config.mk
 
+#
+# Input arguments:
+#	@(BUILD)	- Build path
+#	@(TARGET)	- The final object file name
+#	@(LDSPATH)	- The path of linker script (META file, link.lds.meta.S)
+#	@(CC)		- C compiler (pass by commandline)
+#	@(LD)		- C linker (pass by commandline)
+#	@(OBJDUMP)	- C object dump
+#	@(OBJCOPY)	- C object copy
+#	@(CFLAGS)	- C compiler flags
+#	@(LFLAGS)	- C linker flags
+#	@(SRCDIRS)	- The full path of source files (.c .s .S)
+#	@(INCDIRS)	- The full path of header files (.h)
+#	@(IGNORES)	- The list of ignore files
+#	@(V)		- Silent of not (pass by commandline)
+#	@(O)		- Optimization level (pass by commandline)
+#
+
 #### makefile's arguments
 _V			:= 0
 _O			:= -O0 -g
@@ -28,33 +46,38 @@ ifeq ("$(origin O)", "command line")
 	_O		:= -O$(O)
 endif
 
-# linker script name
-LDSNAME		:= link.lds
-CFLAGS		+= $(_O)
-LFLAGS		+= -T$(BUILD)/$(LDSNAME)
-
 #### generate target file full path
 PROJPATH	:= $(abspath ./)
-SRCDIRS		:= $(subst $(PROJPATH)/, , $(SRCDIRS))
-INCDIRS		:= $(subst $(PROJPATH)/, , $(INCDIRS))
-BUILD		:= $(subst $(PROJPATH)/, , $(BUILD))
+SRCDIRS		:= $(subst $(PROJPATH)/,,$(SRCDIRS))
+INCDIRS		:= $(subst $(PROJPATH)/,,$(INCDIRS))
+BUILD		:= $(subst $(PROJPATH)/,,$(BUILD))
 SRCFILES	:= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.c))
 SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.cpp))
 SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.s))
 SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.S))
 
+# remove ignore files
+IGNORES		:= $(patsubst $(PROJPATH)/%,%,$(IGNORES))
+SRCFILES	:= $(filter-out $(IGNORES), $(SRCFILES))
+
+# make objects
 OBJS		:= $(patsubst %.c, $(BUILD)/%.o, $(SRCFILES))
 OBJS		:= $(patsubst %.cpp, $(BUILD)/%.o, $(OBJS))
 OBJS		:= $(patsubst %.s, $(BUILD)/%.o, $(OBJS))
 OBJS		:= $(patsubst %.S, $(BUILD)/%.o, $(OBJS))
 
+# make include
 I			:= $(foreach dir, $(INCDIRS), -I$(dir))
+
+# linker script name
+LDSNAME		:= link.lds
+CFLAGS		+= $(_O)
+LFLAGS		+= -T$(LDSPATH)/$(LDSNAME)
 
 #### rules
 $(BUILD)/$(TARGET).elf : $(OBJS)
-	$(LMSG)
-	$(SILENT) $(CC) -E -P $(I) $(LDSPATH) -o $(BUILD)/$(LDSNAME)
 	$(SILENT) $(LD) $(LFLAGS) -o $@ $^
+	$(LMSG)
 	$(SILENT) $(OBJCOPY) -O binary $@ $(BUILD)/$(TARGET).bin
 	$(SILENT) $(OBJDUMP) -D $@ > $(BUILD)/$(TARGET).dump
 

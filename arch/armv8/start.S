@@ -33,7 +33,7 @@ clean_bss_end:
 #if defined(MX_USE_MMU)
     /* SVMA initialization */
     ldr x0, =MX_SVMA_MS_START_PA    /* start address of svma memory space */
-    ldr x1, =MX_SVMA_MS_START_PA    /* size of svma memory space */
+    ldr x1, =MX_SVMA_MS_SIZE        /* size of svma memory space */
     bl mx_svma_init
 
     /* enable mmu */

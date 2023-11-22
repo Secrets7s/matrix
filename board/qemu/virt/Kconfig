@@ -1,0 +1,20 @@
+comment "Matrix Operating System - QEMU ARMv8"
+
+#### board configuration
+
+menuconfig MX_USE_MMU
+    bool "Enable MMU"
+    default n
+    if MX_USE_MMU
+        config MX_KERNEL_VPOFF
+            hex "PV Offset"
+            default 0x1000040000000
+    endif
+
+#### kernel configuration
+
+# for sub-Kconfig
+config REL_PATH
+    string
+    default "../../../"
+source "../../../Kconfig"

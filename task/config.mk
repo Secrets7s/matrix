@@ -1,2 +1,0 @@
-SRCDIRS += $(PROJPATH)/task
-INCDIRS += $(PROJPATH)/task

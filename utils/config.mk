@@ -1,2 +1,0 @@
-SRCDIRS		+= $(PROJPATH)/utils
-INCDIRS		+= $(PROJPATH)/utils
