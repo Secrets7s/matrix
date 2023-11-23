@@ -4,15 +4,10 @@
 
 #
 # Input argument:
-#   $PROJ_PATH - relative path, Caller relative to this file
-#
-# Example:
-#   config PROJ_PATH
-#       string
-#       default "../../../"
+#   $PROJPATH - project path, pass by ENV
 #
 
-source "$PROJ_PATH/shell/Kconfig"
-source "$PROJ_PATH/memory/Kconfig"
-source "$PROJ_PATH/task/Kconfig"
-source "$PROJ_PATH/dirver/Kconfig"
+source "$PROJPATH/shell/Kconfig"
+source "$PROJPATH/memory/Kconfig"
+source "$PROJPATH/task/Kconfig"
+source "$PROJPATH/dirver/Kconfig"

@@ -47,17 +47,17 @@ ifeq ("$(origin O)", "command line")
 endif
 
 #### generate target file full path
-PROJPATH	:= $(abspath ./)
-SRCDIRS		:= $(subst $(PROJPATH)/,,$(SRCDIRS))
-INCDIRS		:= $(subst $(PROJPATH)/,,$(INCDIRS))
-BUILD		:= $(subst $(PROJPATH)/,,$(BUILD))
+ROOTPATH	:= $(abspath ./)
+SRCDIRS		:= $(subst $(ROOTPATH)/,,$(SRCDIRS))
+INCDIRS		:= $(subst $(ROOTPATH)/,,$(INCDIRS))
+BUILD		:= $(subst $(ROOTPATH)/,,$(BUILD))
 SRCFILES	:= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.c))
 SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.cpp))
 SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.s))
 SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.S))
 
 # remove ignore files
-IGNORES		:= $(patsubst $(PROJPATH)/%,%,$(IGNORES))
+IGNORES		:= $(patsubst $(ROOTPATH)/%,%,$(IGNORES))
 SRCFILES	:= $(filter-out $(IGNORES), $(SRCFILES))
 
 # make objects

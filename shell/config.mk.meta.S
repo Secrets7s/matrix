@@ -2,17 +2,17 @@
 
 #ifdef USE_SHELL
 
-SRCDIRS     += $(PROJPATH)/shell
-INCDIRS     += $(PROJPATH)/shell
+SRCDIRS     += $(ROOTPATH)/shell
+INCDIRS     += $(ROOTPATH)/shell
 
-IGNORES     += $(PROJPATH)/shell/config.mk.meta.S
+IGNORES		+= $(ROOTPATH)/shell/config.mk.meta.S
 
 #ifndef SHSTYLE_DEFAULT
-IGNORES     += $(PROJPATH)/shell/shstyle_default.c
+IGNORES		+= $(ROOTPATH)/shell/shstyle_default.c
 #endif
 
 #ifndef MCURSES_DEFAULT
-IGNORES     += $(PROJPATH)/shell/mcurses_default.c
+IGNORES		+= $(ROOTPATH)/shell/mcurses_default.c
 #endif
 
 #endif

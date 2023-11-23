@@ -1,9 +1,9 @@
 comment "Matrix Operating System - QEMU ARMv8"
 
-# for sub-Kconfig
-config PROJ_PATH
+# import ENV
+config PROJPATH
     string
-    default "../../../"
+    option env="PROJPATH"
 
 #### board configuration
 
@@ -24,6 +24,10 @@ menuconfig MX_USE_MMU
             default 0x80000
     endif
 
+config USE_ASSERT
+    bool "Enable Assert"
+    default y
+
 #### kernel configuration
 
-source "../../../Kconfig"
+source "$PROJPATH/Kconfig"

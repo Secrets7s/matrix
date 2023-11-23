@@ -1,4 +1,4 @@
-SRCDIRS		+= $(PROJPATH)/dirver
-INCDIRS		+= $(PROJPATH)/dirver
+SRCDIRS		+= $(ROOTPATH)/dirver
+INCDIRS		+= $(ROOTPATH)/dirver
 
-IGNORES     += $(PROJPATH)/dirver/config.mk.meta.S
+IGNORES		+= $(ROOTPATH)/dirver/config.mk.meta.S

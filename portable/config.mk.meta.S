@@ -1,4 +1,4 @@
-SRCDIRS		+= $(PROJPATH)/portable
-INCDIRS		+= $(PROJPATH)/portable
+SRCDIRS		+= $(ROOTPATH)/portable
+INCDIRS		+= $(ROOTPATH)/portable
 
-IGNORES     += $(PROJPATH)/portable/config.mk.meta.S
+IGNORES		+= $(ROOTPATH)/portable/config.mk.meta.S

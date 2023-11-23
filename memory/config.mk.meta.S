@@ -1,19 +1,19 @@
 #include "mxsetup.h"
 
-SRCDIRS		+= $(PROJPATH)/memory
-INCDIRS		+= $(PROJPATH)/memory
+SRCDIRS		+= $(ROOTPATH)/memory
+INCDIRS		+= $(ROOTPATH)/memory
 
-IGNORES     += $(PROJPATH)/memory/config.mk.meta.S
+IGNORES		+= $(ROOTPATH)/memory/config.mk.meta.S
 
 #ifndef MX_USE_MMU
-IGNORES     += $(PROJPATH)/memory/svma.c
+IGNORES		+= $(ROOTPATH)/memory/svma.c
 #endif
 #ifndef ENABLE_MMALIGN
-IGNORES     += $(PROJPATH)/memory/mmalign.c
+IGNORES		+= $(ROOTPATH)/memory/mmalign.c
 #endif
 #ifndef ENABLE_MMBLOCK
-IGNORES     += $(PROJPATH)/memory/mmblock.c
+IGNORES		+= $(ROOTPATH)/memory/mmblock.c
 #endif
 #ifndef ENABLE_MMFLAT
-IGNORES     += $(PROJPATH)/memory/mmflat.c
+IGNORES		+= $(ROOTPATH)/memory/mmflat.c
 #endif

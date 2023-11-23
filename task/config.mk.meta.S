@@ -1,10 +1,10 @@
 #include "mxsetup.h"
 
-SRCDIRS     += $(PROJPATH)/task
-INCDIRS     += $(PROJPATH)/task
+SRCDIRS     += $(ROOTPATH)/task
+INCDIRS     += $(ROOTPATH)/task
 
-IGNORES     += $(PROJPATH)/task/config.mk.meta.S
+IGNORES		+= $(ROOTPATH)/task/config.mk.meta.S
 
 #ifndef CONDUCTOR_DEFAULT
-IGNORES     += $(PROJPATH)/task/conductor_default.c
+IGNORES		+= $(ROOTPATH)/task/conductor_default.c
 #endif

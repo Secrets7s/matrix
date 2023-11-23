@@ -1,7 +1,8 @@
 CURPATH				:= $(abspath ./)
-PROJPATH			:= $(abspath ../../../)
 CONFIG				:= mxsetup.h
 KCONFIG				:= .config
+# for kconfig
+export PROJPATH		:= $(abspath ../../../)
 # build path
 export BUILD		:= $(CURPATH)/build
 # exec file name

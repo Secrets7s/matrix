@@ -1,4 +1,4 @@
-SRCDIRS		+= $(PROJPATH)/system
-INCDIRS		+= $(PROJPATH)/system
+SRCDIRS		+= $(ROOTPATH)/system
+INCDIRS		+= $(ROOTPATH)/system
 
-IGNORES     += $(PROJPATH)/system/config.mk.meta.S
+IGNORES		+= $(ROOTPATH)/system/config.mk.meta.S
