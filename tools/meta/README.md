@@ -1,6 +1,6 @@
 # META Coding
 
-This tool is used to implement metaprogramming by C compiler. The `meta.mk` called by TOP Makefile.
+This tool is used to implement metaprogramming by C compiler. The `Makefile` called by TOP Makefile.
 
 Useage: Need arguments from TOP Makefile
     $(PROJPATH) - The full path of project

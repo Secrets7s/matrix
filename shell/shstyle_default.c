@@ -5,7 +5,7 @@
 #include "ansi.h"
 
 static mx_shstyle_t shstyle = {
-    .head = { "matrix", " ", "●>", 0 },
+    .head = { MX_SHSTYLE_LOGG, " ", "●>", 0 },
     .style = { fcolor4(Blue), "", fcolor4(Blue), fcolor4(Magenta), fcolor4(Yellow) }
 };
 

@@ -1,6 +1,7 @@
 #ifndef __SHSTYLE_H
 #define __SHSTYLE_H
 #include "matrix.h"
+#include "mxsetup.h"
 
 // void mx_shstyle_prefix (mx_size_t style);
 // mx_usize_t mx_shstyle_prefix_length (void);
@@ -15,7 +16,8 @@
  *      logo  info div
  */
 
-#define SHSTYLE_HEAD(logo, info, div) (#logo#info#div)
+#define MX_SHSTYLE_HEAD(logo, info, div) (#logo#info#div)
+#define MX_SHSTYLE_LOGG SHSTYLE_LOGO
 
 typedef enum
 {

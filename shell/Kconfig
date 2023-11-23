@@ -2,10 +2,10 @@
 # Shell Correlation
 #
 
-menuconfig MODULE_USING_SHELL
-    bool "Enable Shell"
+menuconfig USE_SHELL
+    bool "Shell Support"
     default y
-    if MODULE_USING_SHELL
+    if USE_SHELL
         config SHSTYLE_LOGO
             string "Logo Name"
             default "matrix"
@@ -24,18 +24,18 @@ menuconfig MODULE_USING_SHELL
             int "Stack Size"
             range 2048 16384
             default 8192
-        
+
         choice
             prompt "Shell Style"
-            default FILE_SHSTYLE_DEFAULT
-            config FILE_SHSTYLE_DEFAULT
+            default SHSTYLE_DEFAULT
+            config SHSTYLE_DEFAULT
                 bool "default"
         endchoice
 
         choice
             prompt "Mcurses Type"
-            default FILE_MCURSES_DEFAULT
-            config FILE_MCURSES_DEFAULT
+            default MCURSES_DEFAULT
+            config MCURSES_DEFAULT
                 bool "default"
         endchoice
     endif

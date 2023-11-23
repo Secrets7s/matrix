@@ -1,5 +1,10 @@
 comment "Matrix Operating System - QEMU ARMv8"
 
+# for sub-Kconfig
+config PROJ_PATH
+    string
+    default "../../../"
+
 #### board configuration
 
 menuconfig MX_USE_MMU
@@ -9,12 +14,16 @@ menuconfig MX_USE_MMU
         config MX_KERNEL_VPOFF
             hex "PV Offset"
             default 0x1000040000000
+
+        config MX_SVMA_MS_START_PA
+            hex "SVMA memory space start (PA)"
+            default 0x40000000
+
+        config MX_SVMA_MS_SIZE
+            hex "SVMA memory spece size"
+            default 0x80000
     endif
 
 #### kernel configuration
 
-# for sub-Kconfig
-config REL_PATH
-    string
-    default "../../../"
 source "../../../Kconfig"

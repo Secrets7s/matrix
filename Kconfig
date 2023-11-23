@@ -4,13 +4,15 @@
 
 #
 # Input argument:
-#   $REL_PATH - relative path, Caller relative to this file
+#   $PROJ_PATH - relative path, Caller relative to this file
 #
 # Example:
-#   config REL_PATH
+#   config PROJ_PATH
 #       string
 #       default "../../../"
 #
 
-source "$REL_PATH/shell/Kconfig"
-source "$REL_PATH/memory/Kconfig"
+source "$PROJ_PATH/shell/Kconfig"
+source "$PROJ_PATH/memory/Kconfig"
+source "$PROJ_PATH/task/Kconfig"
+source "$PROJ_PATH/dirver/Kconfig"

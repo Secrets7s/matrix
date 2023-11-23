@@ -1,12 +1,8 @@
-menu "Memory Support"
-    config MX_SVMA_MS_START_PA
-        hex "SVMA memory space start (PA)"
-        default 0x40000000
+#
+# Memory Correlation
+#
 
-    config MX_SVMA_MS_SIZE
-        hex "SVMA memory spece size"
-        default 0x80000
-    
+menu "Memory Support"
     config ENABLE_MMALIGN
         bool "Enable mmalign"
         default y

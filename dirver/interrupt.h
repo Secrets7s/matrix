@@ -1,9 +1,10 @@
 #ifndef __INTERRUPT_H
 #define __INTERRUPT_H
 #include "matrix.h"
+#include "mxsetup.h"
 
 /* the number of interrupts the system can support */
-#define MX_INTERRUPT_NUM 128
+#define MX_INTERRUPT_NUM INTERRUPT_NUM
 
 /**
  * function [ mx_interrupt_disable ] implementation

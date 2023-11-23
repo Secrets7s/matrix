@@ -8,11 +8,12 @@
 #include "device.h"
 #include "assert.h"
 #include "carray.h"
+#include "mxsetup.h"
 #include "ansi.h"
 
-#define CMDLEN  64
-#define HISLEN  32
-#define SHELL_STACK_SIZE    8192
+#define CMDLEN TERMINAL_CMDLEN
+#define HISLEN TERMINAL_HISLEN
+#define SHELL_STACK_SIZE TERMINAL_STACK_SIZE
 
 typedef struct
 {

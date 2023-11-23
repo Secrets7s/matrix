@@ -45,9 +45,12 @@ $(CONFIG) : $(KCONFIG)
 $(KCONFIG):
 	@kconfig-mconf Kconfig
 
+# pseudo target
 menuconfig:
 	@kconfig-mconf Kconfig
 	@python3 $(PROJPATH)/tools/kconfig/generate.py $(KCONFIG) $(CONFIG)
+	@$(MAKE) -C $(PROJPATH) -f meta.mk clean
+	@rm -rf $(BUILD)/*
 
 clean:
 	@rm -rf $(BUILD)/*
@@ -55,5 +58,5 @@ clean:
 
 distclean:
 	@rm -rf $(BUILD)/* .config .config.old mxsetup.h
-	@$(MAKE) -f $(PROJPATH)/meta.mk clean
+	@$(MAKE) -C $(PROJPATH) -f meta.mk clean
 	@echo distclean up completed.

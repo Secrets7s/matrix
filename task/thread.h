@@ -4,13 +4,14 @@
 #include "dlist.h"
 #include "timer.h"
 #include "general.h"
+#include "mxsetup.h"
 
 /* default definition */
-#define MX_DEFAULT_STACK_SIZE (1024 * 8)    // default stack size of thread
-#define MX_DEFAULT_PRIORITY (255 / 2)       // default priority of thread
-#define MX_DEFAULT_TICK MX_TIMER_MS(20)     // default time slice (20ms)
-#define MX_PRIORITY_MAX 0                   // the highest priority of thread
-#define MX_PRIORITY_MIN 255                 // the lowest priority of thread
+#define MX_DEFAULT_STACK_SIZE (DEFAULT_STACK_SIZE)      // default stack size of thread
+#define MX_DEFAULT_PRIORITY (MX_PRIORITY_MIN / 2)       // default priority of thread
+#define MX_DEFAULT_TICK MX_TIMER_MS(DEFAULT_TIME_SLICE) // default time slice (20ms)
+#define MX_PRIORITY_MAX PRIORITY_MAX                    // the highest priority of thread
+#define MX_PRIORITY_MIN PRIORITY_MIN                    // the lowest priority of thread
 
 /* get the thread descritor by attribute */
 #define mx_thread_container(addr, attribute) container(addr, mx_thread_t, attribute)
