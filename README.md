@@ -1,22 +1,54 @@
-VScode 远程调试
+# Matrix OS
 
-```
-{
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "GDB-QEMU-VIRT",
-            "type": "cppdbg",
-            "request": "launch",
-            "program": "${workspaceRoot}/board/qemu/virt/build/matrix.elf",
-            "cwd": "${workspaceRoot}",
-            "stopAtEntry": true,
-            "linux": {
-                "MIMode": "gdb",
-                "miDebuggerPath": "aarch64-none-linux-gnu-gdb",
-                "miDebuggerServerAddress": ":1234"
-            }
-        }
-    ]
-}
-```
+## 简介
+
+Matrix 操作系统是一场学习的盛宴，为热爱探索计算机科学内核的学习者提供了一个开放、灵活的舞台。作为一个实时性操作系统，Matrix 旨在通过深度学习和交流，探索操作系统的奥秘。Matrix 操作系统，不仅是一种技术，更是一次关于学习、交流和探索的冒险。加入我们，共同创造一个充满奇迹和发现的计算机科学世界。
+
+![main](document/figures/README/main.png)
+
+**探索实时性的魔力**
+
+Matrix 操作系统注重实时性，以应对对时间极度敏感的应用场景。在这里，你将感受到任务调度的魔法，一种能在规定时间内完成任务的奇妙机制。Matrix 的实时性使其成为处理多任务的理想平台，让你的学习之旅更加激动人心。
+
+**任务管理：开启多任务之旅**
+
+Matrix 提供了强大的任务管理功能，不仅仅是一个操作系统，更是一个多任务之旅的引导者。在这个奇妙的世界里，任务之间协同工作，实现高效而有序的系统运行。
+
+**探寻内存的奥秘**
+
+内存管理是Matrix操作系统内核的灵魂。通过独特的内存分配和释放机制，Matrix 提供了一个富有创造力和高效的内存管理体验。在这片神秘的土地上，你将学到如何充分释放内存的潜力，让系统在运行中展现最佳状态。
+
+**驱动管理：连接硬件与梦想**
+
+Matrix 对硬件设备提供全面支持，并拥有智能的驱动管理系统。这是一个连接硬件与梦想的地方，你可以轻松添加、更新或移除硬件驱动，为系统赋能。
+
+**文件管理：留下痕迹，创造未来**
+
+在Matrix的文件管理系统中，你可以留下自己的痕迹，创造属于你的未来。创建、编辑、保存和删除文件，轻松管理数据，为你的学习之路添加更多色彩。
+
+**学习交流：共创学术未来**
+
+Matrix 操作系统并非止步于实现功能，更是一场学术研究和技术交流的盛会。通过深入研究 Matrix 的源代码，你将真切感受到操作系统的内部运作机制，为计算机科学的未来贡献一份力量。
+
+## 编译
+
+编译需要准备如下工具：
+
+- Python3 - Python 运行环境；
+- Kconfig-frontends - menuconfig 工具；
+- Make - 自动化构建工具；
+- aarch64-none-linux-gnu - 编译工具链，不同的 CPU 应选择不同的编译工具链。
+
+安装好上面这些工具后，进入到 `board/name/` 路径下，执行 make 命令：
+
+![menuconfig](document/figures/README/menuconfig.png)
+
+第一次编译会出现 mconf 界面，使用默认配置接口，因此按两次 ESC 保存并退出即可完成编译工作。
+
+## 运行
+
+直接将 `board/name/build/target.bin` 烧写到开发板即可直接运行，如果是在虚拟机中运行的话，可以适应启动脚本直接运行。
+
+
+
+> Have fun !!!

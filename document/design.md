@@ -1,16 +1,33 @@
 # Matrix OS 设计纪要
 
+## 编译流程设计
+
+Matrix 操作系统整个编译流程分为三大块：
+
+1. menuconfig 配置，生成 .config 文件，最后生成 mxsetup.h；
+2. meta 元编程，根据 mxsetup.h，将 config.mk.meta.S 转化成 config.mk；
+3. 根 makefile 根据所有的 config.mk 编译系统，最终生成目标文件。
+
+![编译流程示意图.drawio](mind-map/编译流程示意图.drawio.png)
+
+从 Makefile 的角度上来说，是先调用 board/name/Makefile 然后通过 Kconfig 和 meta-coding 生成根 Makefile 所需要的 config.mk 文件，然后再调用根 Makefile 编译系统生成目标文件。此外 meta-coding 还会生成 lds 链接较能文件，它也是被根 Makefile 所需要的。
+
+之所以要设计者两层结构，是因为我希望能在 config.mk.meta.S 中 实现根据配置编译不同的文件。
+
 ## 中断不能发生嵌套
 
 原则：
 
-> A 中断不能嵌套自身
->
-> A 中断不能被 B 中断打断
+```
+A 中断不能嵌套自身；
+A 中断不能被 B 中断打断。
+```
 
 原因：
 
-> 由于操作系统需要在中断中进行线程调度，如果发生嵌套并且在中断中进行调度，那么上下文环境就不知道怎么保存了，因此在本操作系统的设计过程中，禁止中断嵌套
+```
+由于操作系统需要在中断中进行线程调度，如果发生嵌套并且在中断中进行调度，那么上下文环境就不知道怎么保存了，因此在本操作系统的设计过程中，禁止中断嵌套。
+```
 
 ## 线程第一次启动的跳转点
 
