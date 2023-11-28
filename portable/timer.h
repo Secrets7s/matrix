@@ -3,8 +3,8 @@
 #include "stdtype.h"
 
 /* period of timer (Hz), 
-   depends on the hardware timer call period */
-#define MX_TIMER_PERIOD 200
+   depends on the hardware timer call period, default 200 */
+#define MX_TIMER_PERIOD TIMER_PERIOD
 
 /* calculate the count */
 #define MX_TIMER_S(second) (MX_TIMER_PERIOD * second)

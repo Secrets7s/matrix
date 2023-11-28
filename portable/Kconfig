@@ -1,0 +1,16 @@
+#
+# Portable Correlation
+#
+
+menu "Portable Configuration"
+    config USE_ASSERT
+        bool "Enable Assert"
+        default y
+
+    config TIMER_PERIOD
+        int "Timer Period (HZ)"
+        default 200
+        help
+            period of timer (Hz)
+            depends on the hardware timer call period
+endmenu

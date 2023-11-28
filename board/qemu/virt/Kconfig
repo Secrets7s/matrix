@@ -1,6 +1,7 @@
 comment "Matrix Operating System - QEMU ARMv8"
 
-# import ENV
+#### import ENV
+
 config PROJPATH
     string
     option env="PROJPATH"
@@ -23,10 +24,6 @@ menuconfig MX_USE_MMU
             hex "SVMA memory spece size"
             default 0x80000
     endif
-
-config USE_ASSERT
-    bool "Enable Assert"
-    default y
 
 #### kernel configuration
 
