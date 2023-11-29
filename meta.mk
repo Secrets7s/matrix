@@ -5,7 +5,7 @@ export META_INCPATH
 
 #### Meta coding files path
 META_FILEPATH			+= $(META_PROJPATH)/arch
-META_FILEPATH			+= $(META_PROJPATH)/dirver
+META_FILEPATH			+= $(META_PROJPATH)/driver
 META_FILEPATH			+= $(META_PROJPATH)/filesystem
 META_FILEPATH			+= $(META_PROJPATH)/itc
 META_FILEPATH			+= $(META_PROJPATH)/memory

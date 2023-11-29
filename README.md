@@ -43,7 +43,7 @@ Matrix 操作系统并非止步于实现功能，更是一场学术研究和技�
 
 ![menuconfig](document/figures/README/menuconfig.png)
 
-第一次编译会出现 mconf 界面，使用默认配置接口，因此按两次 ESC 保存并退出即可完成编译工作。
+第一次编译会出现 mconf 界面，使用默认配置即可，因此按两次 ESC 保存并退出便可以继续编译工作。
 
 ## 运行
 

@@ -10,5 +10,5 @@
 source "$PROJPATH/shell/Kconfig"
 source "$PROJPATH/memory/Kconfig"
 source "$PROJPATH/task/Kconfig"
-source "$PROJPATH/dirver/Kconfig"
+source "$PROJPATH/driver/Kconfig"
 source "$PROJPATH/portable/Kconfig"

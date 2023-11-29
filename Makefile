@@ -3,7 +3,7 @@
 -include system/config.mk
 -include utils/config.mk
 -include task/config.mk
--include dirver/config.mk
+-include driver/config.mk
 -include itc/config.mk
 -include memory/config.mk
 -include shell/config.mk

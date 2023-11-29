@@ -15,7 +15,7 @@ portable/config.mk
 system/config.mk
 utils/config.mk
 task/config.mk
-dirver/config.mk
+driver/config.mk
 itc/config.mk
 memory/config.mk
 shell/config.mk
