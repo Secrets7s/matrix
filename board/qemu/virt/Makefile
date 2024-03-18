@@ -21,15 +21,13 @@ export LFLAGS		:= -Map $(BUILD)/$(TARGET).map
 export SRCDIRS		:=  $(CURPATH)/src	\
 						$(CURPATH)/drv	\
 						$(CURPATH)/lib	\
-						$(CURPATH)/test	\
-						$(CURPATH)/gicv3
+						$(CURPATH)/test
 # header file path
 export INCDIRS		:=  $(CURPATH)		\
 						$(CURPATH)/src	\
 						$(CURPATH)/drv	\
 						$(CURPATH)/lib	\
-						$(CURPATH)/test	\
-						$(CURPATH)/gicv3
+						$(CURPATH)/test
 
 # meta
 export META_FILEPATH	:= $(CURPATH)
