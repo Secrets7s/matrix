@@ -1,4 +1,4 @@
--include arch/config.mk
+-include arch/arm/config.mk
 -include portable/config.mk
 -include system/config.mk
 -include utils/config.mk
