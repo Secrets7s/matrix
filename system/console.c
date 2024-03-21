@@ -2,7 +2,6 @@
 #include "console.h"
 #include "general.h"
 #include "mstring.h"
-#include "uart.h"
 
 /* use precision */
 #ifdef CONSOLE_USE_PRECISION
