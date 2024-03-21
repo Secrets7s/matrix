@@ -1,0 +1,14 @@
+# IDE
+.vscode
+mdk/*
+!mdk/*.uvprojx
+
+# Kconfig
+.config
+.config.old
+
+# Output file
+build
+link.lds
+link.sct
+mxsetup.h
