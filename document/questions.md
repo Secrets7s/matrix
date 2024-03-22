@@ -398,3 +398,36 @@ x0 = 当前指令实际位置 - 0xffff000000200000 + PC 值
 但实际上的运行结果是有错误的，具体错误原因我没有找到，可能是因为构建 L0 页表时对地址的写入造成的错误，因为我是将 0xffff000000000000映射到 0x40080000，而我 L0 页表是放在物理地址 0x4000000 ~ 0x40080000 之间的。
 
 如果不是上面分析的问题，那可能是由于 QEMU 造成的。具体等我有时间再好好地分析一下。
+
+# Cortex-M4 移植记录
+
+本小节主要记录 Matrix 操作系统代码移植 Cortex-M4 过程中遇到的一些问题。
+
+## AC6 的 -first 警告
+
+Keil 默认是不使用 scatter 链接脚本文件的，所有需要的链接参数都是通过链接器选项传递过去的，但是我自己需要指定 scatter 文件，指定之后编译会有警告：
+
+```htaccess
+Warning: L6340W: options first and last are ignored for link type of scattered
+```
+
+我链接脚本如下：
+
+```
+LR_IROM1 0x08000000 0x00200000  {       ; load region size_region
+    ER_IROM1 0x08000000 0x00200000  {   ; load address = execution address
+        *.o (RESET, +First)
+        ; *(InRoot$Sections)
+        .ANY (+RO)
+        .ANY (+XO)
+    }
+    mxboardinit +0 {
+        *(mxboardinit_*, +RO)
+    }
+    RW_IRAM2 0x24000000 0x00080000  {   ; RW data
+        .ANY (+RW +ZI)
+    }
+}
+```
+
+在链接脚本中我已经指定了 `+First` 属性，因此如果还在 Keil 的 Linker (Misc controls) 中设置 -first=__start 那么就会导致以上这个警告。
