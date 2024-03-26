@@ -55,10 +55,10 @@
  */
 #if defined(MX_COMPILER_TYPE_AC6)
 #define _symbol_execute_auto(cluster, functype) {   \
-    extern mx_addr_t Image$$##cluster##$$ZI$$Base;  \
-    extern mx_addr_t Image$$##cluster##$$ZI$$Limit; \
-    for (mx_addr_pt next = (mx_addr_pt)&Image$$##cluster##$$ZI$$Base;   \
-         next < (mx_addr_pt)&Image$$##cluster##$$ZI$$Limit; next++) {   \
+    extern mx_addr_t Image$$##cluster##$$Base;  \
+    extern mx_addr_t Image$$##cluster##$$Limit; \
+    for (mx_addr_pt next = (mx_addr_pt)&Image$$##cluster##$$Base;   \
+         next < (mx_addr_pt)&Image$$##cluster##$$Limit; next++) {   \
         ((functype)*next)();    \
     }   \
 }
@@ -83,10 +83,10 @@
  */
 #if defined(MX_COMPILER_TYPE_AC6)
 #define _symbol_foreach(cluster, var, ...) { \
-    extern mx_addr_t Image$$##cluster##$$ZI$$Base;   \
-    extern mx_addr_t Image$$##cluster##$$ZI$$Limit; \
-    for (mx_addr_pt next = (mx_addr_pt)&Image$$##cluster##$$ZI$$Base;    \
-         next < (mx_addr_pt)&Image$$##cluster##$$ZI$$Limit; next++) {   \
+    extern mx_addr_t Image$$##cluster##$$Base;   \
+    extern mx_addr_t Image$$##cluster##$$Limit; \
+    for (mx_addr_pt next = (mx_addr_pt)&Image$$##cluster##$$Base;    \
+         next < (mx_addr_pt)&Image$$##cluster##$$Limit; next++) {   \
         mx_void_pt var = (mx_void_pt)*next; \
         __VA_ARGS__ \
     }   \
