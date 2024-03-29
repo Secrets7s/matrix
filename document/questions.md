@@ -464,3 +464,77 @@ _stack_base
 ```
 
 这里问题的关键就在于 `NOINIT` 属性，它就是标识此段内容要放到 ZI 中，因此将其去掉即可。
+
+## .data(RW) 节的复制的问题
+
+在 `哈弗架构` 的处理器中，程序装在的地址是在 flash 上面的，然而程序用像 .data 这样需要高频读写的区域显然不能在 flash 上进行，因此需要将其复制到 RAM 中（链接脚本中 load region != execution region，因此可以复制），但是从编译生成的 .map 文件中可以看出，.data 的 load region 中的数据并不对：
+
+```shell
+# board\stm32\f4\core\mdk\Listings\matrix.map
+Execution Region RW_IRAM1 (Exec base: 0x20000000, Load base: 0x08004588, Size: 0x00008080, Max: 0x00020000, ABSOLUTE, COMPRESSED[0x00000068])
+
+    Exec Addr    Load Addr    Size         Type   Attr      Idx    E Section Name        Object
+
+    0x20000000   COMPRESSED   0x00000008   Data   RW          489    .data.console_info  console.o
+    0x20000008   COMPRESSED   0x0000000c   Data   RW          439    .data.ops           terminal.o
+    0x20000014   COMPRESSED   0x00000014   Data   RW         1059    .data.ops           dev_usart.o
+    0x20000028   COMPRESSED   0x00000028   Data   RW          391    .data.shstyle       shstyle_default.o
+    0x20000050   COMPRESSED   0x00001000   Data   RW           37    STACK               start.o
+    0x20001050        -       0x00000060   Zero   RW         1098    .bss                c_w.l(libspace.o)
+    0x200010b0        -       0x00000004   Zero   RW          524    .bss.activetd       conductor_default.o
+    0x200010b4        -       0x00000010   Zero   RW          142    .bss.block_base     memory.o
+    0x200010c4        -       0x00000013   Zero   RW          443    .bss.csicap         terminal.o
+    0x200010d7   COMPRESSED   0x00000001   PAD
+    0x200010d8        -       0x00000018   Zero   RW         1057    .bss.dev_uart2      dev_usart.o
+    0x200010f0        -       0x00000004   Zero   RW           73    .bss.devbase        device.o
+    0x200010f4        -       0x00000010   Zero   RW          143    .bss.flat_base      memory.o
+    0x20001104        -       0x00000041   Zero   RW          442    .bss.get_string_after_cursor.strbuf  terminal.o
+    0x20001145        -       0x00002000   Zero   RW          464    .bss.idle_stack     boot.o
+```
+
+可以看到 Load Addr 中标记的是 `COMPRESSED`，并没有对应的 Load Region 地址，但是我们可以从编译器导出的符号可以看到对应的 RW 节的 Load Address：
+
+```elixir
+# RW 的 load address
+    Load$$RW_IRAM1$$RW$$Base                 0x08004588   Number         0  anon$$obj.o ABSOLUTE
+    Load$$RW_IRAM1$$RW$$Limit                0x080045f0   Number         0  anon$$obj.o ABSOLUTE
+# RW 的 execution address
+    Image$$RW_IRAM1$$RW$$Base                0x20000000   Number         0  anon$$obj.o ABSOLUTE
+    Image$$RW_IRAM1$$ZI$$Limit               0x20008080   Number         0  anon$$obj.o ABSOLUTE
+## 至于为什么两者的空间不同，我也不知道，反正 0x20000068 到 ZI 起始处之间的 RAM 程序中没有使用到，就是因为这个原因，我在 copy 数据时使用的 Load$$RW_IRAM1$$RW$$Limit - Load$$RW_IRAM1$$RW$$Base
+```
+
+可以看出我们需要将 0x08004588~0x080045f0 之间的数据复制到 0x20000000~0x20000068 中，而 0x08004588~0x080045f0 中的数据可以从 elf 中获得，可以使用 keil 进行 debug 然后在 memory 窗口输入 0x08004588 地址得到，这里我使用 readelf 获得：
+
+```shell
+# 查看 RW 的节名称，在链接脚本中是 RW_IRAM1，我们确认一下
+> readelf -S matrix.axf
+Section Headers:
+  [Nr] Name              Type            Addr     Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            00000000 000000 000000 00      0   0  0
+  [ 1] ER_IROM1          PROGBITS        08000000 000038 004578 00  AX  0   0  4
+  [ 2] mxboardinit       PROGBITS        08004578 0045b0 000010 00  WA  0   0  4
+  [ 3] RW_IRAM1          PROGBITS        20000000 0045c0 000068 00  WA  0   0  8   ``` RW
+  [ 4] RW_IRAM1          NOBITS          20001050 004628 007030 00  WA  0   0  4   ``` ZI
+# 查看 RW 中的数据
+> readelf -x 3 matrix.axf    ``` 3 是节下标
+Hex dump of section 'RW_IRAM1':
+  0x20000000 6132012f 55310008 c5110008 5d110008 a2./U1......]...    ``` 前 8 个字节是 console_info 初始化数据
+  0x20000010 49372c08 2d370008 19380008 29382c08 I7,.-7...8..)8,.
+  0x20000020 39370008 69400008 43405608 45400008 97..i@..C@V.E@..
+  0x20000030 2f504000 086f4000 08504000 08564006 /P@..o@..P@..V@.
+  0x20000040 ff084a40 000801ff 01ff01ff 01ff01ff ..J@............
+  0x20000050 01ff01ff 01ff01ff 01ff01ff 01ff01ff ................
+  0x20000060 01ff01ff 01250000                   .....%..
+```
+
+我们从 .map 文件中可以看到 0x20000000 处存放的是 console_info 结构体的初始化数据，解析如下：
+
+```shell
+console_info.dev = 0x2f013261
+console_info.bufsize = 0x08003155
+```
+
+而在代码中 console_info 的初始化数据应该是 { 0, CONSOLE_BUF_SIZE }，CONSOLE_BUF_SIZE 现在的值为 256，这与 load region 中的值不符。
+
+出现这个问题的原因是因为 arm compiler 6 默认会自动对 RW 节进行压缩，在 `armlink_user_guide` 文档中的 4.3.2 小节中有说明，这里我们简单处理，将自动压缩给关掉，只需要对 armlink 使用 ` --datacompressor off` 选项即可将其关掉，这样 RW 的 load region 中的数据就不会压缩了，我们可以直接将其原封不动地复制到 RAM 中。
