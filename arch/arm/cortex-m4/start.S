@@ -1,7 +1,7 @@
 ; #include "mxsetup.h"
 
 _stack_size EQU 4096
-                AREA    STACK, NOINIT, READWRITE, ALIGN=3
+                AREA    STACK, READWRITE, ALIGN=3
                 SPACE   _stack_size
 _stack_base
 
@@ -119,7 +119,14 @@ system_vectors_size EQU system_vectors_end - system_vectors
 __start         PROC
                 EXPORT  __start [WEAK]
         IMPORT mxboot
-                ; clear the bss section
+        IMPORT clean_bss_section
+        IMPORT copy_data_section
+                ; clear the .bss section
+                ldr r0, =clean_bss_section
+                blx r0
+                ; copy the .data's data from FLASH to RAM, need use `--datacompressor off` option in armlink that turn off auto COMPRESSED function
+                ldr r0, =copy_data_section
+                blx r0
                 ;boot
                 ldr r0, =mxboot
                 blx r0

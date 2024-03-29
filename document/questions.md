@@ -403,6 +403,11 @@ x0 = 当前指令实际位置 - 0xffff000000200000 + PC 值
 
 本小节主要记录 Matrix 操作系统代码移植 Cortex-M4 过程中遇到的一些问题。
 
+## Cortex-M4 这种哈佛架构的特点
+
+- code/.rodata 都是放在 flash 中的，因为 cpu 较慢因此 flash 的读写速度不会影响它运行速度；
+- .data (RW) 比较特殊，它的数据会放在 flash 中，cpu 启动后由我们手动将 .data 的数据从 flash 搬运到 ROM 中，因此我们需要在链接脚本中指定 .data 的 `链接地址(执行)` 和 `存储地址` ，启动后我们先要将 RW 从 `存储地址` 搬运到 `链接地址` 中。
+
 ## AC6 的 -first 警告
 
 Keil 默认是不使用 scatter 链接脚本文件的，所有需要的链接参数都是通过链接器选项传递过去的，但是我自己需要指定 scatter 文件，指定之后编译会有警告：
@@ -431,3 +436,31 @@ LR_IROM1 0x08000000 0x00200000  {       ; load region size_region
 ```
 
 在链接脚本中我已经指定了 `+First` 属性，因此如果还在 Keil 的 Linker (Misc controls) 中设置 -first=__start 那么就会导致以上这个警告。
+
+## stack 被当作 .bss 给清零
+
+我清理 .bss 的代码如下：
+
+```c
+void clean_bss_section ()
+{
+    extern mx_addr_t Image$$RW_IRAM1$$ZI$$Base;
+    extern mx_addr_t Image$$RW_IRAM1$$ZI$$Limit;
+    for (mx_uint8_pt next = (mx_uint8_pt)&Image$$RW_IRAM1$$ZI$$Base; next < (mx_uint8_pt)&Image$$RW_IRAM1$$ZI$$Limit; next++)
+    {
+        *next = 0;
+    }
+}
+```
+
+其中 `Image$$RW_IRAM1$$ZI$$Base` 和 `Image$$RW_IRAM1$$ZI$$Limit`  分别保存了 .bss (ZI)  的起始地址和结束地址，那么问题就显而易见了，我的 stack 被归档到 ZI 中去了，栈的定义如下：
+
+```c
+// start.S 文件中
+_stack_size EQU 4096
+                AREA    STACK, NOINIT, READWRITE, ALIGN=3    // 去掉 NOINIT 即可
+                SPACE   _stack_size
+_stack_base
+```
+
+这里问题的关键就在于 `NOINIT` 属性，它就是标识此段内容要放到 ZI 中，因此将其去掉即可。

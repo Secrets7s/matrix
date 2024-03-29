@@ -1,0 +1,91 @@
+#include "matrix.h"
+#include "device.h"
+#include "semaphore.h"
+#include "ringbuffer.h"
+#include "error.h"
+#include "stm32f4xx_usart.h"
+
+static mx_bool_t uart2_open (mx_device_pt pdev)
+{
+    /* GPIO configuration */
+    GPIO_InitTypeDef GPIO_InitStructure;
+    USART_InitTypeDef USART_InitStructure;
+    NVIC_InitTypeDef NVIC_InitStructure;
+    
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOD, ENABLE);
+    RCC_APB1PeriphClockCmd(RCC_APB1Periph_USART2, ENABLE);
+ 
+    /* USART2 Pin alternation function */
+    GPIO_PinAFConfig(GPIOD, GPIO_PinSource5, GPIO_AF_USART2);
+    GPIO_PinAFConfig(GPIOD, GPIO_PinSource6, GPIO_AF_USART2);
+    
+    /* USART2 Port configuration */
+    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_5 | GPIO_Pin_6;
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;
+    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_100MHz;
+    GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;
+    GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_UP;
+    GPIO_Init(GPIOD, &GPIO_InitStructure);
+
+    /* USART2 initialization */
+    USART_InitStructure.USART_BaudRate = 115200;
+    USART_InitStructure.USART_WordLength = USART_WordLength_8b;
+    USART_InitStructure.USART_StopBits = USART_StopBits_1;
+    USART_InitStructure.USART_Parity = USART_Parity_No;
+    USART_InitStructure.USART_HardwareFlowControl = USART_HardwareFlowControl_None;
+    USART_InitStructure.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;
+    USART_Init(USART2, &USART_InitStructure);
+    
+    USART_Cmd(USART2, ENABLE);
+    USART_ClearFlag(USART2, USART_FLAG_TC);
+    
+    /* Enable RXNE interrupt */
+    USART_ITConfig(USART2, USART_IT_RXNE, ENABLE);
+
+    /* Usart2 NVIC configuration */
+    NVIC_InitStructure.NVIC_IRQChannel = USART2_IRQn;
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 3;
+    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 3;
+    NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
+    NVIC_Init(&NVIC_InitStructure);
+}
+
+static mx_bool_t uart2_close (mx_device_pt pdev)
+{
+
+}
+
+static mx_size_t uart2_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
+{
+
+}
+
+static mx_size_t uart2_write (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
+{
+    for(mx_size_t i = 0; i < size; i++)
+    {
+        USART_SendData(USART2, (mx_uint8_t)((mx_uint8_pt)buf)[i]);
+        while(USART_GetFlagStatus(USART2, USART_FLAG_TXE) == RESET);
+    }
+}
+
+static mx_size_t uart2_ctrl (mx_device_pt pdev, mx_size_t ctrl, mx_void_pt arg)
+{
+
+}
+
+static mx_device_ops_t ops = {
+    .open = uart2_open,
+    .close = uart2_close,
+    .read = uart2_read,
+    .write = uart2_write,
+    .ctrl = uart2_ctrl
+};
+
+static mx_device_t dev_uart2;
+
+void device_uart_init ()
+{
+    mx_device_mount(&dev_uart2, "uart0", &ops, mx_null);
+}
+MX_BOARDINIT_EXPORT(device_uart_init, 1);

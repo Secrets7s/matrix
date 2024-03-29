@@ -44,7 +44,16 @@ void mxboot (void)
     mx_interrupt_disable();
 
     /* initialize symbol export */
-    symbol_execute_auto(SYMBOL_CLUSTER_BOARDINIT, auto_init_t);
+    //symbol_execute_auto(SYMBOL_CLUSTER_BOARDINIT, auto_init_t);
+
+    {
+        extern mx_addr_t Image$$mxboardinit$$Base;
+        extern mx_addr_t Image$$mxboardinit$$Limit;
+        for (mx_addr_pt next = (mx_addr_pt)&Image$$mxboardinit$$Base; next < (mx_addr_pt)&Image$$mxboardinit$$Limit; next++)
+        {
+            ((auto_init_t)*next)();
+        }
+    }
 
     /* console initialization */
     console_init(CONSOLE_DEV_NAME, CONSOLE_BUF_SIZE);

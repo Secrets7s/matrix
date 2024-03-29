@@ -340,7 +340,7 @@
               <MiscControls></MiscControls>
               <Define>STM32F40_41xxx,USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>..\..\core;..\src;..\..\..\..\..\arch\arm\cortex-m4;..\..\..\..\..\driver;..\..\..\..\..\filesystem;..\..\..\..\..\itc;..\..\..\..\..\memory;..\..\..\..\..\portable;..\..\..\..\..\shell;..\..\..\..\..\system;..\..\..\..\..\task;..\..\..\..\..\utils</IncludePath>
+              <IncludePath>..\..\core;..\src;..\..\..\..\..\arch\arm\cortex-m4;..\..\..\..\..\driver;..\..\..\..\..\filesystem;..\..\..\..\..\itc;..\..\..\..\..\memory;..\..\..\..\..\portable;..\..\..\..\..\shell;..\..\..\..\..\system;..\..\..\..\..\task;..\..\..\..\..\utils;..\..\fwlib\CMSIS\Include;..\..\fwlib\STM32F4xx_StdPeriph_Driver\inc;..\..\fwlib\CMSIS\STM32F4xx\Include</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -374,7 +374,7 @@
             <ScatterFile>..\link.sct</ScatterFile>
             <IncludeLibs></IncludeLibs>
             <IncludeLibsPath></IncludeLibsPath>
-            <Misc></Misc>
+            <Misc>--datacompressor off</Misc>
             <LinkerInputFile></LinkerInputFile>
             <DisabledWarnings></DisabledWarnings>
           </LDads>
@@ -403,6 +403,11 @@
               <FileName>start.S</FileName>
               <FileType>2</FileType>
               <FilePath>..\..\..\..\..\arch\arm\cortex-m4\start.S</FilePath>
+            </File>
+            <File>
+              <FileName>common.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\arch\arm\cortex-m4\common.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -558,6 +563,61 @@
               <FileName>util.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\..\..\utils\util.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>fwlib</GroupName>
+          <Files>
+            <File>
+              <FileName>system_stm32f4xx.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\fwlib\CMSIS\STM32F4xx\Source\system_stm32f4xx.c</FilePath>
+            </File>
+            <File>
+              <FileName>misc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\fwlib\STM32F4xx_StdPeriph_Driver\src\misc.c</FilePath>
+            </File>
+            <File>
+              <FileName>stm32f4xx_gpio.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\fwlib\STM32F4xx_StdPeriph_Driver\src\stm32f4xx_gpio.c</FilePath>
+            </File>
+            <File>
+              <FileName>stm32f4xx_usart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\fwlib\STM32F4xx_StdPeriph_Driver\src\stm32f4xx_usart.c</FilePath>
+            </File>
+            <File>
+              <FileName>stm32f4xx_tim.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\fwlib\STM32F4xx_StdPeriph_Driver\src\stm32f4xx_tim.c</FilePath>
+            </File>
+            <File>
+              <FileName>stm32f4xx_syscfg.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\fwlib\STM32F4xx_StdPeriph_Driver\src\stm32f4xx_syscfg.c</FilePath>
+            </File>
+            <File>
+              <FileName>stm32f4xx_rcc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\fwlib\STM32F4xx_StdPeriph_Driver\src\stm32f4xx_rcc.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>drv</GroupName>
+          <Files>
+            <File>
+              <FileName>board.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drv\board.c</FilePath>
+            </File>
+            <File>
+              <FileName>dev_usart.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drv\dev_usart.c</FilePath>
             </File>
           </Files>
         </Group>
