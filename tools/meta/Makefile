@@ -30,13 +30,23 @@ METAFILES	:= $(foreach dir, $(META_FILEPATH), $(wildcard $(dir)/*.$(META_SUFFIX)
 EXPORTFILES	:= $(patsubst %.$(META_SUFFIX),%,$(METAFILES))
 I			:= $(foreach dir, $(META_INCPATH), -I$(dir))
 
+#### compiler supports
+
+ifeq ($(findstring gcc, $(CC)), gcc)
+METAFLAG	:= -E -P
+else ifeq ($(CC), armclang)
+METAFLAG	:= --target=arm-arm-none-eabi -mcpu=cortex-m4 -E -P
+else
+$(error META Tool: Compiler not support.)
+endif
+
 #### rules
 
 ALL : $(EXPORTFILES)
 
 $(META_BUILD)/% : $(META_PROJPATH)/%.$(META_SUFFIX)
 	$(SILENT) mkdir -p $(@D)
-	$(SILENT) $(CC) -E -P $(I) -o $@ $<
+	$(SILENT) $(CC) $(METAFLAG) $(I) -o $@ $<
 	$(MSG)
 
 clean:

@@ -10,7 +10,7 @@ export BUILD		:= $(CURPATH)/build
 # linker script origin and name
 # export LDSPATH		:= $(CURPATH)
 # compiler
-export CC			:= armclang --target=arm-arm-none-eabi -mcpu=cortex-m4
+export CC			:= armclang
 # export LD			:= arm-none-eabi-ld
 # export OBJDUMP		?= arm-none-eabi-objdump
 # export OBJCOPY		?= arm-none-eabi-objcopy
