@@ -15,8 +15,8 @@
  *      @param entry: the entry point of thread
  *      @param boot: the boot handler of thread
  *      @param thread: the descriptor of thread
- *      @return: the top of stack
- * @desc: save the context of thread at the top of the stack, and return the top address of the stack
+ *      @return: the bottom of stack
+ * @desc: save the context of thread at the bottom of the stack, and return the bottom address of the stack
  */
 extern mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_usize_t size, mx_thread_entry_t entry, mx_thread_boot_t boot, mx_thread_pt thread);
 
@@ -32,7 +32,7 @@ extern void mx_thread_switch (mx_void_pt from, mx_void_pt to);
 
 /**
  * function [ mx_thread_switch_interrupt ] implementation
- * @prototype: void mx_thread_switch_interrupt (mx_void_pt from, mx_void_pt to);
+ * @prototype: void mx_thread_switch_interrupt (mx_void_pt fromcontext, mx_void_pt from, mx_void_pt to);
  *      @param fromcontext: the context of from thread
  *      @param from: the stack of source thread
  *      @param to: the stack of target thread

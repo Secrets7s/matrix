@@ -52,13 +52,13 @@ typedef struct
     mx_void_pt param;           // parameter of thread
     mx_thread_entry_t entry;    // entry point of thread
     /* context of thread */
-    mx_void_pt stack;           // stack address
-    mx_usize_t size;             // the size of stack
+    mx_void_pt stack;           // stack address (stack bottom)
+    mx_usize_t size;            // the size of stack
     /* schedule correlation */
     mx_uint8_t priority;        // schedule priority
     mx_timer_t timer;           // thread timer
-    mx_usize_t count;            // time slice count
-    mx_dlist_t list;             // linked list
+    mx_usize_t count;           // time slice count
+    mx_dlist_t list;            // linked list
 } mx_thread_t, *mx_thread_pt;
 
 /**
