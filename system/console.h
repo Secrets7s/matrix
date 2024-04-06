@@ -2,18 +2,20 @@
 #define __CONSOLE_H
 #include "matrix.h"
 #include "device.h"
+#include "mxsetup.h"
 
-#define CONSOLE_DEV_NAME "uart0"    // default device name for console
-#define CONSOLE_USE_PRECISION       // NOTE: ???
-#define CONSOLE_BUF_SIZE 256        // default size of console buffer
-#define CONSOLE_NEWLINE_SPECIAL     // choose \r\n or \n for new line
-// #define CONSOLE_USE_LONGLONG     // use longlong or not
+/**
+ * console configuration:
+ *  MXSETUP_CONSOLE_NEWLINE_SPECIAL - (bool) choose `\r\n` or `\n` for new line, default is `\n`
+ *  MXSETUP_CONSOLE_USE_LONGLONG - (bool) use `long long` or not
+ */
 
-/* ENDL(end line) definition */
-#ifdef CONSOLE_NEWLINE_SPECIAL
-#define ENDL "\r\n"
+/* ENDL (end with line) definition */
+#ifdef MXSETUP_CONSOLE_NEWLINE_SPECIAL
+# define CONSOLE_NEWLINE_SPECIAL
+# define ENDL "\r\n"
 #else
-#define ENDL "\n"
+# define ENDL "\n"
 #endif
 
 /* initialize console */

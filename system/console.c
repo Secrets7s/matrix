@@ -2,15 +2,13 @@
 #include "console.h"
 #include "general.h"
 #include "mstring.h"
+#include "assert.h"
 
-/* use precision */
-#ifdef CONSOLE_USE_PRECISION
 #define PRINTF_PRECISION
-#endif
 
 /* printf long long */
-#ifdef CONSOLE_USE_LONGLONG
-#define PRINTF_LONGLONG
+#ifdef MXSETUP_CONSOLE_USE_LONGLONG
+# define PRINTF_LONGLONG
 #endif
 
 #define ZEROPAD     (1 << 0)    /* pad with zero */
@@ -29,7 +27,7 @@ static struct
     volatile mx_usize_t bufsize;
 } console_info = {
     .dev = mx_null,
-    .bufsize = CONSOLE_BUF_SIZE
+    .bufsize = 0
 };
 
 static inline int skip_atoi(const char **s)

@@ -3,6 +3,7 @@
 #include "general.h"
 #include "interrupt.h"
 
+/* auto execute function type definition */
 typedef void (*auto_init_t) (void);
 
 /* main thread */
@@ -12,7 +13,7 @@ extern mx_int32_t main (void);
 static mx_int32_t main_thread_entry (mx_void_pt param)
 {
     /* execute application init automatically */
-    symbol_execute_auto(SYMBOL_CLUSTER_APPINIT, auto_init_t);
+    symbol_execute_auto(MX_SYMBOL_CLUSTER_APPINIT, auto_init_t);
     /* goto main */
     return main();
 }
@@ -44,10 +45,10 @@ void mxboot (void)
     mx_interrupt_disable();
 
     /* initialize symbol export */
-    symbol_execute_auto(SYMBOL_CLUSTER_BOARDINIT, auto_init_t);
+    symbol_execute_auto(MX_SYMBOL_CLUSTER_BOARDINIT, auto_init_t);
 
     /* console initialization */
-    console_init(CONSOLE_DEV_NAME, CONSOLE_BUF_SIZE);
+    console_init(MX_DEFAULT_CONSOLE_DEVNAME, MX_DEFAULT_CONSOLE_BUFSIZE);
 
     /* system logo */
     mxlogo();

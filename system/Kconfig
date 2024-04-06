@@ -1,0 +1,27 @@
+#
+# Console Correlation
+#
+
+menu "Console Configuration"
+    config MXSETUP_CONSOLE_NEWLINE_SPECIAL
+        bool "Use \\r\\n for New Line"
+        default n
+
+    config MXSETUP_CONSOLE_USE_LONGLONG
+        bool "Use longlong"
+        default n
+endmenu
+
+#
+# System Correlation
+#
+
+menu "System Configuration"
+    config MXSETUP_DEFAULT_CONSOLE_DEVNAME
+        string "Device Name for System Console"
+        default "uart0"
+
+    config MXSETUP_DEFAULT_CONSOLE_BUFSIZE
+        int "Buffer Size for System Console"
+        default 256
+endmenu
