@@ -1,0 +1,35 @@
+#include "matrix.h"
+#include "interrupt.h"
+#include "stm32f4xx.h"
+#include "timer.h"
+#include "device.h"
+#include "thread.h"
+
+/* systick interrupt id */
+#define SYSTICK_INTR_ID 0xF
+
+/* device descriptor of systick */
+static mx_device_t dev_systick;
+
+/* systick interrupt handle */
+static void systick_intr_handler (mx_void_pt param)
+{
+    /* system soft timer */
+    mx_timer_tick();
+    /* check if need to switch thread because of the time slice rotation */
+    mx_thread_timer_check();
+}
+
+static mx_device_ops_t ops = { /* no operations */ };
+
+void device_systick_init ()
+{
+    /* register systick device to system */
+    mx_device_mount(&dev_systick, "systick", &ops, mx_null);
+    /* register systick interrupt handler to system */
+    mx_interrupt_register("systick-int15", SYSTICK_INTR_ID, systick_intr_handler, mx_null);
+    /* configure and start the systick of cortex-me, 1ms */
+    SysTick_Config(SystemCoreClock / 1000);
+    
+}
+MX_BOARDINIT_EXPORT(device_systick_init, 1);

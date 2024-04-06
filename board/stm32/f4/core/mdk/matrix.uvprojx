@@ -419,6 +419,16 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\..\..\arch\arm\cortex-m4\stack.c</FilePath>
             </File>
+            <File>
+              <FileName>vector.S</FileName>
+              <FileType>2</FileType>
+              <FilePath>..\..\..\..\..\arch\arm\cortex-m4\vector.S</FilePath>
+            </File>
+            <File>
+              <FileName>interrupt.S</FileName>
+              <FileType>2</FileType>
+              <FilePath>..\..\..\..\..\arch\arm\cortex-m4\interrupt.S</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -628,6 +638,11 @@
               <FileName>dev_usart.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\drv\dev_usart.c</FilePath>
+            </File>
+            <File>
+              <FileName>dev_systick.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drv\dev_systick.c</FilePath>
             </File>
           </Files>
         </Group>

@@ -77,5 +77,8 @@ void mx_interrupt_register (char* name, mx_usize_t intno, mx_interrupt_handler_t
  */
 void mx_interrupt_handle (mx_usize_t intno)
 {
-    intrtable[intno].handler(intrtable[intno].param);
+    if (intno < MX_INTERRUPT_NUM && intrtable[intno].handler != mx_null)
+    {
+        intrtable[intno].handler(intrtable[intno].param);
+    }
 }
