@@ -17,6 +17,7 @@ typedef struct
  *      @param patom: the descriptor of atom
  *      @return: void
  * @desc: initialize the specified atom
+ * @note: this function has default implement
  */
 void mx_atom_init (mx_atom_pt patom);
 
