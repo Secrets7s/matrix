@@ -2,6 +2,7 @@
 #include "thread.h"
 #include "general.h"
 #include "interrupt.h"
+#include "ansi.h"
 
 /* auto execute function type definition */
 typedef void (*auto_init_t) (void);
@@ -29,14 +30,14 @@ static mx_int32_t idle_thread_entry (mx_void_pt param)
 
 mx_inline static void mxlogo ()
 {
-    console("Welcom to MatrixOS (Latest CT: %s %s)\r\n\r\n", __DATE__, __TIME__);
-    console("  ███╗   ███╗ █████╗ ████████╗██████╗ ██╗██╗  ██╗ \r\n");
-    console("  ████╗ ████║██╔══██╗╚══██╔══╝██╔══██╗██║╚██╗██╔╝ \r\n");
-    console("  ██╔████╔██║███████║   ██║   ██████╔╝██║ ╚███╔╝  \r\n");
-    console("  ██║╚██╔╝██║██╔══██║   ██║   ██╔══██╗██║ ██╔██╗  \r\n");
-    console("  ██║ ╚═╝ ██║██║  ██║   ██║   ██║  ██║██║██╔╝ ██╗ \r\n");
-    console("  ╚═╝     ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝╚═╝  ╚═╝ \r\n\r\n");
-    console("System initialization succeeded.\r\n");
+    consoleline(SGR(0) ENDL "Welcom to MatrixOS (Latest CT: %s %s)" ENDL, __DATE__, __TIME__);
+    consoleline("  ███╗   ███╗ █████╗ ████████╗██████╗ ██╗██╗  ██╗");
+    consoleline("  ████╗ ████║██╔══██╗╚══██╔══╝██╔══██╗██║╚██╗██╔╝");
+    consoleline("  ██╔████╔██║███████║   ██║   ██████╔╝██║ ╚███╔╝ ");
+    consoleline("  ██║╚██╔╝██║██╔══██║   ██║   ██╔══██╗██║ ██╔██╗ ");
+    consoleline("  ██║ ╚═╝ ██║██║  ██║   ██║   ██║  ██║██║██╔╝ ██╗");
+    consoleline("  ╚═╝     ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝╚═╝  ╚═╝ " ENDL);
+    consoleline("System initialization succeeded.");
 }
 
 void mxboot (void)

@@ -3,7 +3,7 @@
 
 mx_int32_t idle (void)
 {
-    console("idle entried... \r\n");
+    consoleline("idle entried...");
     while (mx_true)
     {
         asm volatile("nop");

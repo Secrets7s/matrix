@@ -2,7 +2,7 @@
 
 int main ()
 {
-    console("Welcom to matrix system!\r\n");
+    consoleline("Welcom to matrix system!");
     return 0;
 }
 
