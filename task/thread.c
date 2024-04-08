@@ -3,7 +3,6 @@
  */
 
 #include "thread.h"
-#include "console.h"
 #include "conductor.h"
 #include "interrupt.h"
 
@@ -192,9 +191,6 @@ static void thread_boot (mx_thread_pt thread)
 
     /* un-mount the timer of thread*/
     mx_timer_umount(&thread->timer);
-
-    /* TODO: debug print */
-    console("%s exited, code = %d\n", thread->name, exitcode);
     
     mx_interrupt_disable();
     /* change the status of dead thread to MX_THREAD_STATUS_DEAD */

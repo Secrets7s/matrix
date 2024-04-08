@@ -629,3 +629,67 @@ Note: source file '..\..\..\..\..\driver\interrupt.c' - object file renamed from
 由于我工程种在不同目录下包含 interrupt.c 和 interrupt.S 这两个文件，因此导致了 interrupt.c 编译出的 .o 文件被重命名了，这个 NOTE 不必在意。
 
 有时候我们将工程种相同名称的文件该不同了之后，编译还是存在同样的问题，这是因为 Keil 有缓存，我们可以使用 `clean project` 并重启 Keil 软件的方法解决这个问题。
+
+## AC6 全局变量可能不是 4 字节对齐
+
+cortex-m4 架构要求 SP 指向的栈地址是 4 字节对齐的，但是 armcompiler 6 编译如下代码时，全局变量不是 4 字节对齐：
+
+```c
+static mx_thread_t idle_thread;
+mx_uint8_t idle_stack[MX_DEFAULT_STACK_SIZE];    // idle_stack 的地址是 0x20008802
+extern mx_int32_t idle (void);
+static mx_int32_t idle_thread_entry (mx_void_pt param)
+```
+
+因此操作系统内核代码需要一个机制来让需要对齐的变量保持对齐，例如改为如下：
+
+```c
+static __attribute__((aligned (4))) mx_uint8_t idle_stack[MX_DEFAULT_STACK_SIZE];
+```
+
+这是 GCC 的扩展语法，兼容性不是很好，虽然 AC6 也支持。
+
+## Cortex-M4 的 Thumb 状态引发错误
+
+这本次移植实验中，最让人头疼的就是 Thumb 状态，手册上写的是 Cortex-M4 只支持 Thumb，但是它还提供了方法将 PSR.T 设置为 1。还有手册中说了无法通过 PSR 寄存器访问 T 位，只能通过 EPSR 读取，但实际上 PSR 是可以访问 T 位的。
+
+将 PSR.T 设置为 1 的方法：
+
+```tex
+The Cortex-M4 processor only supports execution of instructions in Thumb state. The 
+following can clear the T bit to 0:
+- Instructions BLX, BX and POP{PC}
+- Restoration from the stacked xPSR value on an exception return
+- Bit[0] of the vector value on an exception entry or reset
+```
+
+至此我们要知道一点，PSR.T 千万不能为 1。以下是移植过程中由于该问题引发的 3 个错误。
+
+- mx_thread_switch 切换 `由 mx_thread_switch_interrupt 保存上下文` 的线程时：
+
+```shell
+Cortex-m4 在进入中断后，会将 PC+4 的值（即下一条指令地址）压入栈中，但是这个地址的 bit[0] 是为 0 的，而在 CPU 的状态为 Thread 模式下，写入到 PC 中的值 bit[0] 必须为 1，否则会触发 HardFault。
+因此我的做法是将增加一条汇编指令将 bit[0] 设为 0。
+```
+
+- mx_thread_switch_interrupt 切换 `由 mx_thread_switch 保存上下文` 的线程时：
+
+```shell
+Cortex-m4 我们在进行函数调用时，编译器会将返回地址保存到 lr 寄存器中，这个地址的 bit[0] = 1，但是上文说过中断时保存的 PC 值的 bit[0] = 0，因此为了保持一致，我增加了一条指令将 lr 中的 bit[0] 设置为 0 后防止到 SP 对应的位置中。
+疑问：我尝试不将 lr 中的 bit[0] 设置为 0，程序有时候也能正常运行，不知道为什么？
+```
+
+- 向 PSR 寄存器的 bit[24]，即 T 位写入 0 时：
+
+```shell
+Cortex-m4 系统中是不能通过指令操作 EPSR 寄存器的（EPSR 是 PSR 的一部分），这个寄存器是只读的，向 PSR[24] 写入 0 会引发错误，而在 PSR.T 可能会为 0，如果切换线程时（或中断返回时）我们就将 0 写入到 PSR.T，那么就会触发 HardFault。这个问题经常在 mx_thread_switch_interrupt 发生，因此我的做法是将 PSR.T 恒设置为 1。
+```
+
+> 以上 3 种情况都会触发 HardFault 错误：
+>
+> ​    - SCB->HFSR = 0x40000000
+>
+> ​    - SCB->CFSR = 0x20000
+
+
+

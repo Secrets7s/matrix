@@ -4,6 +4,7 @@
  * thread cut-in implementation
  * @prototype: void mx_thread_switch (mx_void_pt from, mx_void_pt to);
  * FIXME: not implement the floating-point mode
+ * NOTE: actually we can implement it by PENDSV, here is just for fun
  */
 mx_thread_switch\
                PROC
@@ -62,6 +63,11 @@ mx_thread_switch\
                ldr r3, [r1, #-(4*14)]  ; CONTROL
                msr CONTROL, r3
                // hardware-auto-save region, from stack top
+               ; set the bit[0] of PC on the stack which pushed by hardware to 1
+               ldr r3, [sp, #(4*6)]    ; pc
+               orr r3, r3, #1
+               str r3, [sp, #(4*6)]
+               ; pop registers
                ldr r3, [sp, #(4*7)]    ; xpsr
                msr psr, r3
                pop {r0}
@@ -133,8 +139,18 @@ mx_thread_switch_interrupt\
                ldr r3, [r2, #-(4*14)]  ; CONTROL
                msr CONTROL, r3
                // hardware-auto-save region, needn't to do anything
-               // do exception exit sequence, move EXC_RETURN to PC
-               ldr pc, [r2, #-(4*1)]   ; EXC_RETURN
+               ; set the bit[0] of PC on the stack which pushed by ourself to 0. ISSUE: If i remove this step, it can still work sometimes with PC[0] = 1, i don't know the resion why ?
+               ldr r3, [sp, #(4*6)]    ; pc
+               bic r1, r3, #0xfffffffe
+               cbz r1, intr_exit
+               bic r3, #1
+               str r3 , [sp, #(4*6)]
+               ; set the PSR.T to 1, otherwise, an exception will triggered (SCB->HFSR = 0x40000000, SCB->CFSR = 0x20000)
+               ldr r3, [sp, #(4*7)]    ; psr
+               orr r3, #0x01000000
+               str r3, [sp, #(4*7)]
+               ; do exception exit sequence, move EXC_RETURN to PC
+intr_exit      ldr pc, [r2, #-(4*1)]   ; EXC_RETURN
                ENDP
 
                END
