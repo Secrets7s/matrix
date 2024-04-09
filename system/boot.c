@@ -9,7 +9,7 @@ typedef void (*auto_init_t) (void);
 
 /* main thread */
 static mx_thread_t main_thread;
-static mx_uint8_t main_stack[MX_DEFAULT_STACK_SIZE];
+static mx_align_cpu mx_uint8_t main_stack[MX_DEFAULT_STACK_SIZE];
 extern mx_int32_t main (void);
 static mx_int32_t main_thread_entry (mx_void_pt param)
 {
@@ -21,7 +21,7 @@ static mx_int32_t main_thread_entry (mx_void_pt param)
 
 /* idle thread */
 static mx_thread_t idle_thread;
-static mx_uint8_t idle_stack[MX_DEFAULT_STACK_SIZE];
+static mx_align_cpu mx_uint8_t idle_stack[MX_DEFAULT_STACK_SIZE];
 extern mx_int32_t idle (void);
 static mx_int32_t idle_thread_entry (mx_void_pt param)
 {

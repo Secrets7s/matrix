@@ -2,38 +2,31 @@
 #define __STDTYPE_H
 #include "platform.h"
 
+/* null object */
 #define mx_null    (void*)0
+
+/* boolean value */
 #define mx_true    1
 #define mx_false   0
-#define mx_io volatile
 
 /* common definition */
-#define MX_BYTEWIDE  8
-#define MX_BYTEWIDE_NUM  3
+#define MX_BYTEWIDE 8
+#define MX_BYTEWIDE_NUM 3
 #define MX_BYTEWIDE_MASK (MX_BYTEWIDE - 1)
 
 /* cpu bit wide relevant */
-#if defined(MX_CPU_BITWIDE)
-    #if(MX_CPU_BITWIDE == 32)
-        #define MX_CPU_BITWIDE_NUM 2
-    #elif(MX_CPU_BITWIDE == 64)
-        #define MX_CPU_BITWIDE_NUM 3
-    #else
-        #error "MX_CPU_BITWIDE definition error."
-    #endif
-    #define MX_CPU_BITWIDE_BYTE (MX_CPU_BITWIDE / 8)
-    #define MX_CPU_BITWIDE_MASK (MX_CPU_BITWIDE_BYTE - 1)
-#elif
-    #error "please definition the MX_CPU_BITWIDE!"
-#endif
-
-/* compiler */
-#if defined(__GNUC__)
-    #define mx_inline inline
-    #define mx_weak __attribute((weak))
+#if (MX_CPU_BITWIDE == 32)
+    #define MX_CPU_BITWIDE_NUM 2
+#elif (MX_CPU_BITWIDE == 64)
+    #define MX_CPU_BITWIDE_NUM 3
 #else
-    #error "please specify the compiler!"
+    #error MX_CPU_BITWIDE defines an error value.
 #endif
+#define MX_CPU_BITWIDE_BYTE (MX_CPU_BITWIDE / 8)
+#define MX_CPU_BITWIDE_MASK (MX_CPU_BITWIDE_BYTE - 1)
+
+/* compiler relevant */
+#include "compiler.h"
 
 /* define unsigned 8bits pointer */
 typedef mx_uint8_t* mx_uint8_pt;

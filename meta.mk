@@ -16,7 +16,7 @@ META_FILEPATH			+= $(META_PROJPATH)/task
 META_FILEPATH			+= $(META_PROJPATH)/utils
 
 #### Meta include header files path
-META_INCPATH			+= $(META_PROJPATH)/system
+META_INCPATH			+= $(META_PROJPATH)/portable
 
 #### rules
 ALL:

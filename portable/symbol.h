@@ -24,10 +24,10 @@
  */
 #if defined(MX_COMPILER_TYPE_AC6)
 #define _SYMBOL_POINTER_EXPORT(cluster, symbol, level) \
-            __attribute((used)) __attribute((section(#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = symbol
+            static mx_used mx_section(#cluster"_"#level) mx_void_pt cluster##_##symbol##_##level = symbol
 #elif defined(MX_COMPILER_TYPE_GCC)
 #define _SYMBOL_POINTER_EXPORT(cluster, symbol, level) \
-            __attribute((section("."#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = symbol
+            static mx_used mx_section("."#cluster"_"#level) mx_void_pt cluster##_##symbol##_##level = symbol
 #endif
 /* resolve macro not expanding problem */
 #define SYMBOL_POINTER_EXPORT(cluster, symbol, level) _SYMBOL_POINTER_EXPORT(cluster, symbol, level)
@@ -38,10 +38,10 @@
  */
 #if defined(MX_COMPILER_TYPE_AC6)
 #define _SYMBOL_OBJECT_EXPORT(cluster, symbol, level)   \
-    __attribute((used)) __attribute((section(#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = (mx_void_pt)&symbol
+    static mx_used mx_section(#cluster"_"#level) mx_void_pt cluster##_##symbol##_##level = (mx_void_pt)&symbol
 #elif defined(MX_COMPILER_TYPE_GCC)
 #define _SYMBOL_OBJECT_EXPORT(cluster, symbol, level)   \
-    __attribute((section("."#cluster"_"#level))) static mx_void_pt cluster##_##symbol##_##level = (mx_void_pt)&symbol
+    static mx_used mx_section("."#cluster"_"#level) mx_void_pt cluster##_##symbol##_##level = (mx_void_pt)&symbol
 #endif
 /* resolve macro not expanding problem */
 #define SYMBOL_OBJECT_EXPORT(cluster, symbol, level) _SYMBOL_OBJECT_EXPORT(cluster, symbol, level)

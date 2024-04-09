@@ -49,7 +49,7 @@ static struct
 
 /* shell thread */
 static mx_thread_t shelltd;
-static mx_uint8_t shellstk[SHELL_STACK_SIZE];
+static mx_align_cpu mx_uint8_t shellstk[SHELL_STACK_SIZE];
 
 /* function declear */
 static void ptable_code_handler (mx_uint8_t ch);
