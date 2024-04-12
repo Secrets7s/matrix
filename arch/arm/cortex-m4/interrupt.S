@@ -3,22 +3,22 @@
 
 /**
  * enable all of the interrupts
- * @prototype: void mx_interrupt_enable (void);
+ * @prototype: void mx_interrupt_enable_row (void);
  */
-mx_interrupt_enable\
+mx_interrupt_enable_row\
                PROC
-               EXPORT mx_interrupt_enable
+               EXPORT mx_interrupt_enable_row
                cpsie i     ; clear PRIMASK (PRIMASK = 0)
                mov pc, lr
                ENDP
 
 /**
  * disable all of the interrupts
- * @prototype: void mx_interrupt_disable (void);
+ * @prototype: void mx_interrupt_disable_row (void);
  */
-mx_interrupt_disable\
+mx_interrupt_disable_row\
                PROC
-               EXPORT mx_interrupt_disable
+               EXPORT mx_interrupt_disable_row
                cpsid i     ; set PRIMASK (PRIMASK = 1)
                mov pc, lr
                ENDP
@@ -68,7 +68,7 @@ vector_irq     PROC
                push {r0}
 
                /* FIXME: need call this function at the first time of interrupt entry */
-               ldr r4, =mx_interrupt_disable
+               ldr r4, =mx_interrupt_disable_row
                blx r4                  ; disable interrupt to avoid interrupt nest
 
                /* enter interrupt */
@@ -86,7 +86,7 @@ vector_irq     PROC
                blx r4
 
                /* FIXME: need call this function after pop operation */
-               ldr r4, =mx_interrupt_enable
+               ldr r4, =mx_interrupt_enable_row
                blx r4
 
                /* restore self-definition region from stack */

@@ -6,6 +6,35 @@ static mx_interrupt_t intrtable[MX_INTERRUPT_NUM];
 static mx_void_pt intrdcontext = mx_null;
 /* interrupted flag */
 static mx_bool_t intrdflag = mx_false;
+/* cpu interrupt disabled flag, NOTE: if enable SMP, it should be an array */
+static mx_bool_t cpuintrd = mx_false;
+
+/**
+ * disable the interrupt of CPU and support function nest
+ * @param: void
+ * @return: whether the interrupt of cpu has been disabled
+ */
+mx_bool_t mx_interrupt_disable ()
+{
+    mx_interrupt_disable_row();
+    mx_bool_t ret = !cpuintrd;
+    cpuintrd = mx_true;
+    return ret;
+}
+
+/**
+ * enable the interrupt of CPU and support function nest
+ * @param isen: is enable the interrupt of CPU
+ * @return: void
+ */
+void mx_interrupt_enable (mx_bool_t isen)
+{
+    if (isen)
+    {
+        cpuintrd = mx_false;
+        mx_interrupt_enable_row();
+    }
+}
 
 /**
  * mark the interrupt already entried

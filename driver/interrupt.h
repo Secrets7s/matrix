@@ -7,22 +7,22 @@
 #define MX_INTERRUPT_NUM INTERRUPT_NUM
 
 /**
- * function [ mx_interrupt_disable ] implementation
- * @prototype: void mx_interrupt_disable (void);
+ * function [ mx_interrupt_disable_row ] implementation
+ * @prototype: void mx_interrupt_disable_row (void);
  *      @param: void
  *      @return: void
  * @desc: disable all of the interrupts
  */
-extern void mx_interrupt_disable (void);
+extern void mx_interrupt_disable_row (void);
 
 /**
- * function [ mx_interrupt_enable ] implementation
- * @prototype: void mx_interrupt_enable (void);
+ * function [ mx_interrupt_enable_row ] implementation
+ * @prototype: void mx_interrupt_enable_row (void);
  *      @param: void
  *      @return: void
  * @desc: enable all of the interrupts
  */
-extern void mx_interrupt_enable (void);
+extern void mx_interrupt_enable_row (void);
 
 /**
  * interrupt handler definition
@@ -39,6 +39,10 @@ typedef struct
     mx_interrupt_handler_t handler;
 } mx_interrupt_t, *mx_interrupt_pt;
 
+/* disable the interrupt of CPU and support function nest */
+mx_bool_t mx_interrupt_disable (void);
+/* enable the interrupt of CPU and support function nest */
+void mx_interrupt_enable (mx_bool_t isen);
 /* mark the interrupt already entried */
 void mx_interrupt_enter (mx_void_pt context);
 /* mark the interrupt already left, clear all flags */

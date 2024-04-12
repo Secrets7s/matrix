@@ -50,7 +50,7 @@ static mx_bool_t timerschedule = mx_false;
  */
 void mx_thread_schedule ()
 {
-    mx_interrupt_disable();
+    mx_bool_t enintr = mx_interrupt_disable();
     /* get active thread */
     mx_thread_pt activetd = mx_conductor_active();
     /* get the highst priority thread */
@@ -104,7 +104,7 @@ void mx_thread_schedule ()
             mx_thread_switch(activetd->stack, targettd->stack);
         }
     }
-    mx_interrupt_enable();
+    mx_interrupt_enable(enintr);
 }
 
 /**
@@ -192,13 +192,13 @@ static void thread_boot (mx_thread_pt thread)
     /* un-mount the timer of thread*/
     mx_timer_umount(&thread->timer);
     
-    mx_interrupt_disable();
+    mx_interrupt_disable_row();
     /* change the status of dead thread to MX_THREAD_STATUS_DEAD */
     mx_conductor_chstat(thread, MX_THREAD_STATUS_DEAD);
 
     /* set the active thread to null */
     mx_conductor_chactive(mx_null);
-    mx_interrupt_enable();
+    mx_interrupt_enable_row();
 
     /* do schedule the switch to another thread */
     mx_thread_schedule();

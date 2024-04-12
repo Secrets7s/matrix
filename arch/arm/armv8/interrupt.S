@@ -28,7 +28,7 @@ vector_irq:
     stp x29, x28, [sp, #-16]!
     str x30, [sp, #-8]!
 
-    // bl mx_interrupt_disable  // ARMv8 进入中断后，自动会将 DAIF 置 1，即关闭全局中断。
+    // bl mx_interrupt_disable_row  // ARMv8 进入中断后，自动会将 DAIF 置 1，即关闭全局中断。
 
     /* enter interrupt */
     add x0, sp, #(30 * 8)       // the start address of context
@@ -46,7 +46,7 @@ vector_irq:
     /* leave interrupt */
     bl mx_interrupt_leave
 
-    // bl mx_interrupt_enable   // 当前不用启动全局中断，因为 spsr_el1 中的中断掩码必然是 0, 因此当执行 eret 后，全局中断自动会打开，如果在这里打开了全局中断，会导致下面在恢复上下文时，可能被其他中断打断，造成重大事故
+    // bl mx_interrupt_enable_row   // 当前不用启动全局中断，因为 spsr_el1 中的中断掩码必然是 0, 因此当执行 eret 后，全局中断自动会打开，如果在这里打开了全局中断，会导致下面在恢复上下文时，可能被其他中断打断，造成重大事故
 
     /* restore context */
     ldr x30, [sp], #8
@@ -73,15 +73,15 @@ vector_fiq:
     b .
 
 /* disable global interrupt of cpu */
-.global mx_interrupt_enable
-.type mx_interrupt_enable, %function
-mx_interrupt_enable:
+.global mx_interrupt_enable_row
+.type mx_interrupt_enable_row, %function
+mx_interrupt_enable_row:
     msr DAIFClr, #0x0F
     ret
 
 /* enable global interrupt of cpu */
-.global mx_interrupt_disable
-.type mx_interrupt_disable, %function
-mx_interrupt_disable:
+.global mx_interrupt_disable_row
+.type mx_interrupt_disable_row, %function
+mx_interrupt_disable_row:
     msr DAIFSet, #0x0F
     ret

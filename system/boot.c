@@ -43,7 +43,7 @@ mx_inline static void mxlogo ()
 void mxboot (void)
 {
     /* disable global interrupt */
-    mx_interrupt_disable();
+    mx_interrupt_disable_row();
 
     /* initialize symbol export */
     symbol_execute_auto(MX_SYMBOL_CLUSTER_BOARDINIT, auto_init_t);
@@ -64,8 +64,8 @@ void mxboot (void)
                     idle_stack, len(mx_uint8_t, idle_stack), idle_thread_entry, mx_null);
     mx_thread_start(&idle_thread);
 
-    /* enable global interrupt */
-    mx_interrupt_enable();
+    /* enable global interrupt, sync with global cpu interrupt flag */
+    mx_interrupt_enable_row();
 
     /* starting thread state machine */
     mx_thread_schedule();
