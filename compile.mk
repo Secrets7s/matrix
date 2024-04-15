@@ -1,0 +1,117 @@
+-include common.mk
+-include arch/arm/config.mk
+-include portable/config.mk
+-include system/config.mk
+-include utils/config.mk
+-include task/config.mk
+-include driver/config.mk
+-include itc/config.mk
+-include memory/config.mk
+-include shell/config.mk
+
+#
+# Input arguments:
+#	@(CC)		- C compiler
+#	@(LD)		- C linker
+#	@(OUTPUT)	- The output path for compiler
+#	@(CFLAGS)	- C compiler flags
+#	@(LFLAGS)	- C linker flags
+#	@(SRCDIRS)	- The full path of source files (.c .s .S)
+#	@(INCDIRS)	- The full path of header files (.h)
+#	@(IGNORES)	- The list of ignore files
+# Optional input arguments:
+#	@(TARGET)	- The final object file name, exclude path
+#	@(V)		- Silent of not (pass by commandline)
+#	@(O)		- Optimization level (pass by commandline)
+#
+
+# -------- parameters checkout
+ifeq ($(CC),)
+$(error CC should not be null)
+endif
+ifeq ($(LD),)
+$(error LD should not be null)
+endif
+ifeq ($(OUTPUT),)
+$(error OUTPUT should not be null)
+endif
+
+# -------- makefile's arguments
+_V			:= 0
+_O			:= -O0 -g
+SILENT		 = @
+CMSG		 = @echo BUILD: $<
+LMSG		 = @echo Generated: $@
+TARGET		?= matrix
+
+ifeq ("$(origin V)", "command line")
+	_V		:= $(V)
+endif
+
+ifeq ($(_V), 1)
+	SILENT	 =
+	CMSG	 =
+endif
+
+ifeq ("$(origin O)", "command line")
+	_O		:= -O$(O)
+endif
+
+# -------- generate target file full path
+ROOTPATH	:= $(abspath ./)
+SRCDIRS		:= $(subst $(ROOTPATH)/,,$(SRCDIRS))
+INCDIRS		:= $(subst $(ROOTPATH)/,,$(INCDIRS))
+OUTPUT		:= $(subst $(ROOTPATH)/,,$(OUTPUT))
+SRCFILES	:= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.c))
+SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.cpp))
+SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.s))
+SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.S))
+
+# remove ignore files
+IGNORES		:= $(patsubst $(ROOTPATH)/%,%,$(IGNORES))
+SRCFILES	:= $(filter-out $(IGNORES), $(SRCFILES))
+
+# make objects
+OBJS		:= $(patsubst %.c, $(OUTPUT)/%.o, $(SRCFILES))
+OBJS		:= $(patsubst %.cpp, $(OUTPUT)/%.o, $(OBJS))
+OBJS		:= $(patsubst %.s, $(OUTPUT)/%.o, $(OBJS))
+OBJS		:= $(patsubst %.S, $(OUTPUT)/%.o, $(OBJS))
+
+# make include
+I			:= $(foreach dir, $(INCDIRS), -I$(dir))
+
+# compiler arguments
+CFLAGS		+= $(_O)
+
+# -------- rules
+$(OUTPUT)/$(TARGET).elf : $(OBJS)
+	$(SILENT) $(LD) $(LFLAGS) -o $@ $^
+	$(LMSG)
+
+$(OUTPUT)/%.o : %.c
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+
+$(OUTPUT)/%.o : %.cpp
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+
+$(OUTPUT)/%.o : %.s
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+
+$(OUTPUT)/%.o : %.S
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+
+# -------- pseudo target
+.PHONY: help
+
+help:
+	$(call HELP_MSG, " V : Get the detail information of compile if V=1 in commandline.")
+	$(call HELP_MSG, " O : The optimization level of compiler.")
+	$(call HELP_MSG, "-j : multicore compilation.")

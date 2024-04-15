@@ -1,30 +1,7 @@
-comment "Matrix Operating System - QEMU ARMv8"
+comment "Matrix Operating System - Cortex-M4"
 
-#### import ENV
+#
+# Board configuration
+#
 
-config PROJPATH
-    string
-    option env="PROJPATH"
-
-#### board configuration
-
-menuconfig MX_USE_MMU
-    bool "Enable MMU"
-    default n
-    if MX_USE_MMU
-        config MX_KERNEL_VPOFF
-            hex "PV Offset"
-            default 0x1000040000000
-
-        config MX_SVMA_MS_START_PA
-            hex "SVMA memory space start (PA)"
-            default 0x40000000
-
-        config MX_SVMA_MS_SIZE
-            hex "SVMA memory spece size"
-            default 0x80000
-    endif
-
-#### kernel configuration
-
-source "$PROJPATH/Kconfig"
+# nothing

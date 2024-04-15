@@ -1,61 +1,46 @@
-CURPATH				:= $(abspath ./)
-CONFIG				:= mxsetup.h
-KCONFIG				:= .config
-# for kconfig
-export PROJPATH		:= $(abspath ../../../)
-# build path
-export BUILD		:= $(CURPATH)/build
-# exec file name
+PROJPATH			:= $(abspath ../../../)
+export BOARD_PATH	:= $(abspath ./)
+export KCONFIG_TOOL	:= kconfig-mconf
+export PYTHON_TOOL	:= python3
+OUTPUT				:= $(BOARD_PATH)/build
+# compiler arguments
+OBJDUMP				:= aarch64-none-linux-gnu-objdump
+OBJCOPY				:= aarch64-none-linux-gnu-objcopy
 export TARGET		:= matrix
-# linker script origin and name
-export LDSPATH		:= $(CURPATH)
-# compiler
 export CC			:= aarch64-none-linux-gnu-gcc
 export LD			:= aarch64-none-linux-gnu-ld
-export OBJDUMP		?= aarch64-none-linux-gnu-objdump
-export OBJCOPY		?= aarch64-none-linux-gnu-objcopy
-# compiler arguments
 export CFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd
-export LFLAGS		:= -Map $(BUILD)/$(TARGET).map
+export LFLAGS		:= -Map $(OUTPUT)/$(TARGET).map -T$(BOARD_PATH)/link.lds
 # source file path
-export SRCDIRS		:=  $(CURPATH)/src	\
-						$(CURPATH)/drv	\
-						$(CURPATH)/lib	\
-						$(CURPATH)/test
+export SRCDIRS		:=  $(BOARD_PATH)/src	\
+						$(BOARD_PATH)/drv	\
+						$(BOARD_PATH)/lib	\
+						$(BOARD_PATH)/test
 # header file path
-export INCDIRS		:=  $(CURPATH)		\
-						$(CURPATH)/src	\
-						$(CURPATH)/drv	\
-						$(CURPATH)/lib	\
-						$(CURPATH)/test
+export INCDIRS		:=  $(BOARD_PATH)		\
+						$(BOARD_PATH)/src	\
+						$(BOARD_PATH)/drv	\
+						$(BOARD_PATH)/lib	\
+						$(BOARD_PATH)/test
 
 # meta
-export META_FILEPATH	:= $(CURPATH)
-export META_INCPATH		:= $(CURPATH)
+export META_FILEPATH	:= $(BOARD_PATH)
+export META_INCPATH		:= $(BOARD_PATH)
 
-# rules
-$(BUILD)/$(TARGET).elf : $(CONFIG)
-	@$(MAKE) -C $(PROJPATH) -f meta.mk
-	@$(MAKE) -C $(PROJPATH) CC=$(CC) LD=$(LD)
+# -------- rules
+ALL:
+	$(MAKE) -C $(PROJPATH)
+	@$(OBJCOPY) -O binary $(OUTPUT)/$(TARGET).elf $(OUTPUT)/$(TARGET).bin
+	@$(OBJDUMP) -D $(OUTPUT)/$(TARGET).elf > $(OUTPUT)/$(TARGET).dump
 
-$(CONFIG) : $(KCONFIG)
-	@python3 $(PROJPATH)/tools/kconfig/generate.py $< $@
+# -------- pseudo target
+.PHONY: menuconfig clean distclean
 
-$(KCONFIG):
-	@kconfig-mconf Kconfig
-
-# pseudo target
 menuconfig:
-	@kconfig-mconf Kconfig
-	@python3 $(PROJPATH)/tools/kconfig/generate.py $(KCONFIG) $(CONFIG)
-	@$(MAKE) -C $(PROJPATH) -f meta.mk clean
-	@rm -rf $(BUILD)/*
-
+	$(MAKE) -C $(PROJPATH) menuconfig
 clean:
-	@rm -rf $(BUILD)/*
-	@echo clean up completed.
-
+	$(MAKE) -C $(PROJPATH) clean
 distclean:
-	@rm -rf $(BUILD)/* .config .config.old mxsetup.h
-	@$(MAKE) -C $(PROJPATH) -f meta.mk clean
-	@echo distclean up completed.
+	$(MAKE) -C $(PROJPATH) distclean
+help:
+	$(MAKE) -C $(PROJPATH) help

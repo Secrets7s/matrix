@@ -1,15 +1,20 @@
-#
-# TOP Level Kconfig for board
-#
+# env argument
+config BOARD_PATH
+    string
+    option env="BOARD_PATH"
 
 #
-# Input argument:
-#   $PROJPATH - project path, pass by ENV
+# Board Level Kconfig
+# FIXME: need a method that avoid report an error if `Board Level Kconfig` not exist
 #
+source "$BOARD_PATH/Kconfig"
 
-source "$PROJPATH/shell/Kconfig"
-source "$PROJPATH/memory/Kconfig"
-source "$PROJPATH/task/Kconfig"
-source "$PROJPATH/driver/Kconfig"
-source "$PROJPATH/portable/Kconfig"
-source "$PROJPATH/system/Kconfig"
+#
+# System Level Kconfigs
+#
+source "shell/Kconfig"
+source "memory/Kconfig"
+source "task/Kconfig"
+source "driver/Kconfig"
+source "portable/Kconfig"
+source "system/Kconfig"

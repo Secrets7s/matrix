@@ -1,102 +1,68 @@
--include arch/arm/config.mk
--include portable/config.mk
--include system/config.mk
--include utils/config.mk
--include task/config.mk
--include driver/config.mk
--include itc/config.mk
--include memory/config.mk
--include shell/config.mk
+-include common.mk
 
 #
 # Input arguments:
-#	@(BUILD)	- Build path
-#	@(TARGET)	- The final object file name
-#	@(LDSPATH)	- The path of linker script (META file, link.lds.meta.S)
-#	@(CC)		- C compiler (pass by commandline)
-#	@(LD)		- C linker (pass by commandline)
-#	@(OBJDUMP)	- C object dump
-#	@(OBJCOPY)	- C object copy
-#	@(CFLAGS)	- C compiler flags
-#	@(LFLAGS)	- C linker flags
-#	@(SRCDIRS)	- The full path of source files (.c .s .S)
-#	@(INCDIRS)	- The full path of header files (.h)
-#	@(IGNORES)	- The list of ignore files
-#	@(V)		- Silent of not (pass by commandline)
-#	@(O)		- Optimization level (pass by commandline)
+#	@(BOARD_PATH)	- Board path
+#	@(KCONFIG_TOOL)	- Kconfig tool
+#	@(PYTHON_TOOL)	- Python tool
 #
 
-#### makefile's arguments
-_V			:= 0
-_O			:= -O0 -g
-SILENT		 = @
-CMSG		 = @echo BUILD: $<
-LMSG		 = @echo Generated: $@
-
-ifeq ("$(origin V)", "command line")
-	_V		:= $(V)
+# -------- parameters checkout
+ifeq ($(BOARD_PATH),)
+$(error BOARD_PATH should not be null)
+endif
+ifeq ($(KCONFIG_TOOL),)
+$(error KCONFIG_TOOL should not be null)
+endif
+ifeq ($(PYTHON_TOOL),)
+$(error PYTHON_TOOL should not be null)
 endif
 
-ifeq ($(_V), 1)
-	SILENT	 =
-	CMSG	 =
-endif
+# -------- variables
+# for compiler.mk
+export OUTPUT	:= $(BOARD_PATH)/build
+# mxsetup.h and .config
+CONFIG			:= $(BOARD_PATH)/mxsetup.h
+KCONFIG			:= $(BOARD_PATH)/.config
+# for Kconfig tool to modify .config path
+export KCONFIG_CONFIG	:= $(KCONFIG)
+# default config folder name
+DEFCONFIG		:= $(BOARD_PATH)/defconfig
 
-ifeq ("$(origin O)", "command line")
-	_O		:= -O$(O)
-endif
+# -------- rules
+$(OUTPUT)/$(TARGET).elf : $(CONFIG)
+	@$(MAKE) -f meta.mk
+	@$(MAKE) -f compile.mk
 
-#### generate target file full path
-ROOTPATH	:= $(abspath ./)
-SRCDIRS		:= $(subst $(ROOTPATH)/,,$(SRCDIRS))
-INCDIRS		:= $(subst $(ROOTPATH)/,,$(INCDIRS))
-BUILD		:= $(subst $(ROOTPATH)/,,$(BUILD))
-SRCFILES	:= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.c))
-SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.cpp))
-SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.s))
-SRCFILES	+= $(foreach dir, $(SRCDIRS), $(wildcard $(dir)/*.S))
+$(CONFIG) : $(KCONFIG)
+	@$(PYTHON_TOOL) ./tools/kconfig/generate.py $< $@
 
-# remove ignore files
-IGNORES		:= $(patsubst $(ROOTPATH)/%,%,$(IGNORES))
-SRCFILES	:= $(filter-out $(IGNORES), $(SRCFILES))
+$(KCONFIG):
+	@$(KCONFIG_TOOL) Kconfig
 
-# make objects
-OBJS		:= $(patsubst %.c, $(BUILD)/%.o, $(SRCFILES))
-OBJS		:= $(patsubst %.cpp, $(BUILD)/%.o, $(OBJS))
-OBJS		:= $(patsubst %.s, $(BUILD)/%.o, $(OBJS))
-OBJS		:= $(patsubst %.S, $(BUILD)/%.o, $(OBJS))
+%_defconfig:
+	@cp $(DEFCONFIG)/$@ $(KCONFIG)
 
-# make include
-I			:= $(foreach dir, $(INCDIRS), -I$(dir))
+# -------- pseudo target
+.PHONY: menuconfig clean distclean help
 
-# linker script name
-LDSNAME		:= link.lds
-CFLAGS		+= $(_O)
-LFLAGS		+= -T$(LDSPATH)/$(LDSNAME)
+menuconfig:
+	@$(KCONFIG_TOOL) Kconfig
+	@$(PYTHON_TOOL) ./tools/kconfig/generate.py $(KCONFIG) $(CONFIG)
+	@$(MAKE) -f meta.mk clean
+	@rm -rf $(OUTPUT)/*
 
-#### rules
-$(BUILD)/$(TARGET).elf : $(OBJS)
-	$(SILENT) $(LD) $(LFLAGS) -o $@ $^
-	$(LMSG)
-	$(SILENT) $(OBJCOPY) -O binary $@ $(BUILD)/$(TARGET).bin
-	$(SILENT) $(OBJDUMP) -D $@ > $(BUILD)/$(TARGET).dump
+clean:
+	@rm -rf $(OUTPUT)/*
+	@echo clean up completed.
 
-$(BUILD)/%.o : %.c
-	$(CMSG)
-	$(SILENT) mkdir -p $(@D)
-	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+distclean:
+	@rm -rf $(OUTPUT)/* $(KCONFIG) $(CONFIG)
+	@$(MAKE) -f meta.mk clean
+	@echo distclean up completed.
 
-$(BUILD)/%.o : %.cpp
-	$(CMSG)
-	$(SILENT) mkdir -p $(@D)
-	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
-
-$(BUILD)/%.o : %.s
-	$(CMSG)
-	$(SILENT) mkdir -p $(@D)
-	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
-
-$(BUILD)/%.o : %.S
-	$(CMSG)
-	$(SILENT) mkdir -p $(@D)
-	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+help:
+	$(call HELP_MSG, " menuconfig : Open mconf UI.")
+	$(call HELP_MSG, " clean : Clean the target exclude config files.")
+	$(call HELP_MSG, " distclean : Clean the target include config files.")
+	@$(MAKE) -f compile.mk help

@@ -5,7 +5,7 @@
 menu "Console Configuration"
     config MXSETUP_CONSOLE_NEWLINE_SPECIAL
         bool "Use \\r\\n for New Line"
-        default n
+        default y
 
     config MXSETUP_CONSOLE_USE_LONGLONG
         bool "Use longlong"

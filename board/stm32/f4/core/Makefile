@@ -1,58 +1,27 @@
-CURPATH				:= $(abspath ./)
-CONFIG				:= mxsetup.h
-KCONFIG				:= .config
-# for kconfig
-export PROJPATH		:= $(abspath ../../../../)
-# build path
-export BUILD		:= $(CURPATH)/build
-# exec file name
-# export TARGET		:= matrix
-# linker script origin and name
-# export LDSPATH		:= $(CURPATH)
-# compiler
-export CC			:= armclang
-# export LD			:= arm-none-eabi-ld
-# export OBJDUMP		?= arm-none-eabi-objdump
-# export OBJCOPY		?= arm-none-eabi-objcopy
+PROJPATH				:= $(abspath ../../../../)
+export BOARD_PATH		:= $(abspath ./)
+export KCONFIG_TOOL		:= kconfig-mconf
+export PYTHON_TOOL		:= python3
 # compiler arguments
-# export CFLAGS		:= --target=arm-arm-none-eabi -mcpu=cortex-m4
-# export LFLAGS		:= -Map $(BUILD)/$(TARGET).map
-# source file path
-# export SRCDIRS		:=  $(CURPATH)/src	\
-# 						$(CURPATH)/drv	\
-# 						$(CURPATH)/lib	\
-# 						$(CURPATH)/test
-# header file path
-# export INCDIRS		:=  $(CURPATH)		\
-# 						$(CURPATH)/src	\
-# 						$(CURPATH)/drv	\
-# 						$(CURPATH)/lib	\
-# 						$(CURPATH)/test
+export CC				:= armclang
 
 # meta
 export META_FILEPATH	:= $(CURPATH)
 export META_INCPATH		:= $(CURPATH)
 
-# rules
-ALL : $(CONFIG)
-	@$(MAKE) -C $(PROJPATH) -f meta.mk
+# -------- rules
+ALL:
+	$(MAKE) -C $(PROJPATH) menuconfig
 
-$(CONFIG) : $(KCONFIG)
-	@python $(PROJPATH)/tools/kconfig/generate.py $< $@
+%_defconfig:
+	$(MAKE) -C $(PROJPATH) $@
 
-$(KCONFIG):
-	@kconfig-mconf Kconfig
+# -------- pseudo target
+.PHONY: menuconfig clean distclean
 
-# pseudo target
 menuconfig:
-	@kconfig-mconf Kconfig
-	@python $(PROJPATH)/tools/kconfig/generate.py $(KCONFIG) $(CONFIG)
-
-clean:
-	@rm -rf $(BUILD)/*
-	@echo clean up completed.
-
+	$(MAKE) -C $(PROJPATH) menuconfig
 distclean:
-	@rm -rf $(BUILD)/* .config .config.old mxsetup.h
-	@$(MAKE) -C $(PROJPATH) -f meta.mk clean
-	@echo distclean up completed.
+	$(MAKE) -C $(PROJPATH) distclean
+help:
+	$(MAKE) -C $(PROJPATH) help
