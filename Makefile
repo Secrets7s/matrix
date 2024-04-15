@@ -52,6 +52,9 @@ menuconfig:
 	@$(MAKE) -f meta.mk clean
 	@rm -rf $(OUTPUT)/*
 
+metaconfig:
+	@$(MAKE) -f meta.mk
+
 clean:
 	@rm -rf $(OUTPUT)/*
 	@echo clean up completed.
@@ -63,6 +66,7 @@ distclean:
 
 help:
 	$(call HELP_MSG, " menuconfig : Open mconf UI.")
+	$(call HELP_MSG, " metaconfig : Generate META config files.")
 	$(call HELP_MSG, " clean : Clean the target exclude config files.")
 	$(call HELP_MSG, " distclean : Clean the target include config files.")
 	@$(MAKE) -f compile.mk help

@@ -1,17 +1,18 @@
 PROJPATH				:= $(abspath ../../../../)
 export BOARD_PATH		:= $(abspath ./)
 export KCONFIG_TOOL		:= kconfig-mconf
-export PYTHON_TOOL		:= python3
+export PYTHON_TOOL		:= python
 # compiler arguments
 export CC				:= armclang
 
 # meta
-export META_FILEPATH	:= $(CURPATH)
-export META_INCPATH		:= $(CURPATH)
+export META_FILEPATH	:= $(BOARD_PATH)
+export META_INCPATH		:= $(BOARD_PATH)
 
 # -------- rules
 ALL:
 	$(MAKE) -C $(PROJPATH) menuconfig
+	$(MAKE) -C $(PROJPATH) metaconfig
 
 %_defconfig:
 	$(MAKE) -C $(PROJPATH) $@
