@@ -34,7 +34,6 @@ menuconfig USE_SHELL
 
         choice
             prompt "Mcurses Type"
-            default MCURSES_DEFAULT
             config MCURSES_DEFAULT
                 bool "default"
         endchoice
