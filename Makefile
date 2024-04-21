@@ -50,6 +50,7 @@ menuconfig:
 	@$(KCONFIG_TOOL) Kconfig
 	@$(PYTHON_TOOL) ./tools/kconfig/generate.py $(KCONFIG) $(CONFIG)
 	@$(MAKE) -f meta.mk clean
+	@$(MAKE) -f meta.mk
 	@rm -rf $(OUTPUT)/*
 
 metaconfig:

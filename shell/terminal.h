@@ -5,27 +5,35 @@
 #include "oarray.h"
 #include "symbol.h"
 
+/* the symbol cluster of terminal */
 #define MX_TERMINAL_SYMBOL_CLUSTER terminal
 
+/**
+ * register a cmd without the descriptor
+ * @prototype: void mx_terminal_register (mx_string_pt, mx_terminal_callback_t);
+ * @note: it's a package for `mx_terminal_cmdadd`
+ */
 #define mx_terminal_register(name, func) {  \
-    static mx_terminal_cmd_t tcmd; \
-    mx_terminal_cmdadd(&tcmd, name, func); \
+    static mx_terminal_cmd_t _i_tcmd;    \
+    mx_terminal_cmdadd(&_i_tcmd, name, func); \
 }
 
-#define MX_TERMINAL_EXPORT(mname, mfunc)  \
-    static mx_terminal_cmd_t var##_##mfunc = {  \
-        .name = mname,   \
-        .func = mfunc    \
+/* export a cmd */
+#define MX_TERMINAL_EXPORT(cmdname, cmdfunc)  \
+    static mx_terminal_cmd_t var##_##cmdfunc = {  \
+        .name = cmdname,   \
+        .func = cmdfunc    \
     };  \
-    SYMBOL_OBJECT_EXPORT(MX_TERMINAL_SYMBOL_CLUSTER, var##_##mfunc, 1);
+    SYMBOL_OBJECT_EXPORT(MX_TERMINAL_SYMBOL_CLUSTER, var##_##cmdfunc, 1);
 
 /* terminal command callback */
 typedef mx_size_t (*mx_terminal_callback_t) (mx_usize_t argc, char** argv);
 
 /* terminal code operation callback */
 typedef void (*mx_terminal_code_handler_t) (mx_uint8_t ch);
-typedef void (*mx_terminal_csi_handler_t)(mx_uint8_pt pch, mx_uint8_t len);
+typedef void (*mx_terminal_csi_handler_t) (mx_uint8_pt pch, mx_uint8_t len);
 
+/* the descriptor of terminal cmd definition */
 typedef struct
 {
     char* name;

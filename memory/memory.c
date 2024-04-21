@@ -4,6 +4,14 @@
 /* base memory pointer */
 volatile static mx_memory_pt membase = mx_null;
 
+/**
+ * mount a head memory region to the heap memory chain
+ * @param pmemory: the memory descriptor
+ * @param name: the name of head memory region
+ * @param start: the start address of heap memory region
+ * @param size: the size of head memory region
+ * @return: void
+ */
 void mx_memory_mount (mx_memory_pt pmemory, mx_string_pt name, mx_void_pt start, mx_usize_t size)
 {
     assert_true(pmemory != mx_null);
@@ -30,6 +38,11 @@ void mx_memory_mount (mx_memory_pt pmemory, mx_string_pt name, mx_void_pt start,
     mx_mmflat_init(&pmemory->mmflat, start, size);
 }
 
+/**
+ * allocate a memory from the chain of head memory
+ * @param size: the size of memory
+ * @return: the start address of allocated memory, otherwise return mx_null
+ */
 mx_void_pt mx_memory_alloc (mx_usize_t size)
 {
     assert_true(size != 0);
@@ -46,6 +59,11 @@ mx_void_pt mx_memory_alloc (mx_usize_t size)
     return ret;
 }
 
+/**
+ * free a memory
+ * @param addr: the address of memory
+ * @return: void
+ */
 void mx_memory_free (mx_void_pt addr)
 {
     mx_dlist_foreach(&membase->dlist, dl, {

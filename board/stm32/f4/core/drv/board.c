@@ -6,7 +6,9 @@ extern void Image$$RW_IRAM1$$ZI$$Limit;
 extern void Image$$RW_IRAM1$$Limit;
 
 static mx_void_pt _head_start = (mx_void_pt)&Image$$RW_IRAM1$$ZI$$Limit;
-static mx_void_pt _head_end = (mx_void_pt)&Image$$RW_IRAM1$$Limit;
+/* FIXME: how to get the _head_end from .lds */
+// static mx_void_pt _head_end = (mx_void_pt)&Image$$RW_IRAM1$$Limit;
+static mx_void_pt _head_end = (mx_void_pt)(0x20000000 + 0x00020000);
 
 static void board_init ()
 {

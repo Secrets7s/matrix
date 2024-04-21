@@ -21,6 +21,19 @@
 #define mx_thread_prev(thread) container(thread->list.prev, mx_thread_t, list)
 
 /**
+ * register a thread without the descriptor
+ * @prototype: mx_thread_pt mx_thread_register (mx_string_pt, mx_uint8_t, mx_usize_t, mx_usize_t, mx_thread_entry_t, mx_void_pt);
+ * @return: the descriptor of thread, never be mx_null
+ * @note: it's a package for `mx_thread_mount`, but different from `mx_thread_create`
+ */
+#define mx_thread_register(name, priority, tick, size, entry, param) ({   \
+    static mx_thread_t _i_thread;    \
+    static mx_align_cpu mx_uint8_t _i_stack_buf[size];   \
+    mx_thread_mount(&_i_thread, name, priority, tick, _i_stack_buf, size, entry, param);  \
+    &_i_thread;  \
+})
+
+/**
  * thread status definition
  */
 typedef enum
