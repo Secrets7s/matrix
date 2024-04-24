@@ -24,4 +24,6 @@
 #define assert_false(cond) { /* do nothing */ }
 #endif
 
+#define assert(cond) assert_false(cond)
+
 #endif

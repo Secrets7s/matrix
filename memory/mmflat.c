@@ -1,136 +1,162 @@
 #include "mmflat.h"
 #include "assert.h"
-#include "console.h"    // TODO: FOR DEBUG
+#include "general.h"
 
-#define ATTR_NOUSED 0
-#define ATTR_USED 1
+/* the end address of mmflat (region) */
+#define END_ADDR(pmmflat) ((mx_void_pt)((mx_usize_t)pmmflat->start + pmmflat->size))
+/* the head size in element */
+#define SIZEOF_HEAD (sizeof(mx_mmflat_head_t))
+/* the payload size in element */
+#define SIZEOF_PAYLOAD(pmmflat, phead) ((mx_usize_t)mx_dlist_next(&phead->list) <= (mx_usize_t)phead ?   \
+                                            ((mx_usize_t)END_ADDR(pmmflat) - (mx_usize_t)phead->payload) : ((mx_usize_t)mx_dlist_next(&phead->list) - (mx_usize_t)phead->payload))
+/* the minimum size of element */
+#define SIZEOF_MIN (SIZEOF_HEAD + MX_CPU_BITWIDE_BYTE)
+/* the element end address */
+#define ELE_END_ADDR(pmmflat, phead) ((mx_usize_t)mx_dlist_next(&phead->list) <= (mx_usize_t)phead ?    \
+                                            END_ADDR(pmmflat) : (mx_void_pt)mx_dlist_next(&phead->list))
+/* check whether the specified head is used */
+#define ISUSED(phead) ((phead)->flist.prev == mx_null && (phead)->flist.next == mx_null)
+/* align size */
+#define ALIGN_SIZE(size) ((size + MX_CPU_BITWIDE_MASK) & ~MX_CPU_BITWIDE_MASK)
 
-#define SIZE_OF_HEAD (sizeof(mx_mmflat_head_t))
-#define SIZE_OF_MIN (SIZE_OF_HEAD + MX_CPU_BITWIDE_BYTE)
-
-#define CPU_ALIGN(v) ((v + MX_CPU_BITWIDE_MASK) & ~MX_CPU_BITWIDE_MASK)
-
-static mx_bool_t mmflat_isenough (mx_usize_t size)
-{
-    mx_bool_t ret = mx_true;
-    if (size < SIZE_OF_MIN)
-    {
-        ret = mx_false;
-    }
-    return ret;
-}
-
+/**
+ * mmflat init
+ * @param pmmflat: the descriptor of mmflat
+ * @param start: the start address of memory region
+ * @param size: the size of the memory region
+ * @return: void
+ */
 void mx_mmflat_init (mx_mmflat_pt pmmflat, mx_void_pt start, mx_usize_t size)
 {
-    assert_true(pmmflat != mx_null);
-    assert_true(((mx_addr_t)start & MX_CPU_BITWIDE_MASK) == 0);
-    assert_true(size >= SIZE_OF_MIN);
+    assert(pmmflat == mx_null);
+    assert(start == mx_null);
+    assert(size < SIZEOF_MIN);
 
     pmmflat->start = start;
     pmmflat->size = size;
-    pmmflat->fsize = size - SIZE_OF_HEAD;
-    mx_carray_init(&pmmflat->carray);
+    pmmflat->fsize = size - SIZEOF_HEAD;
 
     mx_mmflat_head_pt phead = (mx_mmflat_head_pt)start;
-    phead->attr = ATTR_NOUSED;
-    phead->size = pmmflat->fsize;
-    mx_carray_node_init(&phead->cnode);
-    mx_carray_append(&pmmflat->carray, &phead->cnode);
+    mx_dlist_init(&phead->list);
+    mx_dlist_init(&phead->flist);
+    
+    pmmflat->base = &phead->list;
+    pmmflat->fbase = &phead->flist;
 }
 
+/**
+ * allocate a memory space
+ * @param pmmflat: the descriptor of mmflat
+ * @param size: the size of memory space
+ * @return: the start address of memory space
+ * @note: if the specified size is not `cpu aligned`, this function will make it align automatically
+ */
 mx_void_pt mx_mmflat_alloc (mx_mmflat_pt pmmflat, mx_usize_t size)
 {
     mx_void_pt ret = mx_null;
-    mx_mmflat_head_pt match = mx_null;
-    if (pmmflat != mx_null && size != 0 && size <= pmmflat->fsize)
+    if (pmmflat != mx_null && size <= pmmflat->fsize && size != 0)  /* needn't checkout the `pmmflat->fbase != null` because of `size <= pmmflat->fsize` */
     {
-        mx_carray_foreach(&pmmflat->carray, node, {
-            mx_mmflat_head_pt phead = container(node, mx_mmflat_head_t, cnode);
-            if (phead->attr == ATTR_NOUSED && size <= phead->size)
+        mx_dlist_foreach(pmmflat->fbase, dl, {
+            mx_mmflat_head_pt phead = container(dl, mx_mmflat_head_t, flist);
+            mx_usize_t pdsize = SIZEOF_PAYLOAD(pmmflat, phead);
+            /* find a large enough element */
+            if (size <= pdsize)
             {
-                if (match != mx_null)
+                mx_usize_t align_size = ALIGN_SIZE(size);
+                if ((pdsize - align_size) < SIZEOF_MIN) /* just the right size */   /* here can be changed to `(pdsize - align_size) < (SIZEOF_HEAD + 1)` if you want save the last element of memory region */
                 {
-                    if (phead->size < match->size)
+                    /* remove from free chain */
+                    if (pmmflat->fbase == dl)
                     {
-                        match = phead;
+                        pmmflat->fbase = mx_dlist_next(dl) == dl ? mx_null : mx_dlist_next(dl);
+                    }
+                    mx_dlist_remove(dl);
+                    /* mark the element is used */
+                    dl->next = mx_null;
+                    dl->prev = mx_null;
+                    /* update the mmflat */
+                    pmmflat->fsize -= pdsize;
+                }
+                else                                    /* create a new element */
+                {
+                    /* new element */
+                    mx_mmflat_head_pt newhead = (mx_mmflat_head_pt)((mx_usize_t)phead->payload + align_size);
+                    mx_dlist_insert_after(dl, &newhead->flist);
+                    mx_dlist_insert_after(&phead->list, &newhead->list);
+                    /* update allocated phead and mark the element is used */
+                    mx_dlist_remove(dl);
+                    dl->next = mx_null;
+                    dl->prev = mx_null;
+                    /* update the mmflat */
+                    pmmflat->fsize -= align_size + SIZEOF_HEAD;
+                    if (pmmflat->fbase == dl)
+                    {
+                        pmmflat->fbase = &newhead->flist;
                     }
                 }
-                else
-                {
-                    match = phead;
-                }
+                ret = (mx_void_pt)phead->payload;
+                break;
             }
         });
-
-        if (match != mx_null)
-        {
-            size = CPU_ALIGN(size);
-            /* whether create new head or not */
-            if (match->size >= (SIZE_OF_MIN + size))
-            {
-                /* create new head */
-                mx_mmflat_head_pt nhead = (mx_mmflat_head_pt)((mx_addr_t)&match[1] + size);
-                nhead->attr = ATTR_NOUSED;
-                nhead->size = match->size - (SIZE_OF_HEAD + size);
-                mx_carray_node_init(&nhead->cnode);
-                mx_carray_node_insert_after(&match->cnode, &nhead->cnode);
-                /* modify the attribute of size */
-                match->size = size;
-                pmmflat->fsize -= SIZE_OF_HEAD;
-            }
-
-            match->attr = ATTR_USED;
-            pmmflat->fsize -= match->size;
-            ret = (mx_void_pt)((mx_addr_t)match + SIZE_OF_HEAD);
-        }
     }
     return ret;
 }
 
+/**
+ * free the specified memory space by address
+ * @param pmmflat: the descriptor of mmflat
+ * @param addr: the address of memory space
+ * @return: void
+ */
 void mx_mmflat_free (mx_mmflat_pt pmmflat, mx_void_pt addr)
 {
-    mx_carray_foreach(&pmmflat->carray, node, {
-        mx_mmflat_head_pt phead = container(node, mx_mmflat_head_t, cnode);
+    assert(pmmflat == mx_null);
+
+    mx_dlist_foreach(pmmflat->base, dl, {
+        mx_mmflat_head_pt phead = container(dl, mx_mmflat_head_t, list);
         /* find the node contains the specify `addr` */
-        if ((mx_addr_t)addr >= (mx_addr_t)phead && (mx_addr_t)addr < ((mx_addr_t)phead + phead->size))
+        if (addr >= (mx_void_pt)phead->payload && addr < ELE_END_ADDR(pmmflat, phead) && ISUSED(phead))
         {
-            mx_bool_t notcombin = mx_true;
-            mx_mmflat_head_pt adj_head; // adjoin head
+            mx_mmflat_head_pt nearhead;
 
-            /* calculate the new `free size` expect SIZE_OF_HEAD */
-            pmmflat->fsize += phead->size;
-
-            /* check whether the attribute of the nodes on both sides of this node are `ATTR_NOUSED` */
-            if (!mx_carray_node_isfirst(node) &&
-                (adj_head = container(mx_carray_node_prev(node), mx_mmflat_head_t, cnode))->attr == ATTR_NOUSED)
+            /* free this element */
+            if (pmmflat->fbase == mx_null)
             {
-                /* combin with previous head */
-                adj_head->size += SIZE_OF_HEAD + phead->size;
-                mx_carray_remove(node);
-                phead = adj_head;
-                notcombin = mx_false;
-                /* free the head */
-                pmmflat->fsize += SIZE_OF_HEAD;
+                mx_dlist_init(&phead->flist);       // mark to noused
             }
-
-            if (!mx_carray_node_islast(&phead->cnode) &&
-                (adj_head = container(mx_carray_node_next(&phead->cnode), mx_mmflat_head_t, cnode))->attr == ATTR_NOUSED)
+            else
             {
-                /* combin with next head */
-                phead->size += SIZE_OF_HEAD + adj_head->size;
-                mx_carray_remove(&adj_head->cnode);
-                notcombin = mx_false;
-                /* free the head */
-                pmmflat->fsize += SIZE_OF_HEAD;
+                mx_dlist_insert_before(pmmflat->fbase, &phead->flist);
             }
+            pmmflat->fbase = &phead->flist;
+            pmmflat->fsize += SIZEOF_PAYLOAD(pmmflat, phead);
 
-            /* there is no `ATTR_NOUSED` node on both sides */
-            if (notcombin)
+            /* combine the right element if it is noused */
+            if (mx_dlist_next(dl) > dl && !ISUSED(nearhead = container(mx_dlist_next(dl), mx_mmflat_head_t, list)))
             {
-                phead->attr = ATTR_NOUSED;
+                pmmflat->fsize += SIZEOF_HEAD;
+                mx_dlist_remove(&nearhead->list);
+                mx_dlist_remove(&nearhead->flist);
             }
-
+            /* combin the left element if it is noused */
+            if (mx_dlist_prev(dl) < dl && !ISUSED(nearhead = container(mx_dlist_prev(dl), mx_mmflat_head_t, list)))
+            {
+                pmmflat->fbase = &nearhead->flist;
+                pmmflat->fsize += SIZEOF_HEAD;
+                mx_dlist_remove(&phead->list);
+                mx_dlist_remove(&phead->flist);
+            }
             break;
         }
     });
+}
+
+/**
+ * get the free size of mmflat
+ * @param mmflat: the descriptor of mmflat
+ * @return: free size
+ */
+mx_usize_t mx_mmflat_freesize (mx_mmflat_pt pmmflat)
+{
+    return pmmflat->fsize;
 }

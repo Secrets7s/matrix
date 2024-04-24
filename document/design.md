@@ -59,7 +59,27 @@ Shell 程序具体实现细节如下：
 
 - ~~命令执行结果（实现不了，大部分 shell 控制台不兼容）~~；
 
-# 重大变故 - 支持 SWP 原子操作
+## 内存管理
+
+### mmflat
+
+平坦内存分配算法，以下是平坦内存分配算法模型框图：
+
+![mmflat_overview.drawio](figures/design/mmflat_overview.drawio.png)
+
+该内存管理模型分为 2 个部分，分别是 descriptor 和 element，其中 element 有由 head 和 payload 组成。所有的 element 按照相邻关系形成一个双向链表（list），该链表被 descriptor.base 指向，所有未被使用（noused）的 element 形成一个双向链表（flist），该链表被 descriptor.fbase 指向。
+
+> 注意：链表 list 中的 element 在内存关系上必须是相邻关系。
+
+如果一个 element 是被使用，则其 flist.prev 和 flist.next 为 null。
+
+分配内存时，从 descriptor.fbase 链表上找合适的 element，如果 descriptor.fbase == null 则表示 memory region 中没有可用的空闲内存了，或者判断 descriptor.fsize == 0 是一样的道理。分配内存时需要检查 element.payload 的大小减去需要分配的大小，剩余的空间是否能够再创建一个 element，即 `payload_size - free_size >= (SIZEOF_HEAD + MX_CPU_BITWIDE_BYTE)`，否则将这个 element 都分配出去。
+
+释放内存时，需要遍历 descriptor.base 链表，检查需要释放的地址是否位于其 payload 的地址空间内，如果在则需要标记该 element 为 noused，同时还需要检查该 element 的相邻 element 是否为 noused，如果是则需要合并。
+
+# 重大变故
+
+## 支持 SWP 原子操作
 
 为了让编译器支持原子操作指令 SWP 进行如下变更。
 
@@ -77,13 +97,13 @@ qemu 的 -cpu 选项更改为 "max"：
 qemu-system-aarch64 -cpu max -M virt,gic-version=3 -kernel ./build/matrix.bin -nographic
 ```
 
-# 重大变故 - 开启 MMU
+## 开启 MMU
 
 为了给操作系统添加 MMU 功能，我们需要将链接脚本中的地址改为虚拟地址，详细内容见 question.md 中记录的内容。
 
 MMU 功能提交记录分界线：23fb62e3f821a100638fd78982531084f65dd94e。
 
-## 内核地址空间划分
+### 内核地址空间划分
 
 为了更好地适配 MMU，重新布局了内核地址空间：
 
@@ -93,7 +113,7 @@ MMU 功能提交记录分界线：23fb62e3f821a100638fd78982531084f65dd94e。
 
 SVMA memory space 的用途是存放 level0 页表，和一些内存管理相关的信息。
 
-## 关于 SVMA
+### 关于 SVMA
 
 System Virtual Memory Architecture (SVMA)，系统虚拟内存架构，它是 Matrix 操作系统为了兼容不同的硬件 MMU 而设计出来的系统架构。
 

@@ -3,13 +3,6 @@
 #include "dlist.h"
 #include "mmflat.h"
 
-/* get the memory descriptor by attribute */
-#define mx_memory_container(addr, attribute) container(addr, mx_memory_t, attribute)
-/* get the next memroy */
-#define mx_memory_next(memory) container(memory->dlist.next, mx_memory_t, dlist)
-/* get the previous memory */
-#define mx_memory_prev(memory) container(memory->dlist.prev, mx_memory_t, dlist)
-
 /**
  * register a head memory region without the descriptor
  * @prototype: void mx_memory_register (mx_string_pt, mx_void_pt, mx_usize_t);
@@ -37,5 +30,7 @@ void mx_memory_mount (mx_memory_pt pmemory, mx_string_pt name, mx_void_pt start,
 mx_void_pt mx_memory_alloc (mx_usize_t size);
 /* free a memory */
 void mx_memory_free (mx_void_pt addr);
+/* calculates the size of all free memory */
+mx_usize_t mx_memory_freesize (void);
 
 #endif

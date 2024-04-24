@@ -1,5 +1,13 @@
 #include "memory.h"
 #include "assert.h"
+#include "general.h"
+
+/* get the memory descriptor by attribute */
+#define mx_memory_container(addr, attribute) container(addr, mx_memory_t, attribute)
+/* get the next memroy */
+#define mx_memory_next(memory) container(memory->dlist.next, mx_memory_t, dlist)
+/* get the previous memory */
+#define mx_memory_prev(memory) container(memory->dlist.prev, mx_memory_t, dlist)
 
 /* base memory pointer */
 volatile static mx_memory_pt membase = mx_null;
@@ -45,17 +53,18 @@ void mx_memory_mount (mx_memory_pt pmemory, mx_string_pt name, mx_void_pt start,
  */
 mx_void_pt mx_memory_alloc (mx_usize_t size)
 {
-    assert_true(size != 0);
-
     mx_void_pt ret = mx_null;
-    mx_dlist_foreach(&membase->dlist, dl, {
-        mx_memory_pt pmemory = mx_memory_container(dl, dlist);
-        ret = mx_mmflat_alloc(&pmemory->mmflat, size);
-        if (ret != mx_null)
-        {
-            break;
-        }
-    });
+    if (membase != mx_null && size != 0)
+    {
+        mx_dlist_foreach(&membase->dlist, dl, {
+            mx_memory_pt pmemory = mx_memory_container(dl, dlist);
+            ret = mx_mmflat_alloc(&pmemory->mmflat, size);
+            if (ret != mx_null)
+            {
+                break;
+            }
+        });
+    }
     return ret;
 }
 
@@ -66,12 +75,33 @@ mx_void_pt mx_memory_alloc (mx_usize_t size)
  */
 void mx_memory_free (mx_void_pt addr)
 {
-    mx_dlist_foreach(&membase->dlist, dl, {
-        mx_memory_pt pmemory = mx_memory_container(dl, dlist);
-        if ((mx_usize_t)addr >= (mx_usize_t)pmemory->start && (mx_usize_t)addr < (mx_usize_t)pmemory->end)
-        {
-            mx_mmflat_free(&pmemory->mmflat, addr);
-            break;
-        }
-    });
+    if (membase != mx_null)
+    {
+        mx_dlist_foreach(&membase->dlist, dl, {
+            mx_memory_pt pmemory = mx_memory_container(dl, dlist);
+            if ((mx_usize_t)addr >= (mx_usize_t)pmemory->start && (mx_usize_t)addr < (mx_usize_t)pmemory->end)
+            {
+                mx_mmflat_free(&pmemory->mmflat, addr);
+                break;
+            }
+        });
+    }
+}
+
+/**
+ * calculates the size of all free memory
+ * @param: void
+ * @return: the size of free memory
+ */
+mx_usize_t mx_memory_freesize ()
+{
+    mx_usize_t ret = 0;
+    if (membase != mx_null)
+    {
+        mx_dlist_foreach(&membase->dlist, dl, {
+            mx_memory_pt pmemory = mx_memory_container(dl, dlist);
+            ret += mx_mmflat_freesize(&pmemory->mmflat);
+        });
+    }
+    return ret;
 }

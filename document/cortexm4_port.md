@@ -16,6 +16,8 @@
 
 链接脚本文件为 `board\stm32\f4\core\link.sct.meta.S` 。
 
+> 注意：图中 `heap range` 的 heap end 部分的计算方式有误，ac6 的 Image$$xxx$$Limit 符号只能表示此 execute region 的实际大小，并不是理论大小，暂时还不知道如何获取理论大小。
+
 ## 中断向量表
 
 Cortex-M4 的中断向量表固定存放在 0x08000000 位置，其中包含了各种中断的入口地址，因此在链接脚本中需要将其放置到 0x08000000 处。
