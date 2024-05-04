@@ -77,6 +77,20 @@ Shell 程序具体实现细节如下：
 
 释放内存时，需要遍历 descriptor.base 链表，检查需要释放的地址是否位于其 payload 的地址空间内，如果在则需要标记该 element 为 noused，同时还需要检查该 element 的相邻 element 是否为 noused，如果是则需要合并。
 
+## 设备驱动
+
+设备驱动整体框图如下：
+
+![driver_overview.drawio](./figures/design/driver_overview.drawio.png)
+
+其中串行异步设备是一类带有中断的设备，而串行同步设备则是一类不带中断的设备。
+
+## 文件系统
+
+文件系统整体框图如下：
+
+![fs_overview.drawio](figures/design/fs_overview.drawio.png)
+
 # 重大变故
 
 ## 支持 SWP 原子操作
