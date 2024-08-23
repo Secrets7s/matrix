@@ -19,6 +19,8 @@ typedef enum
 
 typedef struct
 {
+    char name[MX_DEVICE_NAME_LEN];
+    char drvname[MX_DEVICE_NAME_LEN];
     uart_baud_t baudrate;
     mx_usize_t rtimeout;        // read timeout (tick)
     mx_uint8_t irqnum;
@@ -38,6 +40,8 @@ typedef struct
 } uart_config_t;
 
 uart_config_t uart0config = {
+    .name = "uart0",
+    .drvname = "",
     .baudrate = UART_BAUD_115200,
     .rtimeout = 0,
     .irqnum = PL011_UART0_IRQNUM,
@@ -54,7 +58,7 @@ uart_config_t uart0config = {
 
 static mx_device_t dev_uart0;
 
-static mx_bool_t uart0_open (mx_device_pt pdev)
+static mx_err_t uart0_open (mx_device_pt pdev)
 {
     uart_config_t* ucfg = (uart_config_t*)pdev->data;
     /* enable gic interrupt */
@@ -64,10 +68,10 @@ static mx_bool_t uart0_open (mx_device_pt pdev)
     /* enable uart */
     SETBIT(*ucfg->uart.cr, 0);
 
-    return mx_true;
+    return EOK;
 }
 
-static mx_bool_t uart0_close (mx_device_pt pdev)
+static void uart0_close (mx_device_pt pdev)
 {
     uart_config_t* ucfg = (uart_config_t*)pdev->data;
     /* disable uart interrupt */
@@ -76,8 +80,6 @@ static mx_bool_t uart0_close (mx_device_pt pdev)
     DisableSPI(ucfg->irqnum);
     /* disable uart */
     CLSBIT(*ucfg->uart.cr, 0);
-
-    return mx_true;
 }
 
 static mx_size_t uart0_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
@@ -121,15 +123,15 @@ static mx_size_t uart0_write (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
     return size;
 }
 
-static mx_size_t uart0_ctrl (mx_device_pt pdev, mx_size_t ctrl, mx_void_pt arg)
+static mx_err_t uart0_ctrl (mx_device_pt pdev, mx_size_t ctrl, mx_void_pt arg)
 {
-    mx_size_t ret = DEV_EER;
+    mx_err_t ret = EERR;
     uart_config_t* ucfg = (uart_config_t*)pdev->data;
     switch (ctrl)
     {
     case 1: // read timeout configuration
         ucfg->rtimeout = (mx_usize_t)arg;
-        ret = DEV_EOK;
+        ret = EOK;
         break;
     
     default:
@@ -176,6 +178,6 @@ void device_uart_init ()
     /* register uart interrupt handler to system */
     mx_interrupt_register("uart0-int33", PL011_UART0_IRQNUM, uart0_intr_handler, &uart0config);
 
-    mx_device_mount(&dev_uart0, "uart0", &ops, (mx_void_pt)&uart0config);
+    mx_device_mount(&dev_uart0, (mx_device_data_pt)&uart0config, &ops);
 }
 MX_BOARDINIT_EXPORT(device_uart_init, 1);

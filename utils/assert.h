@@ -1,8 +1,9 @@
 #ifndef __ASSERT_H
 #define __ASSERT_H
-#include "console.h"
 #include "mxsetup.h"
 #include "ansi.h"
+
+extern void consoleline (const char *fmt, ...);
 
 #ifdef USE_ASSERT
 #define assert_true(cond) { \

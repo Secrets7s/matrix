@@ -48,12 +48,16 @@ void mx_mutex_enter (mx_mutex_pt pmutex)
  */
 mx_bool_t mx_mutex_tryenter (mx_mutex_pt pmutex)
 {
-    mx_bool_t lock = mx_false;
+    mx_bool_t lock;
     mx_thread_pt activetd = mx_conductor_active();
 
     if (activetd != mx_null)
     {
         lock = mx_atom_lock(&pmutex->atom, activetd);
+    }
+    else
+    {
+        lock = mx_true;
     }
 
     return lock;

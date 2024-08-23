@@ -25,6 +25,38 @@
 #define MX_CPU_BITWIDE_BYTE (MX_CPU_BITWIDE / 8)
 #define MX_CPU_BITWIDE_MASK (MX_CPU_BITWIDE_BYTE - 1)
 
+/* value limit of standard types */
+#define MX_INT8_MAX 0x7F
+#define MX_INT8_MIN 0x80
+#define MX_UINT8_MAX 0xFFU
+#define MX_UINT8_MIN 0U
+#define MX_INT16_MAX 0x7FFF
+#define MX_INT16_MIN 0x8000
+#define MX_UINT16_MAX 0xFFFFU
+#define MX_UINT16_MIN 0U
+#define MX_INT32_MAX 0x7FFFFFFF
+#define MX_INT32_MIN 0x80000000
+#define MX_UINT32_MAX 0xFFFFFFFFU
+#define MX_UINT32_MIN 0U
+#define MX_INT64_MAX 0x7FFFFFFFFFFFFFFF
+#define MX_INT64_MIN 0x8000000000000000
+#define MX_UINT64_MAX 0xFFFFFFFFFFFFFFFFU
+#define MX_UINT64_MIN 0U
+
+#if (MX_CPU_BITWIDE == 32)
+    #define MX_SIZE_MAX MX_INT32_MAX
+    #define MX_SIZE_MIN MX_INT32_MIN
+    #define MX_USIZE_MAX MX_UINT32_MAX
+    #define MX_USIZE_MIN MX_UINT32_MIN
+#elif (MX_CPU_BITWIDE == 64)
+    #define MX_SIZE_MAX MX_INT64_MAX
+    #define MX_SIZE_MIN MX_INT64_MIN
+    #define MX_USIZE_MAX MX_UINT64_MAX
+    #define MX_USIZE_MIN MX_UINT64_MIN
+#else
+    #error MX_CPU_BITWIDE defines an error value.
+#endif
+
 /* compiler relevant */
 #include "compiler.h"
 

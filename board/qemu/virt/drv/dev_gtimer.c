@@ -35,6 +35,11 @@ static void gtimer_intr_handler (mx_void_pt param)
 
 static mx_device_ops_t ops = { /* no operations */ };
 
+static mx_device_data_t devdata = {
+    .name = "gtimer",
+    .drvname = ""
+};
+
 /* device gtimer initialization */
 void device_gtimer_init ()
 {
@@ -51,7 +56,7 @@ void device_gtimer_init ()
     /* register gtimer interrupt handler to system */
     mx_interrupt_register("gtimer-int27", GTIMER_INTR_ID, gtimer_intr_handler, mx_null);
     /* register gtimer device to system */
-    mx_device_mount(&dev_gtimer, "gtimer", &ops, mx_null);
+    mx_device_mount(&dev_gtimer, &devdata, &ops);
     
     gtimer_set_clr(increase_val);
     /* enable gtimer */

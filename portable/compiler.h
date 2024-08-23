@@ -47,4 +47,11 @@
     #error mx_section is not supported.
 #endif
 
+/* packed, align control in struct */
+#if defined(MX_COMPILER_TYPE_AC6) || defined(MX_COMPILER_TYPE_GCC)
+    #define mx_packed __attribute((packed))
+#else
+    #error mx_packed is not supported.
+#endif
+
 #endif
