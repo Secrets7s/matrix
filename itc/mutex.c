@@ -1,8 +1,3 @@
-/**
- * FIXME: 目前还存在重大 bug，例如当两个线程等待同一个互斥锁时，线程调度可能破坏
- *        互斥锁 suspend 链表
- */
-
 #include "mutex.h"
 #include "conductor.h"
 
@@ -30,10 +25,9 @@ void mx_mutex_enter (mx_mutex_pt pmutex)
     if (activetd != mx_null)
     {
         /* try to get lock, the lock id use thread descritor */
-        lock = mx_atom_lock(&pmutex->atom, activetd);
-        /* enter the suspend state if the lock is held by someone else */
-        if (!lock)
+        while (!(lock = mx_atom_lock(&pmutex->atom, activetd)))
         {
+            /* enter the suspend state if the lock is held by someone else */
             if (pmutex->suspend == mx_null)
             {
                 pmutex->suspend = &activetd->list;
