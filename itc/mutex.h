@@ -18,6 +18,8 @@ typedef struct
 void mx_mutex_init (mx_mutex_pt pmutex);
 /* enter the mutex */
 void mx_mutex_enter (mx_mutex_pt pmutex);
+/* try to enter the mutex, the thread will not be blocked when get the lock fall */
+mx_bool_t mx_mutex_tryenter (mx_mutex_pt pmutex);
 /* leave the mutex */
 void mx_mutex_leave (mx_mutex_pt pmutex);
 

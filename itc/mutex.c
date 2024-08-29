@@ -42,6 +42,24 @@ void mx_mutex_enter (mx_mutex_pt pmutex)
 }
 
 /**
+ * try to enter the mutex, the thread will not be blocked when get the lock fall
+ * @param pmutex: the descriptor of mutex
+ * @return: the result of enter mutex
+ */
+mx_bool_t mx_mutex_tryenter (mx_mutex_pt pmutex)
+{
+    mx_bool_t lock = mx_false;
+    mx_thread_pt activetd = mx_conductor_active();
+
+    if (activetd != mx_null)
+    {
+        lock = mx_atom_lock(&pmutex->atom, activetd);
+    }
+
+    return lock;
+}
+
+/**
  * leave the mutex
  * @param pmutex: the descriptor of mutex
  * @return: void
