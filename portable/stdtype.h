@@ -25,6 +25,11 @@
 #define MX_CPU_BITWIDE_BYTE (MX_CPU_BITWIDE / 8)
 #define MX_CPU_BITWIDE_MASK (MX_CPU_BITWIDE_BYTE - 1)
 
+/* cpu endian */
+#ifndef MX_CPU_BIGENDIAN
+    #error MX_CPU_BIGENDIAN undefined.
+#endif
+
 /* value limit of standard types */
 #define MX_INT8_MAX 0x7F
 #define MX_INT8_MIN 0x80

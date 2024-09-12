@@ -3,6 +3,8 @@
 
 /* define the cpu bit wide */
 #define MX_CPU_BITWIDE 64UL
+/* define the cpu endian, 0=LITTLE-ENDIAN */
+#define MX_CPU_BIGENDIAN 1
 
 /* define unsigned 8bits */
 typedef unsigned char mx_uint8_t;
