@@ -29,7 +29,7 @@ export KCONFIG_CONFIG	:= $(KCONFIG)
 # default config folder name
 DEFCONFIG		:= $(BOARD_PATH)/defconfig
 
-# -------- rules
+# -------- kernel rules
 $(OUTPUT)/$(TARGET).elf : $(CONFIG)
 	@$(MAKE) -f meta.mk
 	@$(MAKE) -f compile.mk
@@ -42,6 +42,13 @@ $(KCONFIG):
 
 %_defconfig:
 	@cp $(DEFCONFIG)/$@ $(KCONFIG)
+
+# -------- kernel process rules
+kapp:
+	$(MAKE) -f kprocess.mk
+
+kapp-clean:
+	$(MAKE) -f kprocess.mk clean
 
 # -------- pseudo target
 .PHONY: menuconfig clean distclean help

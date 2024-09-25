@@ -4,6 +4,22 @@ comment "Matrix Operating System - QEMU ARMv8"
 # Board configuration
 #
 
+# set the bit-wide of cpu, invisible
+config MX_CPU_BITWIDE
+    int
+    default 64
+
+# set the bit-endian of cpu, invisible
+config MX_CPU_BIGENDIAN
+    int
+    default 0
+
+# set the architecture of cpu, invisible
+config MX_ARCH_ARM_ARMV8
+    bool
+    default y
+
+# mmu configuration
 menuconfig MX_USE_MMU
     bool "Enable MMU"
     default n

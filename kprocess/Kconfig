@@ -1,0 +1,18 @@
+#
+# KProcess Correlation
+#
+
+menuconfig USE_KPROCESS
+    bool "KProcess Support"
+    default y
+    if USE_KPROCESS
+        config KPROCESS_APP_STARTADDR
+            hex "Start address of APP"
+            default 0x40000
+        choice
+            prompt "Elf Loader Type"
+            config ELFLOADER_REL
+                bool "default"
+                default y
+        endchoice
+    endif

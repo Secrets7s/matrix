@@ -3,6 +3,7 @@
 #include "stdtype.h"
 #include "compiler.h"
 #include "mstring.h"
+#include "bit.h"
 
 #define ELF64_BIGENDIAN MX_CPU_BIGENDIAN
 
@@ -88,9 +89,9 @@ typedef struct
 #define ELF64_SHDR_SH_TYPE_HIPROC 0x7FFFFFFF    // Processor-specific use
 
 /* mx_elf64_shdr_t.sh_flags values */
-#define ELF64_SHDR_SH_FLAGS_WRITE 0x1           // Section contains writable data
-#define ELF64_SHDR_SH_FLAGS_ALLOC 0x2           // Section is allocated in memory image of program
-#define ELF64_SHDR_SH_FLAGS_EXECINSTR 0x4       // Section contains executable instructions
+#define ELF64_SHDR_SH_FLAGS_WRITE_MASK 0x1      // Section contains writable data
+#define ELF64_SHDR_SH_FLAGS_ALLOC_MASK 0x2      // Section is allocated in memory image of program
+#define ELF64_SHDR_SH_FLAGS_EXECINSTR_MASK 0x4  // Section contains executable instructions
 #define ELF64_SHDR_SH_FLAGS_MASKOS 0x0F000000   // Environment-specific use
 #define ELF64_SHDR_SH_FLAGS_MASKPROC 0xF0000000 // Processor-specific use
 
@@ -119,7 +120,7 @@ typedef struct
 #define ELF64_SYM_ST_INFO_BIND_HIOS 12          // Environment-specific use
 #define ELF64_SYM_ST_INFO_BIND_LOPROC 13        // Processor-specific use
 #define ELF64_SYM_ST_INFO_BIND_HIPROC 15        // Processor-specific use
-
+/* mx_elf64_sym_t.st_info.type values */
 #define ELF64_SYM_ST_INFO_TYPE_NOTYPE 0         // No type specified (e.g., an absolute symbol)
 #define ELF64_SYM_ST_INFO_TYPE_OBJECT 1         // Data object (variable)
 #define ELF64_SYM_ST_INFO_TYPE_FUNC 2           // Function entry point
@@ -129,6 +130,15 @@ typedef struct
 #define ELF64_SYM_ST_INFO_TYPE_HIOS 12          // Environment-specific use
 #define ELF64_SYM_ST_INFO_TYPE_LOPROC 13        // Processor-specific use
 #define ELF64_SYM_ST_INFO_TYPE_HIPROC 15        // Processor-specific use
+
+/* mx_elf64_sym_t.st_shndx values (Special Section Indices) */
+#define ELF64_SYM_ST_SHNDX_UNDEF 0              // Used to mark an undefined or meaningless section reference
+#define ELF64_SYM_ST_SHNDX_LOPROC 0xFF00        // Processor-specific use
+#define ELF64_SYM_ST_SHNDX_HIPROC 0xFF1F        // Processor-specific use
+#define ELF64_SYM_ST_SHNDX_LOOS 0xFF20          // Environment-specific use
+#define ELF64_SYM_ST_SHNDX_HIOS 0xFF3F          // Environment-specific use
+#define ELF64_SYM_ST_SHNDX_ABS 0xFFF1           // Indicates that the corresponding reference is an absolute value
+#define ELF64_SYM_ST_SHNDX_COMMON 0xFFF2        // Indicates a symbol that has been declared as a common block (Fortran COMMON or C tentative declaration)
 
 /* symbol table descriptor, entry */
 typedef struct
@@ -271,25 +281,25 @@ typedef struct
 /// applications
 
 /* get the elf-header by object */
-#define mx_elf64_obj_ehdr(obj) ((mx_elf64_ehdr_pt)obj)
+#define mx_elf64_obj_ehdr(obj) ((mx_elf64_ehdr_pt)(obj))
 /* get the program-header by object */
-#define mx_elf64_obj_phdr(obj) ((mx_elf64_phdr_pt)(((mx_elf64_ehdr_pt)obj)->e_phoff + (mx_uint64_t)obj))
+#define mx_elf64_obj_phdr(obj) ((mx_elf64_phdr_pt)(((mx_elf64_ehdr_pt)(obj))->e_phoff + (mx_uint64_t)(obj)))
 /* get the section-header by object */
-#define mx_elf64_obj_shdr(obj) ((mx_elf64_shdr_pt)(((mx_elf64_ehdr_pt)obj)->e_shoff + (mx_uint64_t)obj))
+#define mx_elf64_obj_shdr(obj) ((mx_elf64_shdr_pt)(((mx_elf64_ehdr_pt)(obj))->e_shoff + (mx_uint64_t)(obj)))
 /* get the section-header (.shstrtab) that for `sh_name` by object */
 #define mx_elf64_obj_shdr_shstrtab(obj) (&(mx_elf64_obj_shdr(obj)[mx_elf64_obj_ehdr(obj)->e_shstrndx]))
 /* get the section (context) by section-header */
-#define mx_elf64_obj_s(obj, shdr) (shdr->sh_offset + (mx_uint64_t)obj)
+#define mx_elf64_obj_s(obj, shdr) ((shdr)->sh_offset + (mx_uint64_t)(obj))
 /* get the section name by `object and shdr` */
-#define mx_elf64_obj_shdr_name(obj, shdr) ((mx_string_pt)(mx_elf64_obj_s(obj, mx_elf64_obj_shdr_shstrtab(obj)) + shdr->sh_name))
+#define mx_elf64_obj_shdr_name(obj, shdr) ((mx_string_pt)(mx_elf64_obj_s(obj, mx_elf64_obj_shdr_shstrtab(obj)) + (shdr)->sh_name))
 
 /**
  * iterate all program-header by object
  * @prototype: void mx_elf64_obj_phdr_foreach(mx_uint8_pt obj, <p>, {...});
  */
 #define mx_elf64_obj_phdr_foreach(obj, p, ...) {    \
-    mx_elf64_ehdr_pt obj_phdr_foreach_pehdr = (mx_elf64_ehdr_pt)obj;    \
-    mx_elf64_phdr_pt obj_phdr_foreach_first = (mx_elf64_phdr_pt)(obj_phdr_foreach_pehdr->e_phoff + (mx_uint64_t)obj);   \
+    mx_elf64_ehdr_pt obj_phdr_foreach_pehdr = (mx_elf64_ehdr_pt)(obj);    \
+    mx_elf64_phdr_pt obj_phdr_foreach_first = (mx_elf64_phdr_pt)(obj_phdr_foreach_pehdr->e_phoff + (mx_uint64_t)(obj));   \
     for (mx_elf64_phdr_pt p = obj_phdr_foreach_first;   \
          p < &obj_phdr_foreach_first[obj_phdr_foreach_pehdr->e_phnum];  \
          p ++)   \
@@ -303,61 +313,13 @@ typedef struct
  * @prototype: void mx_elf64_obj_shdr_foreach(mx_uint8_pt obj, <s>, {...});
  */
 #define mx_elf64_obj_shdr_foreach(obj, s, ...) {    \
-    mx_elf64_ehdr_pt obj_shdr_foreach_pehdr = (mx_elf64_ehdr_pt)obj;    \
-    mx_elf64_shdr_pt obj_shdr_foreach_first = (mx_elf64_shdr_pt)(obj_shdr_foreach_pehdr->e_shoff + (mx_uint64_t)obj);   \
+    mx_elf64_ehdr_pt obj_shdr_foreach_pehdr = (mx_elf64_ehdr_pt)(obj);    \
+    mx_elf64_shdr_pt obj_shdr_foreach_first = (mx_elf64_shdr_pt)(obj_shdr_foreach_pehdr->e_shoff + (mx_uint64_t)(obj));   \
     for (mx_elf64_shdr_pt s = obj_shdr_foreach_first;   \
          s < &obj_shdr_foreach_first[obj_shdr_foreach_pehdr->e_shnum];  \
          s ++)   \
     {   \
         __VA_ARGS__ \
-    }   \
-}
-
-/**
- * iterate all symbols of .symtab by object (not recommend)
- * @prototype: void mx_elf64_obj_symtab_foreach(mx_uint8_pt obj, <s>, {...});
- */
-#define mx_elf64_obj_symtab_foreach(obj, s, ...) { \
-    mx_elf64_shdr_pt obj_symtab_foreach_st = mx_null;  \
-    mx_elf64_obj_shdr_foreach(obj, obj_symtab_foreach_sec, {   \
-        if (obj_symtab_foreach_sec->sh_type == ELF64_SHDR_SH_TYPE_SYMTAB) {    \
-            obj_symtab_foreach_st = obj_symtab_foreach_sec;   \
-            break;  \
-        }   \
-    }); \
-    if (obj_symtab_foreach_st != mx_null) {    \
-        mx_uint64_t obj_symtab_foreach_count = obj_symtab_foreach_st->sh_size / obj_symtab_foreach_st->sh_entsize;   \
-        mx_elf64_sym_pt obj_symtab_foreach_first = (mx_elf64_sym_pt)(obj_symtab_foreach_st->sh_offset + (mx_uint64_t)obj);    \
-        for (mx_elf64_sym_pt s = obj_symtab_foreach_first; \
-             s < &obj_symtab_foreach_first[obj_symtab_foreach_count]; \
-             s ++)   \
-        {   \
-            __VA_ARGS__ \
-        }   \
-    }   \
-}
-
-/**
- * iterate all symbols of .dynsym by object (not recommend)
- * @prototype: void mx_elf64_obj_dynsym_foreach(mx_uint8_pt obj, <s>, {...});
- */
-#define mx_elf64_obj_dynsym_foreach(obj, s, ...) { \
-    mx_elf64_shdr_pt obj_dynsym_foreach_st = mx_null;  \
-    mx_elf64_obj_shdr_foreach(obj, obj_dynsym_foreach_sec, {   \
-        if (obj_dynsym_foreach_sec->sh_type == ELF64_SHDR_SH_TYPE_DYNSYM) {    \
-            obj_dynsym_foreach_st = obj_dynsym_foreach_sec;   \
-            break;  \
-        }   \
-    }); \
-    if (obj_dynsym_foreach_st != mx_null) {    \
-        mx_uint64_t obj_dynsym_foreach_count = obj_dynsym_foreach_st->sh_size / obj_dynsym_foreach_st->sh_entsize;   \
-        mx_elf64_sym_pt obj_dynsym_foreach_first = (mx_elf64_sym_pt)(obj_dynsym_foreach_st->sh_offset + (mx_uint64_t)obj);    \
-        for (mx_elf64_sym_pt s = obj_dynsym_foreach_first; \
-             s < &obj_dynsym_foreach_first[obj_dynsym_foreach_count]; \
-             s ++)   \
-        {   \
-            __VA_ARGS__ \
-        }   \
     }   \
 }
 
@@ -394,9 +356,12 @@ typedef struct
         mx_elf64_dyn_pt start;
         mx_uint64_t count;
     } dynamic;                                  // dynamic table
-    
 } mx_elf64_analysis_t, *mx_elf64_analysis_pt;
 
+/* get the physical address of section by section-header */
+#define mx_elf64_section_paddr(analysis, shdr) ((shdr)->sh_offset + (mx_uint64_t)(analysis)->ehdr)
+/* get the virtual address of section */
+#define mx_elf64_section_vaddr(shdr) ((shdr)->sh_addr)
 /* get the entry count of section by section-header */
 #define mx_elf64_s_entcount(shdr) ((shdr)->sh_size / (shdr)->sh_entsize)
 /* get the section name by `analysis and shdr` */
@@ -405,6 +370,18 @@ typedef struct
 #define mx_elf64_symtab_name(analysis, sym) ((mx_string_pt)((analysis)->symtab.namebase + sym->st_name))
 /* get the symbol name of .dynsym by `analysis and symbol` */
 #define mx_elf64_dynsym_name(analysis, sym) ((mx_string_pt)((analysis)->dynsym.namebase + sym->st_name))
+/* get the virtual address of symbol (not the phycial addres in file! and can't get the value of symbol by it) */
+#define mx_elf64_symbol_vaddr(analysis, sym) (((sym)->st_shndx == ELF64_SYM_ST_SHNDX_ABS || (analysis)->ehdr->e_type == ELF64_EHDR_E_TYPE_EXEC || (analysis)->ehdr->e_type == ELF64_EHDR_E_TYPE_DYN)  \
+                                              ? (sym)->st_value : ((sym)->st_value + (analysis)->shdr.start[(sym)->st_shndx].sh_addr))
+/* get the symbol entry corresponding to the relocation item,
+   the parameter `shdr` is that the section-header contains the rel entry, applicable to rela or rel entry */
+#define mx_elf64_relx_symbol(analysis, shdr, rel) (&((mx_elf64_sym_pt)mx_elf64_section_paddr(analysis, &(analysis)->shdr.start[(shdr)->sh_link]))[(rel)->r_info.index])
+/* get the virtual address which need to repair by relocation entry,
+   the parameter `shdr` is that the section-header contains the rel entry, applicable to rela or rel entry */
+#define mx_elf64_relx_repvaddr(analysis, shdr, rel) (mx_elf64_section_vaddr(&(analysis)->shdr.start[(shdr)->sh_info]) + (rel)->r_offset)
+/* get the virtual address of the symbol corresponding to the relocation item,
+   the parameter `shdr` is that the section-header contains the rel entry */
+#define mx_elf64_rela_symvaddr(analysis, shdr, rel) (mx_elf64_symbol_vaddr(analysis, mx_elf64_relx_symbol(analysis, shdr, rel)) + (rel)->r_addend)
 
 /**
  * iterate all program-header by analysis
@@ -556,10 +533,12 @@ static mx_bool_t mx_elf64_analysis_init (mx_elf64_analysis_pt pana, mx_uint8_pt 
             case ELF64_SHDR_SH_TYPE_SYMTAB:
                 pana->symtab.start = (mx_elf64_sym_pt)mx_elf64_obj_s(pobj, shdr);
                 pana->symtab.count = mx_elf64_s_entcount(shdr);
+                pana->symtab.namebase = mx_elf64_obj_s(pobj, &pana->shdr.start[shdr->sh_link]);
                 break;
             case ELF64_SHDR_SH_TYPE_DYNSYM:
                 pana->dynsym.start = (mx_elf64_sym_pt)mx_elf64_obj_s(pobj, shdr);
                 pana->dynsym.count = mx_elf64_s_entcount(shdr);
+                pana->dynsym.namebase = mx_elf64_obj_s(pobj, &pana->shdr.start[shdr->sh_link]);
                 break;
             case ELF64_SHDR_SH_TYPE_DYNAMIC:
                 pana->dynamic.start = (mx_elf64_dyn_pt)mx_elf64_obj_s(pobj, shdr);
@@ -567,18 +546,28 @@ static mx_bool_t mx_elf64_analysis_init (mx_elf64_analysis_pt pana, mx_uint8_pt 
                 break;
             }
         });
-        /* match the default section header in elf by `sh_name` */
-        mx_elf64_obj_shdr_foreach(pobj, shdr, {
-            if (mx_strcmp(mx_elf64_obj_shdr_name(pobj, shdr), ".strtab") == 0)
-            {
-                pana->symtab.namebase = mx_elf64_obj_s(pobj, shdr);
-            }
-            else if (mx_strcmp(mx_elf64_obj_shdr_name(pobj, shdr), ".dynstr") == 0)
-            {
-                pana->dynsym.namebase = mx_elf64_obj_s(pobj, shdr);
-            }
-        });
     }
+    return ret;
+}
+
+/**
+ * get the symbol in .symtab by name
+ * @param pana: the descriptor of elf analyzer
+ * @param name: the symbol name
+ * @return: the symbol entry
+ */
+static mx_elf64_sym_pt mx_elf64_symbol_getbyname (mx_elf64_analysis_pt pana, mx_string_pt name)
+{
+    mx_elf64_sym_pt ret = mx_null;
+    
+    mx_elf64_symtab_foreach(pana, sym, {
+        if (mx_strcmp(mx_elf64_symtab_name(pana, sym), name) == 0)
+        {
+            ret = sym;
+            break;
+        }
+    });
+
     return ret;
 }
 

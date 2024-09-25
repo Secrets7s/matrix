@@ -1,6 +1,7 @@
 #ifndef __STDTYPE_H
 #define __STDTYPE_H
 #include "platform.h"
+#include "mxsetup.h"
 
 /* null object */
 #define mx_null    (void*)0

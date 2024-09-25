@@ -103,3 +103,20 @@ mx_bool_t mx_strisempt (char* str)
 {
     return (str[0] == '\0');
 }
+
+mx_void_pt mx_memcpy (mx_uint8_pt dest, mx_uint8_pt src, mx_usize_t count)
+{
+    mx_void_pt ret = (mx_void_pt)dest;
+
+    if (dest == src)
+    {
+        return mx_null;
+    }
+
+    while (count--)
+    {
+        *dest++ = *src++;
+    }
+    
+    return ret;
+}

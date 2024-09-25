@@ -27,11 +27,18 @@ export INCDIRS		:=  $(BOARD_PATH)		\
 export META_FILEPATH	:= $(BOARD_PATH)
 export META_INCPATH		:= $(BOARD_PATH)
 
-# -------- rules
+# -------- kernel rules
 ALL:
 	$(MAKE) -C $(PROJPATH)
 	@$(OBJCOPY) -O binary $(OUTPUT)/$(TARGET).elf $(OUTPUT)/$(TARGET).bin
 	@$(OBJDUMP) -D $(OUTPUT)/$(TARGET).elf > $(OUTPUT)/$(TARGET).dump
+
+# -------- kernel process rules
+kapp:
+	$(MAKE) -C $(PROJPATH) kapp
+
+kapp-clean:
+	$(MAKE) -C $(PROJPATH) kapp-clean
 
 # -------- pseudo target
 .PHONY: menuconfig clean distclean

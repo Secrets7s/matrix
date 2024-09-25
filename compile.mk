@@ -1,5 +1,5 @@
 -include common.mk
--include arch/arm/config.mk
+-include arch/config.mk
 -include portable/config.mk
 -include system/config.mk
 -include utils/config.mk
@@ -8,6 +8,7 @@
 -include itc/config.mk
 -include memory/config.mk
 -include shell/config.mk
+-include kprocess/config.mk
 
 #
 # Input arguments:
