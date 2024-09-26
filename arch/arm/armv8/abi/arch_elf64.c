@@ -63,7 +63,6 @@ mx_bool_t mx_elfloader_relx_repair (mx_uint32_t type, mx_uint64_t repaddr, mx_ui
         FILMSKS(*((mx_uint32_pt)repaddr), RNGMSK(23, 5), GETMSKS(value, RNGMSK(32, 14)));
         FILMSKS(*((mx_uint32_pt)repaddr), RNGMSK(30, 29), GETMSKS(value, RNGMSK(32, 12)));
         break;
-    
     case R_AARCH64_ADD_ABS_LO12_NC:
         /**
          * R_<CLS>_ADD_ABS_LO12_NC = S + A
@@ -71,7 +70,13 @@ mx_bool_t mx_elfloader_relx_repair (mx_uint32_t type, mx_uint64_t repaddr, mx_ui
          */
         FILMSKS(*((mx_uint32_pt)repaddr), RNGMSK(21, 10), symaddr);
         break;
-    
+    case R_AARCH64_LDST64_ABS_LO12_NC:
+        /**
+         * R_<CLS>_ LDST64_ABS_LO12_NC = S + A
+         * STR (immediate) imm9[20:12] = symaddr[11:3]
+         */
+        FILMSKS(*((mx_uint32_pt)repaddr), RNGMSK(20, 12), GETMSKS(symaddr, RNGMSK(11, 3)));
+        break;
     case R_AARCH64_CALL26:
         /**
          * R_<CLS>_CALL26 = S + A - P
@@ -80,7 +85,6 @@ mx_bool_t mx_elfloader_relx_repair (mx_uint32_t type, mx_uint64_t repaddr, mx_ui
         value = symaddr - repaddr;
         FILMSKS(*((mx_uint32_pt)repaddr), RNGMSK(25, 0), GETMSKS(value, RNGMSK(27, 2)));
         break;
-
     default:
         ret = mx_false;
         break;

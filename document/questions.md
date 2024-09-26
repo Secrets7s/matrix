@@ -399,6 +399,222 @@ x0 = 当前指令实际位置 - 0xffff000000200000 + PC 值
 
 如果不是上面分析的问题，那可能是由于 QEMU 造成的。具体等我有时间再好好地分析一下。
 
+## GCC 一些节的作用
+
+.**comment**
+
+该节由 GCC 自动生成，其中保存了 GCC 编译器的版本信息（一段字符串）。
+
+```shell
+elvis@matrix:~/temporary/elf/elfloader$ readelf -x '.comment' a.out
+
+Hex dump of section '.comment':
+  0x00000000 00474343 3a202847 4e552054 6f6f6c63 .GCC: (GNU Toolc
+  0x00000010 6861696e 20666f72 20746865 20412d70 hain for the A-p
+  0x00000020 726f6669 6c652041 72636869 74656374 rofile Architect
+  0x00000030 75726520 31302e33 2d323032 312e3037 ure 10.3-2021.07
+  0x00000040 20286172 6d2d3130 2e323929 29203130  (arm-10.29)) 10
+  0x00000050 2e332e31 20323032 31303632 3100     .3.1 20210621.
+```
+
+通过以下命令禁止 GCC 编译器生成 .comment 节：
+
+```shell
+gcc -Wl,--no-comment -o a.out source.c
+# 其中 -wl 是告诉 GCC 将后面的参数 --no-comment 传递给链接器（LD）
+```
+
+**.note.GNU-stack**
+
+该节用于标记 ELF 文件是否允许 `可执行栈（executable stack）` ，即代码是否可以存在于栈空间中，此节是一个空节（只有节头），如果该节存在则表示不允许可执行栈。
+
+我们在函数内定义一个函数，其实就是利用了可执行栈技术，inner 函数的代码存在于 outter 函数的栈空间中。现在的操作系统一般禁用可执行栈功能，以防止被攻击者利用。
+
+**.debug_frame 和 .eh_frame**
+
+.debug_frame 与 .eh_frame 都是为调试定义的信息节，前者是由 [DWARF](http://dwarfstd.org/doc/DWARF4.pdf) 制定，后者是由 [LSB](https://refspecs.linuxfoundation.org/LSB_5.0.0/LSB-Core-generic/LSB-Core-generic/ehframechpt.html) 制定。他们的主要目的是帮助调试器（如 GDB）获取函数调用后的栈回溯信息，产生堆栈图。
+
+以 .debug_frame 为例，编译器在进行函数调用时会利用 FP(X29) 寄存器（X86 平台是 ebp 寄存器）保存调用者的 SP 寄存器值，同时也会在 .debug_frame 中产生一条记录，存储当前调用对应的通用寄存器的值。这种方式不会产生任何性能损失，因为 .debug_frame 只会被 GDB 解析，并不会被程序加载。.eh_frame 的功能与此类似但可以保存源代码信息。
+
+- .debug_frame 的主要作用是：不仅可以恢复 SP 寄存器链，还可以恢复每个链节点的<u>通用寄存器</u>的信息；
+- .eh_frame 的主要作用是：拥有 .debug_frame 的功能，同时还能恢复源代码信息。
+
+## 静态、动态重定位
+
+静态重定位和动态重定位是针对不同的 elf 文件进行的：
+
+- 静态重定位：针对可重定位文件（.o），静态链接器（ld）的工作之一，用引用符号的地址去修复使用该符号的指令；
+- 动态重定位：针对共享目标文件（.so），动态链接器的工作之一，用引用符号的地址去修复 GOT 表；
+
+无论是静态重定位还是动态重定位，本质上都是根据重定位表对代码进行修复。使用以下代码作为 app 示例进行说明：
+
+```c
+static long a = 10;
+static long b = 20;
+static long c = 1;
+static long total;
+typedef void (*print) (const char *fmt, ...);
+extern void consoleline (const char *fmt, ...);
+void main ()
+{
+    print log = (print)0x4008633c;
+    log("a=%d, b=%d, c=%d", a, b, c);
+    if (a)
+    {
+        total = a;
+    }
+    if (b)
+    {
+        total = b;
+    }
+    if (c)
+    {
+        total = c;
+    }
+    consoleline("hello there, totle=%d", total);
+}
+```
+
+**静态重定位**
+
+以 gcc 编译器为例，可以使用以下命令编译生成重定位文件：
+
+```shell
+aarch64-none-linux-gnu-gcc -r -T link.lds -o kapp.elf main.c
+```
+
+参数 `-r` 是用于传递给链接器，生成重定位文件（.o），重定位文件也可以指定链接脚本，链接器会<u>初步</u>将 elf 编译到对应的地址，但是代码中所有引用全局变量的地方，都不会进行计算。以读取变量 a 的代码为例：
+
+```shell
+Disassembly of section .text:
+0000000000040000 <main>:
+    ...
+   40014:	90000000 	adrp x0, 40128 <a> # 计算变量a离该跳指令的距离在第n个4k页中（0x40128 & ~0xfff)
+   40018:	91000000 	add	x0, x0, #0x0   # 变量a在第n个4k也中的偏移，add的立即数正好是2^12=4k，因此这里 adrp和add形成一个组合
+   4001c:	f9400001 	ldr	x1, [x0]
+
+Disassembly of section .data:
+0000000000040128 <a>:
+   40128:	0000000a 	udf	#10
+   4012c:	00000000 	udf	#0
+    ...
+
+Disassembly of section .bss:
+0000000000040140 <total>:
+	...
+```
+
+我们看到第 4 行的 adrp 指令和第 5 行的 add 指令的立即数部分都是 0（虽然 adrp 指令修复后依旧是 0），这就是重定位文件，所有对全局变量引用的地方，都不会被计算，只有生成可执行文件时才会被计算，当然我们也无所谓连接器是否计算，因为我们会将 elf 加载到其他的地址，因此还是需要对这些地方进行定位修复，修复方法是根据重定位表进行：
+
+```shell
+Relocation section '.rela.text' at offset 0x358 contains 31 entries:
+  Offset          Info           Type           Sym. Value      Sym. Name + Addend
+000000000014  0002:00000113 R_AARCH64_ADR_PRE 0000000000000000 .data + 0
+000000000018  0002:00000115 R_AARCH64_ADD_ABS 0000000000000000 .data + 0
+     ...
+```
+
+重定位表的 Info 列是由 2 部分组成，符号下标和重定位类型，如行 3 中符号下标为 0002，意思是 .rela.text 节的 sh_link 字段值指定的节中的第 2 个条目，因此我们需要看一下节头表：
+
+```shell
+Section Headers:
+  [Nr] Name         Type       Address           Offset    Size              EntSize          Flags  Link  Info  Align
+  [ 0]              NULL       0000000000000000  00000000  0000000000000000  0000000000000000           0     0     0
+  [ 1] .text        PROGBITS   0000000000040000  00000040  0000000000000126  0000000000000000  AX       0     0     8
+  [ 2] .rela.text   RELA       0000000000000000  00000358  00000000000002e8  0000000000000018   I       5     1     8
+  [ 3] .data        PROGBITS   0000000000040128  00000168  0000000000000018  0000000000000000  WA       0     0     8
+  [ 4] .bss         NOBITS     0000000000040140  00000180  0000000000000008  0000000000000000  WA       0     0     8
+  [ 5] .symtab      SYMTAB     0000000000000000  00000180  0000000000000198  0000000000000018           6    13     8
+  [ 6] .strtab      STRTAB     0000000000000000  00000318  000000000000003d  0000000000000000           0     0     1
+  [ 7] .shstrtab    STRTAB     0000000000000000  00000640  0000000000000031  0000000000000000           0     0     1
+```
+
+在第 5 行就是 .rela.text 的节头，其中 Link 列的值为 5 表示 .rela.text 节所引用的符号表为 .symtab ，那我们看一下 .symtab 的第 0002 项是什么：
+
+```shell
+Symbol table '.symtab' contains 17 entries:
+   Num:    Value          Size Type    Bind   Vis      Ndx Name
+     0: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT  UND 
+     1: 0000000000000000     0 SECTION LOCAL  DEFAULT    1 .text
+     2: 0000000000000000     0 SECTION LOCAL  DEFAULT    3 .data
+     3: 0000000000000000     0 SECTION LOCAL  DEFAULT    4 .bss
+     ...
+```
+
+可以看到 0002 对应的符号是 .data ，什么？.data 有不是一个变量，为什么要修复它？其实确定是什么符号我们还要关注一个偏移量（Addend），而重定位项中的 `.data + 0` 这个 0 就表示偏移量（即重定位项中的 Addend），那么这就表示引用的符号位于 .data 符号地址的 0 偏移处，我们知道 .data 节是保存全局变量的，那我们看看 0 偏移处是什么变量：
+
+```shell
+Disassembly of section .data:
+0000000000040128 <a>:
+   40128:	0000000a 	udf	#10
+   4012c:	00000000 	udf	#0
+    ...
+```
+
+没错就是变量 a，好的至此我们已经找到了代码引用的变量地址，如果 .data 节没有被加载到内存的 0x40128 处，则引用全局变量的代码需要被修复，那这个代码在什么地方呢？我们则需要看重定位表的 Offset ，它指定了需要修复的地址在关联节中的偏移，这个关联节则需要看 .rela.text 节的 sh_info 字段，由上面的节表可以看到 .rela.text 的 Info 值为 1，则表示需要修复的节为 .text ，在重定位项中的 Offset 为 0x000000000014，那么实际的待修复地址为 .text(0x40000) + 0x000000000014 = 0x40014，当然如果 .text 节被加载的地址不是 0x40000 则用被加载的地址加上 0x000000000014 这个偏移就可以了。
+
+```shell
+Relocation section '.rela.text' at offset 0x358 contains 31 entries:
+  Offset          Info           Type           Sym. Value      Sym. Name + Addend
+000000000014  0002:00000113 R_AARCH64_ADR_PRE 0000000000000000 .data + 0
+000000000018  0002:00000115 R_AARCH64_ADD_ABS 0000000000000000 .data + 0
+     ...
+# 重定位表 (重复复制上面的内容，方便阅读)
+```
+
+现在已经知道需要修复的地址（指令）和待修复指令所引用的符号了，那么接下来就是需要知道以何种方式去修复它，因此我们需要关注重定位项中的 Info 字段的另一部分：“重定位类型”，第 3 行显示重定位类型为 0x113，这里需要注意，不同的架构的重定位类型是不一样的，例如 x86 和 arm 对 0x113 的解释是不一样的，这就需要祭出架构相关的 abi 文档了，它里面详细描述了重定位类型以及对应的修复方法（[aaelf64.pdf](https://github.com/ARM-software/abi-aa/blob/main/legacy-documents/aaelf64/ihi0056_G/IHI0056G_2020Q2_aaelf64.pdf)）：
+
+![image-20240919150828578](figures/questions/image-20240919150828578.png)
+
+以 0x115 为例，它的修复方法是将引用的符号地址（S + A = .data + 0）的 bit[11:0] 写入到 add 指令的立即数部分，好吧我们还得去看 add 指令的立即数部分。
+
+![image-20240926173519882](figures/questions/image-20240926173519882.png)
+
+可以看到 add 指令的立即数部分是 bit[21:10]，因此我们就是要将重定位后的 a 变量的地址的 bit[11:0] 写入到待修复指令的 bit[21:10] 即可。这就是修复的全过程，看上去复杂，其实一点都不简单，啊不，其实也挺简单的。
+
+静态重定位的不好在于它是玩玩全全要实现链接器的重定位功能，重定位类型多的可怕，那有没有一种与架构无关的重定位方法呢？有的那就是动态重定位。
+
+**动态重定位**
+
+以 gcc 编译器为例，可以使用以下命令编译生成共享目标文件：
+
+```shell
+aarch64-none-linux-gnu-gcc -nostdlib -fPIC -shared -T link.lds -o kapp.elf main.c
+```
+
+其中 -nostdlib 表示不链接标准库，-fPIC 表示生成位置无关码。以这种方式编译出来的代码，程序内的已知符号的引用都是使用相对跳转，链接器自己生成中间跳转表，因此这段代码加载到内存中的任何位置都能运行，不需要对引用已知符号的地方进行修复。
+
+但是对于未知符号的引用（如 OS 内部的符号）则需要修复，但修复方式有所不同，我们知道动态链接的方式与静态链接有很大的不同，动态链接可以做到与架构无关，因为所有的架构都使用 .got 的方式进行外部符号引用，.got 其实就是一张外部符号地址表，里面记录了所有引用的外部符号的地址，程序内部引用外部符号，也是先加载 .got 对应的项，因此我们只需要将重定位后的外部符号地址，填写到 .got 中对应的位置即可。
+
+与静态链接一样，还是使用重定位表进行修复，只不过这次修复的目标不再是指令，而是 .got 表项，因此我们修复时也不需要什么是 .got 表，直接按照静态链接的方式，将新的外部符号地址填写到待修复的地方即可，简单粗暴。
+
+## 告诉编译器已知符号的地址
+
+我们编写的 app 是如何引用 matrix 系统中的符号的？不同的编译器有不同的方法。
+
+**gcc**
+
+gcc 编译器可以使用 `--defsym=symbol=expression` 选项告诉链接器已知符号的地址，例如告诉链接器 consoleline 符号地址为 0x4008624c：
+
+```shell
+aarch64-none-linux-gnu-gcc -r -T link.lds -Wl,--defsym,consoleline=0x4008624c -o kapp.elf main.c
+```
+
+也可以在链接脚本中指定符号的地址：
+
+```shell
+consoleline = 0x000000004008624c; # 告诉链接器 consoleline 的符号地址
+ENTRY(main)
+SECTIONS
+{
+    ...
+}
+```
+
+**arm compiler 6**
+
+arm linker 链接器可以使用 `--symdefs=filename` 选项指定一个文件，该文件中保存了所有外部符号的地址信息。==这个我还没有实验过==。
+
 # Cortex-M4 移植记录
 
 本小节主要记录 Matrix 操作系统代码移植 Cortex-M4 过程中遇到的一些问题。
@@ -556,7 +772,7 @@ push {r4, pc, lr, r12, r3, r2, r1, r0}
 pop {pc, lr, r12, r3, r2, r1, r0} # pop 指令不能对 SP 进行操作
 ```
 
-## AC6 代码不对警告（）
+## AC6 代码不对警告（A1581W）
 
 AC6 的汇编代码如果尺寸不对齐，编译器会自动补齐并发出警告：
 
