@@ -4,8 +4,7 @@
 #include "mxsetup.h"
 
 /* default start address of kapp memory map */
-// #define MX_ELFLOADER_STARTADDR KPROCESS_APP_STARTADDR
-#define MX_ELFLOADER_STARTADDR 0x40000
+#define MX_ELFLOADER_STARTADDR KPROCESS_APP_STARTADDR
 
 /**
  * function [ mx_elfloader_relx_repair ] implementation
@@ -14,7 +13,8 @@
  *      @param repaddr: the code address which need to repair
  *      @param symaddr: the symbol address which use to repair
  *      @return: the result of repair operation
- * @desc: this function implement by arch/abi
+ * @desc: relocation table repair
+ * @note: this function implement by arch/abi
  */
 extern mx_bool_t mx_elfloader_relx_repair (mx_usize_t type, mx_addr_t repaddr, mx_addr_t symaddr);
 

@@ -1,12 +1,15 @@
 -include common.mk
 
 #
-# Input arguments:
-#	@(CC)				- C compiler
-#	@(LD)				- C linker
+# APP input arguments:
 #	@(KAPP_ROOTPATH)	- The output path of kernel application for compiler
 #	@(KAPP_SRCDIRS)		- The full path of source files (.c .s .S)
 #	@(KAPP_INCDIRS)		- The full path of header files (.h)
+# Board input arguments:
+#	@(CC)				- C compiler
+#	@(LD)				- C linker
+#	@(KAPP_CFLAGS)		- C compiler flags
+#	@(KAPP_LFLAGS)		- C linker flags
 # Optional input arguments:
 #	@(KAPP_TARGET)		- The final object file name, exclude path
 #	@(V)				- Silent of not (pass by commandline)
@@ -26,6 +29,7 @@ endif
 
 # -------- makefile's arguments
 _V					:= 0
+_O					:= -O0 -g
 SILENT				 = @
 CMSG				 = @echo BUILD: $<
 LMSG				 = @echo Generated: $@
@@ -39,6 +43,10 @@ endif
 ifeq ($(_V), 1)
 	SILENT	 		 =
 	CMSG	 		 =
+endif
+
+ifeq ("$(origin O)", "command line")
+	_O		:= -O$(O)
 endif
 
 # -------- generate target file full path
@@ -57,11 +65,10 @@ OBJS				:= $(patsubst $(KAPP_ROOTPATH)/%.s, $(KAPP_OUTPUT)/%.o, $(OBJS))
 OBJS				:= $(patsubst $(KAPP_ROOTPATH)/%.S, $(KAPP_OUTPUT)/%.o, $(OBJS))
 
 # make include
-I			:= $(foreach dir, $(INCDIRS), -I$(dir))
+I					:= $(foreach dir, $(INCDIRS), -I$(dir))
 
 # compiler arguments
-KAPP_CFLAGS			:= -c -O1
-KAPP_LFLAGS			:= -r -T$(ROOTPATH)/kprocess/link.lds
+KAPP_CFLAGS			+= $(_O)
 
 # -------- rules
 $(KAPP_OUTPUT)/$(KAPP_TARGET).elf : $(OBJS)

@@ -22,32 +22,42 @@ export INCDIRS		:=  $(BOARD_PATH)		\
 						$(BOARD_PATH)/drv	\
 						$(BOARD_PATH)/lib	\
 						$(BOARD_PATH)/test
-
 # meta
 export META_FILEPATH	:= $(BOARD_PATH)
 export META_INCPATH		:= $(BOARD_PATH)
+
+# set default target
+.DEFAULT_GOAL 		:= ALL
+
+# -------- kernel process rules
+export KAPP_CFLAGS	:= -c
+export KAPP_LFLAGS	:= -r -T$(PROJPATH)/kprocess/link.lds -T$(OUTPUT)/$(TARGET).sym
+# export os's symbol
+define export_sym
+	@nm -g $(OUTPUT)/$(TARGET).elf | awk '$$2=="T" && $$3 != "main" && $$3 != "__start" {print $$3 " = 0x" $$1 ";"}' > $(OUTPUT)/$(TARGET).sym
+endef
+
+kapp:
+	@$(MAKE) -C $(PROJPATH) kapp
+
+kapp-clean:
+	@$(MAKE) -C $(PROJPATH) kapp-clean
 
 # -------- kernel rules
 ALL:
 	$(MAKE) -C $(PROJPATH)
 	@$(OBJCOPY) -O binary $(OUTPUT)/$(TARGET).elf $(OUTPUT)/$(TARGET).bin
 	@$(OBJDUMP) -D $(OUTPUT)/$(TARGET).elf > $(OUTPUT)/$(TARGET).dump
-
-# -------- kernel process rules
-kapp:
-	$(MAKE) -C $(PROJPATH) kapp
-
-kapp-clean:
-	$(MAKE) -C $(PROJPATH) kapp-clean
+	$(call export_sym)
 
 # -------- pseudo target
 .PHONY: menuconfig clean distclean
 
 menuconfig:
-	$(MAKE) -C $(PROJPATH) menuconfig
+	@$(MAKE) -C $(PROJPATH) menuconfig
 clean:
-	$(MAKE) -C $(PROJPATH) clean
+	@$(MAKE) -C $(PROJPATH) clean
 distclean:
-	$(MAKE) -C $(PROJPATH) distclean
+	@$(MAKE) -C $(PROJPATH) distclean
 help:
-	$(MAKE) -C $(PROJPATH) help
+	@$(MAKE) -C $(PROJPATH) help

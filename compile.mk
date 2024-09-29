@@ -1,14 +1,4 @@
 -include common.mk
--include arch/config.mk
--include portable/config.mk
--include system/config.mk
--include utils/config.mk
--include task/config.mk
--include driver/config.mk
--include itc/config.mk
--include memory/config.mk
--include shell/config.mk
--include kprocess/config.mk
 
 #
 # Input arguments:
@@ -24,6 +14,9 @@
 #	@(TARGET)	- The final object file name, exclude path
 #	@(V)		- Silent of not (pass by commandline)
 #	@(O)		- Optimization level (pass by commandline)
+# Optional Callback functions:
+#	CB_COMPILE(target, depend)	- Called every time after compilation
+#	CB_LINK(target, depend)		- Called after linker
 #
 
 # -------- parameters checkout
@@ -88,26 +81,31 @@ CFLAGS		+= $(_O)
 $(OUTPUT)/$(TARGET).elf : $(OBJS)
 	$(SILENT) $(LD) $(LFLAGS) -o $@ $^
 	$(LMSG)
+	$(call CB_LINK, $@, $^)
 
 $(OUTPUT)/%.o : %.c
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)
 	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+	$(call CB_COMPILE, $@, $<)
 
 $(OUTPUT)/%.o : %.cpp
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)
 	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+	$(call CB_COMPILE, $@, $<)
 
 $(OUTPUT)/%.o : %.s
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)
 	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+	$(call CB_COMPILE, $@, $<)
 
 $(OUTPUT)/%.o : %.S
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)
 	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+	$(call CB_COMPILE, $@, $<)
 
 # -------- pseudo target
 .PHONY: help

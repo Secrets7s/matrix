@@ -2,6 +2,11 @@
 #include "elf64.h"
 #include "bit.h"
 
+/**
+ * calcute the memory size of elf that it need
+ * @param elf: the elf binary
+ * @return: memory size
+ */
 mx_usize_t mx_elfloader_memsize (mx_uint8_pt elf)
 {
     mx_usize_t ret = 0;
@@ -16,6 +21,12 @@ mx_usize_t mx_elfloader_memsize (mx_uint8_pt elf)
     return ret;
 }
 
+/**
+ * load elf to the specified address
+ * @param elf: the elf binary
+ * @param addr: the address that the elf load to
+ * @return: the entry point of the elf
+ */
 kmain_t mx_elfloader (mx_uint8_pt elf, mx_void_pt addr)
 {
     mx_elf64_analysis_t analysis;

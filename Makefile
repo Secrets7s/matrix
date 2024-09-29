@@ -45,10 +45,10 @@ $(KCONFIG):
 
 # -------- kernel process rules
 kapp:
-	$(MAKE) -f kprocess.mk
+	@$(MAKE) -f kprocess.mk
 
 kapp-clean:
-	$(MAKE) -f kprocess.mk clean
+	@$(MAKE) -f kprocess.mk clean
 
 # -------- pseudo target
 .PHONY: menuconfig clean distclean help

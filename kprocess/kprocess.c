@@ -1,6 +1,11 @@
 #include "kprocess.h"
 #include "elfloader.h"
 
+/**
+ * execute a kernel process application (elf)
+ * @param elf: the elf binary
+ * @return: whether the application was successfully executed
+ */
 mx_bool_t mx_kprocess_exec (mx_uint8_pt elf)
 {
     mx_bool_t ret = mx_false;
