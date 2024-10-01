@@ -29,26 +29,21 @@ export META_INCPATH		:= $(BOARD_PATH)
 # set default target
 .DEFAULT_GOAL 		:= ALL
 
-# -------- kernel process rules
-export KAPP_CFLAGS	:= -c
-export KAPP_LFLAGS	:= -r -T$(PROJPATH)/kprocess/link.lds -T$(OUTPUT)/$(TARGET).sym
-# export os's symbol
-define export_sym
-	@nm -g $(OUTPUT)/$(TARGET).elf | awk '$$2=="T" && $$3 != "main" && $$3 != "__start" {print $$3 " = 0x" $$1 ";"}' > $(OUTPUT)/$(TARGET).sym
-endef
-
-kapp:
-	@$(MAKE) -C $(PROJPATH) kapp
-
-kapp-clean:
-	@$(MAKE) -C $(PROJPATH) kapp-clean
-
 # -------- kernel rules
 ALL:
 	$(MAKE) -C $(PROJPATH)
 	@$(OBJCOPY) -O binary $(OUTPUT)/$(TARGET).elf $(OUTPUT)/$(TARGET).bin
 	@$(OBJDUMP) -D $(OUTPUT)/$(TARGET).elf > $(OUTPUT)/$(TARGET).dump
-	$(call export_sym)
+	@nm -g $(OUTPUT)/$(TARGET).elf | awk '$$2=="T" && $$3 != "main" && $$3 != "__start" {print $$3 " = 0x" $$1 ";"}' > $(OUTPUT)/$(TARGET).sym
+
+# -------- kernel process rules
+export KAPP_CFLAGS	:= -c
+export KAPP_LFLAGS	:= -r -T$(PROJPATH)/kprocess/link.lds -T$(OUTPUT)/$(TARGET).sym
+kapp:
+	@$(MAKE) -C $(PROJPATH) kapp
+
+kapp-clean:
+	@$(MAKE) -C $(PROJPATH) kapp-clean
 
 # -------- pseudo target
 .PHONY: menuconfig clean distclean

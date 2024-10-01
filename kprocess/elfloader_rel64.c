@@ -43,7 +43,7 @@ kmain_t mx_elfloader (mx_uint8_pt elf, mx_void_pt addr)
     }
     /* load elf to memory */
     mx_elf64_shdr_foreach(&analysis, shdr, {
-        if (GETMSK(shdr->sh_flags, ELF64_SHDR_SH_FLAGS_ALLOC_MASK))
+        if (GETMSK(shdr->sh_flags, ELF64_SHDR_SH_FLAGS_ALLOC_MASK) && shdr->sh_type != ELF64_SHDR_SH_TYPE_NOBITS)
         {
             if (shdr->sh_addr >= MX_ELFLOADER_STARTADDR)
             {
