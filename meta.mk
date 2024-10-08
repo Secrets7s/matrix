@@ -15,6 +15,7 @@ META_FILEPATH			+= $(META_PROJPATH)/system
 META_FILEPATH			+= $(META_PROJPATH)/task
 META_FILEPATH			+= $(META_PROJPATH)/utils
 META_FILEPATH			+= $(META_PROJPATH)/kprocess
+META_FILEPATH			+= $(META_PROJPATH)/testbench
 
 #### Meta include header files path
 META_INCPATH			+= $(META_PROJPATH)/portable

@@ -1,0 +1,17 @@
+#
+# TestBench Correlation
+#
+
+menuconfig USE_TESTBENCH
+    bool "TestBench Support"
+    default n
+    if USE_TESTBENCH
+        config USE_KPROCESS_TB
+            bool "Kprocess Test"
+            default y
+            depends on USE_KPROCESS && USE_SHELL
+        config USE_MUTEX_TB
+            bool "Mutex Test"
+            default y
+            depends on USE_SHELL
+    endif

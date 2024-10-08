@@ -9,6 +9,7 @@
 -include memory/config.mk
 -include shell/config.mk
 -include kprocess/config.mk
+-include testbench/config.mk
 
 # standard color definition
 SGI_YELL	:= \033[33m

@@ -14,14 +14,12 @@ export LFLAGS		:= -Map $(OUTPUT)/$(TARGET).map -T$(BOARD_PATH)/link.lds
 # source file path
 export SRCDIRS		:=  $(BOARD_PATH)/src	\
 						$(BOARD_PATH)/drv	\
-						$(BOARD_PATH)/lib	\
-						$(BOARD_PATH)/test
+						$(BOARD_PATH)/lib
 # header file path
 export INCDIRS		:=  $(BOARD_PATH)		\
 						$(BOARD_PATH)/src	\
 						$(BOARD_PATH)/drv	\
-						$(BOARD_PATH)/lib	\
-						$(BOARD_PATH)/test
+						$(BOARD_PATH)/lib
 # meta
 export META_FILEPATH	:= $(BOARD_PATH)
 export META_INCPATH		:= $(BOARD_PATH)
