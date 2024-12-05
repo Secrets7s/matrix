@@ -8,8 +8,10 @@ OBJDUMP				:= aarch64-none-linux-gnu-objdump
 OBJCOPY				:= aarch64-none-linux-gnu-objcopy
 export TARGET		:= matrix
 export CC			:= aarch64-none-linux-gnu-gcc
+export AS			:= aarch64-none-linux-gnu-gcc
 export LD			:= aarch64-none-linux-gnu-ld
 export CFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd
+export SFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd
 export LFLAGS		:= -Map $(OUTPUT)/$(TARGET).map -T$(BOARD_PATH)/link.lds
 # source file path
 export SRCDIRS		:=  $(BOARD_PATH)/src	\
