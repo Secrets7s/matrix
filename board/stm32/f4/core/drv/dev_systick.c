@@ -22,14 +22,18 @@ static void systick_intr_handler (mx_void_pt param)
 
 static mx_device_ops_t ops = { /* no operations */ };
 
+static mx_device_data_t devdata = {
+    .name = "systick",
+    .drvname = ""
+};
+
 void device_systick_init ()
 {
     /* register systick device to system */
-    mx_device_mount(&dev_systick, "systick", &ops, mx_null);
+    mx_device_mount(&dev_systick, &devdata, &ops);
     /* register systick interrupt handler to system */
     mx_interrupt_register("systick-int15", SYSTICK_INTR_ID, systick_intr_handler, mx_null);
     /* configure and start the systick of cortex-me, 1ms */
     SysTick_Config(SystemCoreClock / 1000);
-    
 }
 MX_BOARDINIT_EXPORT(device_systick_init, 1);

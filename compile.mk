@@ -3,10 +3,12 @@
 #
 # Input arguments:
 #	@(CC)		- C compiler
-#	@(LD)		- C linker
+#	@(AS)		- ASM compiler
+#	@(LD)		- Object linker
 #	@(OUTPUT)	- The output path for compiler
 #	@(CFLAGS)	- C compiler flags
-#	@(LFLAGS)	- C linker flags
+#	@(SFLAGS)	- ASM compiler flags
+#	@(LFLAGS)	- Object linker flags
 #	@(SRCDIRS)	- The full path of source files (.c .s .S)
 #	@(INCDIRS)	- The full path of header files (.h)
 #	@(IGNORES)	- The list of ignore files
@@ -25,6 +27,9 @@ $(error CC should not be null)
 endif
 ifeq ($(LD),)
 $(error LD should not be null)
+endif
+ifeq ($(AS),)
+$(error AS should not be null)
 endif
 ifeq ($(OUTPUT),)
 $(error OUTPUT should not be null)
@@ -76,6 +81,7 @@ I			:= $(foreach dir, $(INCDIRS), -I$(dir))
 
 # compiler arguments
 CFLAGS		+= $(_O)
+SFLAGS		+= $(_O)
 
 # -------- rules
 $(OUTPUT)/$(TARGET).elf : $(OBJS)
@@ -95,16 +101,16 @@ $(OUTPUT)/%.o : %.cpp
 	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
 	$(call CB_COMPILE, $@, $<)
 
-$(OUTPUT)/%.o : %.s
-	$(CMSG)
-	$(SILENT) mkdir -p $(@D)
-	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
-	$(call CB_COMPILE, $@, $<)
-
 $(OUTPUT)/%.o : %.S
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)
-	$(SILENT) $(CC) $(CFLAGS) $(I) -o $@ $<
+	$(SILENT) $(AS) $(SFLAGS) $(I) -o $@ $<
+	$(call CB_COMPILE, $@, $<)
+
+$(OUTPUT)/%.o : %.s
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(AS) $(SFLAGS) $(I) -o $@ $<
 	$(call CB_COMPILE, $@, $<)
 
 # -------- pseudo target

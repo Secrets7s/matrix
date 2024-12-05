@@ -923,3 +923,35 @@ Cortex-m4 系统中是不能通过指令操作 EPSR 寄存器的（EPSR 是 PSR 
 
 针对这个问题，只能采取关全局中断保护，避免 A 线程在运行时被中断切换至 B 线程。那上面为什么说只能是被中断切换，有没有可能是 A 线程主动让出呢？答案是不可能，因为 LDREX - STREX 操作一般都是放在一个函数内完成的，非中断切换具有函数不可拆分特性，也就是必须等 LDREX - STREX 操作完成退出函数之后才能调用线程让出函数。
 
+## bin 和 ihex
+
+使用 objcopy 命令将 .elf 转化为机器 ”机器代码“ 时，通常有两种格式选择：binary/ihex，两者的具体区别在于 binary 是纯机器编码，而 ihex 是文本文件，目的是解决间 **间隙** 问题，具体内容见 《编译工具链综合学习笔记.docx》。
+
+## Windows 的 Makefile 不区分大小写
+
+Windows 和 Linux 文件系统的一大区别是文件系统是否区分大小写，Windows 系统是不缺分大小写的，因此在 Linux 下编译没问题的 Makefile 脚本在 Windows 下就会出问题：
+
+```makefile
+# 规则 1
+$(OUTPUT)/%.o : %.s
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(AS) $(SFLAGS) $(I) -o $@ $<
+	$(call CB_COMPILE, $@, $<)
+# 规则 2
+$(OUTPUT)/%.o : %.S
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(AS) $(SFLAGS) $(I) -o $@ $<
+	$(call CB_COMPILE, $@, $<)
+```
+
+当有一个 `.S` 的文件进行规则匹配时，会匹配到 `规则 1` 上，原因是 `规则 1` 写在 `规则 2` 的前面，因此最终生成的命令是：
+
+```
+armclang --target=arm-arm-none-eabi -mcpu=cortex-m4 atom.o atom.s
+```
+
+这里原本 `atom.S` 的文件名变成了 `atom.s` ，这就很有问题，因为这会导致 armclang 不识别汇编文件中的宏（只有 `.S` 文件中可以存在宏）。
+
+我目前的解决方案是将 `规则 2` 写到 `规则 1` 的前面，后续再优化吧。

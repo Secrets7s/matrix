@@ -1,22 +1,21 @@
 #ifndef __ASSERT_H
 #define __ASSERT_H
 #include "mxsetup.h"
-#include "ansi.h"
 
 extern void consoleline (const char *fmt, ...);
 
 #ifdef USE_ASSERT
 #define assert_true(cond) { \
     if (!(cond)) {    \
-        consoleline(fcolor4b(BrightBlack)"[ASSERTED] in file: %s:%d", __FILE__, __LINE__);    \
-        consoleline("           "#cond SGR(0));     \
+        consoleline("[ASSERTED] in file: %s:%d", __FILE__, __LINE__);    \
+        consoleline("           "#cond);     \
         while (mx_true) { /* block here */ }    \
     }   \
 }
 #define assert_false(cond) { \
     if ((cond)) {    \
-        consoleline(fcolor4b(BrightBlack)"[ASSERTED] in file: %s:%d", __FILE__, __LINE__);    \
-        consoleline("           "#cond SGR(0));     \
+        consoleline("[ASSERTED] in file: %s:%d", __FILE__, __LINE__);    \
+        consoleline("           "#cond);     \
         while (mx_true) { /* block here */ }    \
     }   \
 }

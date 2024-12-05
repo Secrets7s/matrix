@@ -14,7 +14,7 @@ mx_ringbuffer_t rbuf;           // receive ringbuffer
 mx_uint8_t buf[UART2_BUF_SIZE];
 volatile mx_bool_t wflag = mx_false;       // wait flag
 
-static mx_bool_t uart2_open (mx_device_pt pdev)
+static mx_err_t uart2_open (mx_device_pt pdev)
 {
     /* GPIO configuration */
     GPIO_InitTypeDef GPIO_InitStructure;
@@ -57,14 +57,13 @@ static mx_bool_t uart2_open (mx_device_pt pdev)
     NVIC_InitStructure.NVIC_IRQChannelSubPriority = 3;
     NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
     NVIC_Init(&NVIC_InitStructure);
-    return mx_true;
+    return EOK;
 }
 
-static mx_bool_t uart2_close (mx_device_pt pdev)
+static void uart2_close (mx_device_pt pdev)
 {
     USART_Cmd(USART2, DISABLE);
     mx_ringbuffer_clear(&rbuf);
-    return mx_true;
 }
 
 static mx_size_t uart2_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
@@ -97,9 +96,9 @@ static mx_size_t uart2_write (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
     }
 }
 
-static mx_size_t uart2_ctrl (mx_device_pt pdev, mx_size_t ctrl, mx_void_pt arg)
+static mx_err_t uart2_ctrl (mx_device_pt pdev, mx_size_t ctrl, mx_void_pt arg)
 {
-    return DEV_EOK;
+    return EOK;
 }
 
 static mx_device_ops_t ops = {
@@ -127,6 +126,11 @@ static void uart2_intr_handler (mx_void_pt param)
 
 static mx_device_t dev_uart2;
 
+static mx_device_data_t devdata = {
+    .name = "uart2",
+    .drvname = ""
+};
+
 void device_uart_init ()
 {
     /* initialize semaphore */
@@ -136,6 +140,6 @@ void device_uart_init ()
     /* interrupt register */
     mx_interrupt_register("uart2-int54", 54, uart2_intr_handler, mx_null);
     /* register uart interrupt handler to system */
-    mx_device_mount(&dev_uart2, "uart2", &ops, mx_null);
+    mx_device_mount(&dev_uart2, &devdata, &ops);
 }
 MX_BOARDINIT_EXPORT(device_uart_init, 1);

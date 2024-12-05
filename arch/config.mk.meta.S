@@ -19,4 +19,12 @@ SRCDIRS		+= $(ROOTPATH)/arch/arm/armv8/abi
 
 #endif /* MX_ARCH_ARM_ARMV8 */
 
+/* arm/cortex-m4 */
+#ifdef MX_ARCH_ARM_CORTEXM4
+
+SRCDIRS     += $(ROOTPATH)/arch/arm/cortex-m4
+INCDIRS     += $(ROOTPATH)/arch/arm/cortex-m4
+
+#endif /* MX_ARCH_ARM_CORTEXM4 */
+
 IGNORES		+= $(ROOTPATH)/arch/arm/config.mk.meta.S

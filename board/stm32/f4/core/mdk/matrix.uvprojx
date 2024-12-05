@@ -449,6 +449,11 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\..\..\driver\interrupt.c</FilePath>
             </File>
+            <File>
+              <FileName>driver.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\driver\driver.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

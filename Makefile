@@ -20,14 +20,14 @@ endif
 
 # -------- variables
 # for compiler.mk
-export OUTPUT	:= $(BOARD_PATH)/build
+export OUTPUT	?= $(BOARD_PATH)/build
 # mxsetup.h and .config
 CONFIG			:= $(BOARD_PATH)/mxsetup.h
 KCONFIG			:= $(BOARD_PATH)/.config
 # for Kconfig tool to modify .config path
 export KCONFIG_CONFIG	:= $(KCONFIG)
 # default config folder name
-DEFCONFIG		:= $(BOARD_PATH)/defconfig
+DEFCONFIG		?= $(BOARD_PATH)/defconfig
 
 # -------- kernel rules
 $(OUTPUT)/$(TARGET).elf : $(CONFIG)

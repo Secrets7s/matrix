@@ -85,6 +85,7 @@ void mx_thread_schedule ()
         {
             /* FIXME: here need a better way to handle it */
             mx_uint8_t nouse[2048];
+            mx_interrupt_enable(enintr);    /* ISSUE: if interrupt cause thread switch during `mx_thread_switch` , and the target thread is still current ?? */
             mx_thread_switch((mx_void_pt)&nouse[2048], targettd->stack);
         }
         else
@@ -101,10 +102,10 @@ void mx_thread_schedule ()
                 }
             }
             /* do switch */
+            mx_interrupt_enable(enintr);    /* ISSUE: if interrupt cause thread switch during `mx_thread_switch` , and the target thread is still current ?? */
             mx_thread_switch(activetd->stack, targettd->stack);
         }
     }
-    mx_interrupt_enable(enintr);
 }
 
 /**
