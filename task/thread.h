@@ -26,10 +26,10 @@
  * @return: the descriptor of thread, never be mx_null
  * @note: it's a package for `mx_thread_mount`, but different from `mx_thread_create`
  */
-#define mx_thread_register(name, priority, tick, size, entry, param) ({   \
+#define mx_thread_register(name, priority, tick, stack_size, entry, param) ({   \
     static mx_thread_t _i_thread;    \
-    static mx_align_cpu mx_uint8_t _i_stack_buf[size];   \
-    mx_thread_mount(&_i_thread, name, priority, tick, _i_stack_buf, size, entry, param);  \
+    static mx_align_cpu mx_uint8_t _i_stack_buf[stack_size];   \
+    mx_thread_mount(&_i_thread, name, priority, tick, _i_stack_buf, stack_size, entry, param);  \
     &_i_thread;  \
 })
 
@@ -87,15 +87,23 @@ void mx_thread_schedule_interrupt (void);
 /* check whether do schedule in system timer interrupt */
 void mx_thread_timer_check ();
 /* mount a thread to the thread queue */
-void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_usize_t tick, mx_void_pt stack, mx_usize_t size, mx_thread_entry_t entry, mx_void_pt param);
+void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_usize_t tick,
+                      mx_void_pt stack, mx_usize_t size, mx_thread_entry_t entry, mx_void_pt param);
 /* start up a specified thread, this thread will run immediately if it priority higher than active thread */
 void mx_thread_start (mx_thread_pt thread);
+/* make current thread to sleep */
 void mx_thread_sleep (mx_usize_t ms);
+/* make the specified thread to BLOCK, which status is RUNING or READY or BLOKC */
 void mx_thread_suspend (mx_thread_pt pthread, mx_dlist_pt tls, mx_usize_t tick);
+/* make the specified thread from BLOCK to READY */
 void mx_thread_resume (mx_thread_pt pthread);
+/* make all of thread's status which in the specified list from BLOCK to READY */
 void mx_thread_resumeall (mx_dlist_pt list);
+/* kill a thread no matter what status it is in, change status to DEAD */
+void mx_thread_kill (mx_thread_pt pthread);
+/* exit the current thread */
 void mx_thread_exit (void);
-/* voluntarily give up the right to use the cpu, and it will find a higher priority thread or same priority than active thread to run */
+/* voluntarily give up the cpu slice */
 void mx_thread_concede (void);
 
 #endif

@@ -37,6 +37,16 @@ void mx_interrupt_enable (mx_bool_t isen)
 }
 
 /**
+ * chagne the global interrupt flag
+ * @param value: the value for `cpuintrd`
+ * @return void
+ */
+void mx_interrupt_flag_set (mx_bool_t value)
+{
+    cpuintrd = value;
+}
+
+/**
  * mark the interrupt already entried
  * @param context: the context the thread which is interrupted by called interrupt handle
  * @return: void

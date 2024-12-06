@@ -17,9 +17,9 @@
     mx_dlist_pt l;  \
     mx_bool_t flag = mx_true; \
     for (l = (sl); l != (sl) || ({mx_bool_t rf = flag; flag = mx_false; rf;}); l = l->next) {   \
-            __VA_ARGS__    \
-        }   \
-    }
+        __VA_ARGS__    \
+    }   \
+}
 
 /**
  * this function will iterate the specified double list (order -> prev)
@@ -30,9 +30,23 @@
     mx_dlist_pt l;  \
     mx_bool_t flag = mx_true; \
     for (l = (sl); l != (sl) || ({mx_bool_t rf = flag; flag = mx_false; rf;}); l = l->prev) {   \
-            __VA_ARGS__    \
-        }   \
-    }
+        __VA_ARGS__    \
+    }   \
+}
+
+/**
+ * this function will iterate the specified double list and the current node can be removed
+ * @prototype: void mx_dlist_foreach_removable (mx_dlist_pt, <l>, {...});
+ */
+#define mx_dlist_foreach_removable(sl, l, ...) {    \
+    mx_dlist_pt l;  \
+    mx_dlist_pt nl;  \
+    mx_bool_t flag = mx_true; \
+    for (l = (sl); l != (sl) || ({mx_bool_t rf = flag; flag = mx_false; rf;}); l = nl) {   \
+        nl = l->next;   \
+        __VA_ARGS__    \
+    }   \
+}
 
 /* double list definition */
 typedef struct mx_dlist

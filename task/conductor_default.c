@@ -153,6 +153,8 @@ void mx_conductor_chstat (mx_thread_pt pthread, mx_thread_status_t status)
     case MX_THREAD_STATUS_READY:
         if (pthread->status != MX_THREAD_STATUS_RUNING)
         {
+            /* remove from list (e.g. suspend list) */
+            mx_dlist_remove(&pthread->list);
             readylist_insert(pthread);
         }
         pthread->status = MX_THREAD_STATUS_READY;

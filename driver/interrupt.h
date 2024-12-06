@@ -43,6 +43,8 @@ typedef struct
 mx_bool_t mx_interrupt_disable (void);
 /* enable the interrupt of CPU and support function nest */
 void mx_interrupt_enable (mx_bool_t isen);
+/* chagne the global interrupt flag */
+void mx_interrupt_flag_set (mx_bool_t value);
 /* mark the interrupt already entried */
 void mx_interrupt_enter (mx_void_pt context);
 /* mark the interrupt already left, clear all flags */
