@@ -93,11 +93,11 @@ static mx_size_t uart0_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
         ucfg->wflag = mx_true;
         if (ucfg->rtimeout == 0)
         {
-            mx_semaphore_waitforever(&ucfg->sem, 0);
+            mx_semaphore_waitforever(&ucfg->sem);
         }
         else
         {
-            mx_semaphore_wait(&ucfg->sem, 0, ucfg->rtimeout);
+            mx_semaphore_wait(&ucfg->sem, ucfg->rtimeout);
         }
         cnt = mx_ringbuffer_count(&ucfg->rbuf);
     }
@@ -158,7 +158,7 @@ static void uart0_intr_handler (mx_void_pt param)
         if (ucfg->wflag)
         {
             ucfg->wflag = mx_false;
-            mx_semaphore_sign(&ucfg->sem, 0);
+            mx_semaphore_sign(&ucfg->sem);
         }
     }
 }
@@ -166,7 +166,7 @@ static void uart0_intr_handler (mx_void_pt param)
 void device_uart_init ()
 {
     /* initialize semaphore */
-    mx_semaphore_init(&uart0config.sem);
+    mx_semaphore_init(&uart0config.sem, 1, 0);
     /* initialize ringbuffer */
     mx_ringbuffer_init(&uart0config.rbuf, uart0config.buf, UART0_BUF_SIZE);
     
