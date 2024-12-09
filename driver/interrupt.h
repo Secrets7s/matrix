@@ -7,22 +7,42 @@
 #define MX_INTERRUPT_NUM INTERRUPT_NUM
 
 /**
- * function [ mx_interrupt_disable_row ] implementation
- * @prototype: void mx_interrupt_disable_row (void);
+ * function [ mx_interrupt_disable ] implementation
+ * @prototype: void mx_interrupt_disable (void);
  *      @param: void
  *      @return: void
  * @desc: disable all of the interrupts
  */
-extern void mx_interrupt_disable_row (void);
+extern void mx_interrupt_disable (void);
 
 /**
- * function [ mx_interrupt_enable_row ] implementation
- * @prototype: void mx_interrupt_enable_row (void);
+ * function [ mx_interrupt_enable ] implementation
+ * @prototype: void mx_interrupt_enable (void);
  *      @param: void
  *      @return: void
  * @desc: enable all of the interrupts
  */
-extern void mx_interrupt_enable_row (void);
+extern void mx_interrupt_enable (void);
+
+/**
+ * function [ mx_interrupt_disable_nest ] implementation
+ * @prototype: mx_usize_t mx_interrupt_disable_nest (void);
+ *      @param: void
+ *      @return: the interrupt state before closing the interrupt
+ * @desc: disable all of the interrupts and return the interrupt state before closing the interrupt
+ */
+extern mx_usize_t mx_interrupt_disable_nest (void);
+
+/**
+ * function [ mx_interrupt_enable_nest ] implementation
+ * @prototype: void mx_interrupt_enable_nest (mx_usize_t state);
+ *      @param state: the interrupt state that the mx_interrupt_disable return
+ *      @return: void
+ * @desc: recover the interrupt state that before called mx_interrupt_disable
+ */
+extern void mx_interrupt_enable_nest (mx_usize_t state);
+
+
 
 /**
  * interrupt handler definition
@@ -39,12 +59,6 @@ typedef struct
     mx_interrupt_handler_t handler;
 } mx_interrupt_t, *mx_interrupt_pt;
 
-/* disable the interrupt of CPU and support function nest */
-mx_bool_t mx_interrupt_disable (void);
-/* enable the interrupt of CPU and support function nest */
-void mx_interrupt_enable (mx_bool_t isen);
-/* chagne the global interrupt flag */
-void mx_interrupt_flag_set (mx_bool_t value);
 /* mark the interrupt already entried */
 void mx_interrupt_enter (mx_void_pt context);
 /* mark the interrupt already left, clear all flags */

@@ -1,7 +1,7 @@
 #include "matrix.h"
 #include "thread.h"
 
-/* default pstate of thread, DAIF not mask */
+/* default pstate of thread, DAIF not mask (means that the interrupt is enable) */
 #define DEFAULT_PSTATE  0x00000005U
 
 mx_void_pt mx_thread_stack_init (mx_void_pt stack, mx_usize_t size, mx_thread_entry_t entry,
