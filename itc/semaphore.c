@@ -14,7 +14,6 @@ void mx_semaphore_init (mx_semaphore_pt psem, mx_usize_t tcount, mx_usize_t vcou
     psem->vc = vcount;
     psem->ivc = tcount;
     psem->suspend = mx_null;
-    mx_atom_init(&psem->atom);
 }
 
 /**

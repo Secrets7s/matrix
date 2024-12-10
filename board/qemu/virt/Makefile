@@ -46,7 +46,7 @@ kapp-clean:
 	@$(MAKE) -C $(PROJPATH) kapp-clean
 
 # -------- pseudo target
-.PHONY: menuconfig clean distclean
+.PHONY: menuconfig clean distclean help run debug
 
 menuconfig:
 	@$(MAKE) -C $(PROJPATH) menuconfig
@@ -56,3 +56,8 @@ distclean:
 	@$(MAKE) -C $(PROJPATH) distclean
 help:
 	@$(MAKE) -C $(PROJPATH) help
+
+run:
+	@. ./qemu-virt-max-start.sh
+debug:
+	@. ./qemu-virt-max-debug.sh
