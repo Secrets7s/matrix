@@ -42,7 +42,7 @@ CONFIG_INTERRUPT_NUM=128
 # Portable Configuration
 #
 CONFIG_USE_ASSERT=y
-CONFIG_TIMER_PERIOD=200
+CONFIG_TIMER_PERIOD=1000
 
 #
 # Console Configuration

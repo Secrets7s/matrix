@@ -8,7 +8,7 @@
 
 #define UART2_BUF_SIZE 32
 
-static mx_usize_t rtimeout;     // read timeout (tick)
+static mx_usize_t rtimeout = 0; // read timeout (tick)
 static mx_semaphore_t wsem;     // write opeartion semaphore
 mx_ringbuffer_t rbuf;           // receive ringbuffer
 mx_uint8_t buf[UART2_BUF_SIZE];
@@ -53,8 +53,8 @@ static mx_err_t uart2_open (mx_device_pt pdev)
 
     /* Usart2 NVIC configuration */
     NVIC_InitStructure.NVIC_IRQChannel = USART2_IRQn;
-    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 3;
-    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 3;
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0;   // disabled preemption priority
+    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 0;          // the subpriority of interrupt are all set to 0
     NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
     NVIC_Init(&NVIC_InitStructure);
     return EOK;
@@ -73,7 +73,14 @@ static mx_size_t uart2_read (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
     if (cnt == 0)
     {
         wflag = mx_true;
-        mx_semaphore_waitforever(&wsem, 0);
+        if (rtimeout == 0)
+        {
+            mx_semaphore_waitforever(&wsem);
+        }
+        else
+        {
+            mx_semaphore_wait(&wsem, rtimeout);
+        }
         cnt = mx_ringbuffer_count(&rbuf);
     }
     if (cnt > 0)
@@ -98,7 +105,18 @@ static mx_size_t uart2_write (mx_device_pt pdev, mx_void_pt buf, mx_size_t size)
 
 static mx_err_t uart2_ctrl (mx_device_pt pdev, mx_size_t ctrl, mx_void_pt arg)
 {
-    return EOK;
+    mx_err_t ret = EERR;
+    switch (ctrl)
+    {
+    case 1: // read timeout configuration
+        rtimeout = (mx_usize_t)arg;
+        ret = EOK;
+        break;
+    
+    default:
+        break;
+    }
+    return ret;
 }
 
 static mx_device_ops_t ops = {
@@ -119,7 +137,7 @@ static void uart2_intr_handler (mx_void_pt param)
         if (wflag)
         {
             wflag = mx_false;
-            mx_semaphore_sign(&wsem, 0);
+            mx_semaphore_sign(&wsem);
         }
     }
 }
@@ -134,7 +152,7 @@ static mx_device_data_t devdata = {
 void device_uart_init ()
 {
     /* initialize semaphore */
-    mx_semaphore_init(&wsem);
+    mx_semaphore_init(&wsem, 1, 0);
     /* initialize ringbuffer */
     mx_ringbuffer_init(&rbuf, buf, UART2_BUF_SIZE);
     /* interrupt register */

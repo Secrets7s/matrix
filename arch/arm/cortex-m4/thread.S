@@ -4,6 +4,7 @@
  * thread cut-in implementation
  * @prototype: void mx_thread_switch (mx_void_pt from, mx_void_pt to);
  * FIXME: not implement the floating-point mode
+ * FIXME: 非中断上下文切换需要使用 pendsv 进行切换，通过非中断方式切换无法保证在切换的过程中不被中断打断
  * NOTE: actually we can implement it by PENDSV, here is just for fun
  */
 mx_thread_switch\

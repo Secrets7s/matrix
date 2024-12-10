@@ -46,7 +46,7 @@ ALL:
 	$(MAKE) -C $(PROJPATH) $@
 
 # -------- pseudo target
-.PHONY: menuconfig clean distclean
+.PHONY: menuconfig clean distclean help
 
 menuconfig:
 	@$(MAKE) -C $(PROJPATH) menuconfig
