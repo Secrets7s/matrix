@@ -16,7 +16,7 @@ void mx_mcurses_windsize ()
     console("%s", SCP CUP(999, 999) DSR RCP);
 }
 
-void mx_mcurses_move (mx_mcurses_direction dir, mx_usize_t cnt)
+void mx_mcurses_move (mx_mcurses_direction dir, mx_size_t cnt)
 {
     switch (dir)
     {
@@ -27,7 +27,7 @@ void mx_mcurses_move (mx_mcurses_direction dir, mx_usize_t cnt)
         }
         else if (cnt == 1)
         {
-            console(CUU());
+            console_puts(CUU());
         }
         else
         {
@@ -41,7 +41,7 @@ void mx_mcurses_move (mx_mcurses_direction dir, mx_usize_t cnt)
         }
         else if (cnt == 1)
         {
-            console(CUD());
+            console_puts(CUD());
         }
         else
         {
@@ -55,11 +55,11 @@ void mx_mcurses_move (mx_mcurses_direction dir, mx_usize_t cnt)
         }
         else if (cnt == 1)
         {
-            console(CUB());
+            console_puts(CUB());
         }
-        else
+        else if (cnt == MX_MCURSES_TOEND)
         {
-            console(_CR);
+            console_puts(_CR);
         }
         break;
     case MX_MCURSES_DIRECTION_RIGHT:
@@ -69,7 +69,7 @@ void mx_mcurses_move (mx_mcurses_direction dir, mx_usize_t cnt)
         }
         else if (cnt == 1)
         {
-            console(CUF());
+            console_puts(CUF());
         }
         else
         {
@@ -83,7 +83,7 @@ void mx_mcurses_goto (mx_usize_t line, mx_usize_t col)
 {
 }
 
-void mx_mcurses_delete (mx_mcurses_direction dir, mx_usize_t cnt)
+void mx_mcurses_delete (mx_mcurses_direction dir, mx_size_t cnt)
 {
     switch (dir)
     {
@@ -95,11 +95,11 @@ void mx_mcurses_delete (mx_mcurses_direction dir, mx_usize_t cnt)
         }
         else if (cnt == 1)
         {
-            console(CUB() DCH());
+            console_puts(CUB() DCH());
         }
-        else
+        else if (cnt == MX_MCURSES_TOEND)
         {
-            console(ED(1));
+            console_puts(ED(1));
         }
         break;
     case MX_MCURSES_DIRECTION_RIGHT:
@@ -110,11 +110,11 @@ void mx_mcurses_delete (mx_mcurses_direction dir, mx_usize_t cnt)
         }
         else if (cnt == 1)
         {
-            console(CUF() DCH());
+            console_puts(CUF() DCH());
         }
-        else
+        else if (cnt == MX_MCURSES_TOEND)
         {
-            console(ED(0));
+            console_puts(ED(0));
         }
         break;
     }
@@ -129,8 +129,8 @@ void mx_mcurses_delete (mx_mcurses_direction dir, mx_usize_t cnt)
 void mx_mcurses_insert (mx_string_pt str, mx_string_pt after)
 {
     mx_mcurses_delete(MX_MCURSES_DIRECTION_RIGHT, MX_MCURSES_TOEND);
-    console(str);
-    console(after);
+    console_puts(str);
+    console_puts(after);
 }
 
 void mx_mcurses_insertc (char c, mx_string_pt after)
@@ -155,5 +155,10 @@ void mx_mcurses_clearline ()
 
 void mx_mcurses_clear ()
 {
-    console(ED(2));
+    console_puts(ED(2));
+}
+
+void mx_mcurses_newline (void)
+{
+    console_puts(ENDL);
 }

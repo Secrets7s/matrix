@@ -1,4 +1,3 @@
-#include <stdarg.h>
 #include "console.h"
 #include "general.h"
 #include "mstring.h"
@@ -20,15 +19,10 @@
 #define LARGE       (1 << 6)    /* use 'ABCDEF' instead of 'abcdef' */
 #define ISDIGIT(c)  ((unsigned)((c) - '0') < 10)
 
-/* console info definition */
-static struct
-{
-    volatile mx_device_pt dev;
-    volatile mx_usize_t bufsize;
-} console_info = {
-    .dev = mx_null,
-    .bufsize = 0
-};
+/* the device for console */
+volatile mx_device_pt condev = mx_null;
+/* the buffer size for mx_vsnprintf */
+volatile mx_usize_t bufsize = 0;
 
 static inline int skip_atoi(const char **s)
 {
@@ -291,10 +285,17 @@ static char *print_number(char *buf,
     return buf;
 }
 
-mx_int32_t vsnprintft(char *buf,
-                  mx_usize_t size,
-                  const char *fmt,
-                  va_list args)
+/**
+ * generate a string to the specified buffer by format string ("string %d", var)
+ * @param buf: the buffer for output string
+ * @param size: the buffer size, maximum write (size-1) and the (size) is '\0'
+ * @param fmt: format string like ("string %d")
+ * @param args: variable parameter (va_list) s(string)
+ * @note: v(variadic arguments) n(number check)
+ * @return: the number of characters actually written to the buffer (not contain '\0'),
+ *          it can more then the buffer size so that need check
+ */
+mx_int32_t mx_vsnprintf(char *buf, mx_usize_t size, const char *fmt, va_list args)
 {
 #ifdef PRINTF_LONGLONG
     unsigned long long num = 0;
@@ -604,20 +605,20 @@ mx_int32_t vsnprintft(char *buf,
 /**
  * initialize console
  * @param devname: device name
- * @param bufsize: console buffer size
+ * @param obufsize: the output string buffer size
  * @return: void
  */
-void console_init (char* devname, mx_usize_t bufsize)
+void console_init (char* devname, mx_usize_t obufsize)
 {
     mx_device_pt dev = mx_device_get(devname);
     if (dev != mx_null)
     {
         mx_device_open(dev);
-        console_info.dev = dev;
+        condev = dev;
     }
-    if (bufsize)
+    if (obufsize)
     {
-        console_info.bufsize = bufsize;
+        bufsize = obufsize;
     }
 }
 
@@ -626,11 +627,11 @@ void console_init (char* devname, mx_usize_t bufsize)
  */
 mx_device_pt console_device ()
 {
-    return console_info.dev;
+    return condev;
 }
 
 /**
- * print a string on console
+ * print a string to console
  * @param fmt: string format
  * @param ...: pattern variable
  * @return: void
@@ -638,24 +639,26 @@ mx_device_pt console_device ()
 void console(const char *fmt, ...)
 {
     va_list args;
-    mx_usize_t bufsize = console_info.bufsize;
-    char outbuf[bufsize];
-    mx_device_pt dev = console_info.dev;
+    char outbuf[bufsize];   // index(bufsize-1) = '\0'
+    mx_device_pt dev = condev;
     if (dev != mx_null)
     {
         va_start(args, fmt);
-        mx_usize_t len = vsnprintft(outbuf, bufsize - 1, fmt, args);
-        if (len > bufsize - 1)
+        /* generate format string, the (bufsize - 1) is for '\0' */
+        mx_usize_t len = mx_vsnprintf(outbuf, bufsize, fmt, args);
+        va_end(args);
+        /* avoid overflow and cut '\0' */
+        mx_usize_t vbufsize = bufsize - 1;
+        if (len > vbufsize)
         {
-            len = bufsize - 1;        
+            len = vbufsize;
         }
         mx_device_write(dev, outbuf, len);
-        va_end(args);
     }
 }
 
 /**
- * print a string on console with new line
+ * print a string to console with new line
  * @param fmt: string format
  * @param ...: pattern variable
  * @return: void
@@ -663,26 +666,54 @@ void console(const char *fmt, ...)
 void consoleline (const char *fmt, ...)
 {
     va_list args;
-    mx_usize_t bufsize = console_info.bufsize;
-    char outbuf[bufsize + 2];
-    mx_device_pt dev = console_info.dev;
+    char outbuf[bufsize + 1];   // index(bufsize-1) = '\0', it can be write to '\r'
+    mx_device_pt dev = condev;
     if (dev != mx_null)
     {
         va_start(args, fmt);
-        mx_usize_t len = vsnprintft(outbuf, bufsize - 1, fmt, args);
-        if (len > bufsize - 1)
+        /* generate format string, the (bufsize - 1) is for '\0' */
+        mx_usize_t len = mx_vsnprintf(outbuf, bufsize, fmt, args);
+        va_end(args);
+        /* avoid overflow and cut '\0' */
+        mx_usize_t vbufsize = bufsize - 1;
+        if (len > vbufsize)
         {
-            len = bufsize - 1;        
+            len = vbufsize;
         }
+        /* append line break */
 #ifdef CONSOLE_NEWLINE_SPECIAL
-        outbuf[len] = '\r';
-        outbuf[len + 1] = '\n';
-        len += 2;
+        outbuf[len++] = '\r';
+        outbuf[len++] = '\n';
 #else
-        outbuf[len] = '\n';
-        len ++;
+        outbuf[len++] = '\n';
 #endif
         mx_device_write(dev, outbuf, len);
-        va_end(args);
+    }
+}
+
+/**
+ * print a char to console
+ * @param c: character
+ * @return: void
+ */
+void console_putc (char c)
+{
+    if (condev != mx_null)
+    {
+        mx_device_write(condev, &c, 1);
+    }
+}
+
+/**
+ * print a string to console
+ * @param s: string
+ * @return: void
+ */
+void console_puts (mx_string_pt s)
+{
+    if (condev != mx_null)
+    {
+        mx_size_t len = mx_strlen(s);
+        mx_device_write(condev, s, len);
     }
 }

@@ -1,3 +1,4 @@
+#include <stdarg.h>
 #include "terminal.h"
 #include "general.h"
 #include "mmblock.h"
@@ -15,6 +16,13 @@
 #define HISLEN TERMINAL_HISLEN
 #define SHELL_STACK_SIZE TERMINAL_STACK_SIZE
 
+typedef enum
+{
+    MX_TERMINAL_STATE_INPUTING = 0, // wating for key input
+    MX_TERMINAL_STATE_WRITING,      // printing to the terminal
+    MX_TERMINAL_STATE_READING       // called the terminal_read() and wait key input
+} mx_terminal_state_t;
+
 typedef struct
 {
     mx_uint8_t c;
@@ -30,6 +38,7 @@ typedef struct
 static struct
 {
     mx_oarray_t cmds;
+    volatile mx_terminal_state_t state;
     mx_terminal_ops_pt ops;
     struct
     {
@@ -50,6 +59,9 @@ static struct
 /* shell thread */
 static mx_thread_t shelltd;
 static mx_align_cpu mx_uint8_t shellstk[SHELL_STACK_SIZE];
+
+/* cmd string buffer for internal use, it's a temporary */
+static mx_uint8_t cmd_strbuf[CMDLEN + 1];
 
 /* function declear */
 static void ptable_code_handler (mx_uint8_t ch);
@@ -86,22 +98,85 @@ void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd)
     mx_oarray_remove(&pcmd->onode);
 }
 
-mx_inline static void clear_input_string ()
+void mx_terminal_write (const mx_string_pt fmt, ...)
 {
-    mx_carray_init(&terminal.input.cs);  // the node needn't be initialize, because of it will be init when printable char insert
+    va_list args;
+    char outbuf[MX_DEFAULT_CONSOLE_BUFSIZE];
+    /* generate format string, the (bufsize - 1) is for '\0' */
+    va_start(args, fmt);
+    mx_vsnprintf(outbuf, MX_DEFAULT_CONSOLE_BUFSIZE, fmt, args);
+    va_end(args);
+    if (terminal.state != MX_TERMINAL_STATE_WRITING)
+    {
+        terminal.state = MX_TERMINAL_STATE_WRITING;
+        mx_mcurses_newline();
+        mx_shstyle_change(MX_SHSTYLE_MODE_NONE);
+    }
+    console_puts(outbuf);
+}
+
+void mx_terminal_writel (const mx_string_pt fmt, ...)
+{
+    va_list args;
+    char outbuf[MX_DEFAULT_CONSOLE_BUFSIZE + 2];    // index(bufsize-1) = '\0', it can be write to '\r', and need append '\0' at last
+    /* generate format string, the (bufsize - 1) is for '\0' */
+    va_start(args, fmt);
+    mx_usize_t len = mx_vsnprintf(outbuf, MX_DEFAULT_CONSOLE_BUFSIZE, fmt, args);
+    va_end(args);
+    /* avoid overflow */
+    mx_usize_t vbufsize = MX_DEFAULT_CONSOLE_BUFSIZE - 1;
+    if (len > vbufsize)
+    {
+        len = vbufsize;
+    }
+#ifdef CONSOLE_NEWLINE_SPECIAL
+    outbuf[len++] = '\r';
+    outbuf[len++] = '\n';
+    outbuf[len++] = '\0';
+#else
+    outbuf[len++] = '\n';
+    outbuf[len++] = '\0';
+#endif
+    if (terminal.state != MX_TERMINAL_STATE_WRITING)
+    {
+        terminal.state = MX_TERMINAL_STATE_WRITING;
+        mx_mcurses_newline();
+        mx_shstyle_change(MX_SHSTYLE_MODE_NONE);
+    }
+    console_puts(outbuf);
+}
+
+mx_inline static void input_string_clear ()
+{
+    /* the node needn't be initialize, because of it will be init when printable char insert */
+    mx_carray_init(&terminal.input.cs);
     terminal.input.cursor = mx_null;
     mx_mmblock_freeall(&terminal.input.pool);
 }
 
-// TODO: 历史记录第一条去重
-mx_inline static mx_string_pt fetch_input_string ()
+/* get the input string from `cs` */
+mx_inline static mx_string_pt input_string_fetch ()
+{
+    mx_uint8_t i = 0;
+    cmd_strbuf[0] = '\0';
+    mx_carray_foreach(&terminal.input.cs, chnode, {
+        ch_pt chr = container(chnode, ch_t, node);
+        cmd_strbuf[i++] = chr->c;
+    });
+    cmd_strbuf[i] = '\0';
+    return cmd_strbuf;
+}
+
+/* get the input string from `cs`, then put it to history buffer
+   attention that this function return a string address which is in the history buffer */
+mx_inline static mx_string_pt input_string_fetch_record ()
 {
     mx_string_pt ret = mx_null;
 
     /* check whether the input buffer has data */
     if (mx_carray_count(&terminal.input.cs) > 0)
     {
-        /* get history buffer */
+        /* allocate a history buffer */
         his_cmd_pt hiscmd = (his_cmd_pt)mx_mmblock_alloc(&terminal.history.pool);
         if (hiscmd == mx_null)
         {
@@ -119,17 +194,26 @@ mx_inline static mx_string_pt fetch_input_string ()
         });
         hiscmd->cmd[i] = '\0';
         mx_carray_preppend(&terminal.history.cmds, &hiscmd->node);
+        /* deduplication */
+        mx_carray_node_pt nhiscmd_node = mx_carray_node_next(&hiscmd->node);
+        if (&hiscmd->node != nhiscmd_node)
+        {
+            his_cmd_pt nhiscmd = container(nhiscmd_node, his_cmd_t, node);
+            if (mx_strcmp(hiscmd->cmd, nhiscmd->cmd) == 0)
+            {
+                mx_carray_remove(nhiscmd_node);
+                mx_mmblock_free(&terminal.history.pool, nhiscmd);
+            }
+        }
         ret = hiscmd->cmd;
-        /* clear input buffer */
-        clear_input_string();
     }
     return ret;
 }
 
-mx_inline static mx_string_pt get_string_after_cursor ()
+/* get all of string after cursor */
+mx_inline static mx_string_pt input_string_after_cursor ()
 {
-    static mx_uint8_t strbuf[CMDLEN + 1];
-    strbuf[0] = '\0';
+    cmd_strbuf[0] = '\0';
     if (mx_carray_count(&terminal.input.cs) > 0)
     {
         mx_carray_node_pt next;
@@ -147,14 +231,14 @@ mx_inline static mx_string_pt get_string_after_cursor ()
             for (i = 0; !mx_carray_node_islast(next); i++)
             {
                 ch_pt chr = container(next, ch_t, node);
-                strbuf[i] = chr->c;
+                cmd_strbuf[i] = chr->c;
                 next = mx_carray_node_next(next);
             }
-            strbuf[i] = container(next, ch_t, node)->c;
-            strbuf[i + 1] = '\0';
+            cmd_strbuf[i] = container(next, ch_t, node)->c;
+            cmd_strbuf[i + 1] = '\0';
         }
     }
-    return strbuf;
+    return cmd_strbuf;
 }
 
 mx_inline static void history_view (mx_bool_t isup)
@@ -191,7 +275,7 @@ mx_inline static void history_view (mx_bool_t isup)
             mx_mcurses_clearline();
             mx_shstyle_drawhead();
             /* clear input string and put new string */
-            clear_input_string();
+            input_string_clear();
             for (mx_size_t i = 0; i < mx_strlen(cmd->cmd); i++)
             {
                 ptable_code_handler((mx_uint8_t)cmd->cmd[i]);
@@ -249,6 +333,17 @@ mx_inline static mx_bool_t cursor_moveright ()
     return ret;
 }
 
+/* 0 S 1 S 2 S 3 */
+mx_inline static mx_size_t cursor_index ()
+{
+    mx_size_t ret = 0;
+    if (terminal.input.cursor != mx_null)
+    {
+        ret = mx_carray_index(terminal.input.cursor) + 1;
+    }
+    return ret;
+}
+
 mx_inline static mx_bool_t cursor_backspace ()
 {
     mx_bool_t ret = mx_false;
@@ -267,6 +362,28 @@ mx_inline static void input_reset ()
     mx_carray_init(&terminal.input.cs);
     terminal.input.cursor = mx_null;
     mx_mmblock_freeall(&terminal.input.pool);
+}
+
+/* resume the interrupted state if need */
+mx_inline static void input_mode_resume ()
+{
+    if (terminal.state !=  MX_TERMINAL_STATE_INPUTING)
+    {
+        /* update state */
+        terminal.state = MX_TERMINAL_STATE_INPUTING;
+        /* resume */
+        mx_mcurses_newline();
+        mx_shstyle_drawhead();
+        mx_string_pt istr = input_string_fetch();
+        if (!mx_strisempt(istr))
+        {
+            mx_shstyle_change(MX_SHSTYLE_MODE_CONTENT);
+            console_puts(istr);
+            /* recover the position of cursor */
+            mx_mcurses_move(MX_MCURSES_DIRECTION_LEFT,
+                            mx_carray_count(&terminal.input.cs) - cursor_index());
+        }
+    }
 }
 
 static mx_size_t cmd_exec (mx_string_pt cmdstr)
@@ -315,7 +432,7 @@ static void error_dispose (mx_size_t code)
     {
     case -1:
         mx_shstyle_change(MX_SHSTYLE_MODE_WARN);
-        consoleline("undefined command");
+        console_puts("undefined command" ENDL);
         break;
     
     default:
@@ -330,27 +447,33 @@ static void ptable_code_handler (mx_uint8_t ch)
     ch_pt chnode = mx_mmblock_alloc(&terminal.input.pool);
     if (chnode != mx_null)
     {
+        input_mode_resume();
         /* print on terminal */
         mx_shstyle_change(MX_SHSTYLE_MODE_CONTENT);
-        if (terminal.input.cursor == mx_null || mx_carray_node_islast(terminal.input.cursor))
+        /* point to first and not input anything yet */
+        if ((terminal.input.cursor == mx_null && mx_carray_count(&terminal.input.cs) == 0) ||   // point to first and no input yet
+            (terminal.input.cursor != mx_null && mx_carray_node_islast(terminal.input.cursor))) // point to last
         {
-            console("%c", ch);
+            console_putc(ch);
         }
         else
         {
-            mx_mcurses_insertc(ch, get_string_after_cursor());
+            mx_mcurses_insertc(ch, input_string_after_cursor());
         }
         /* write to buffer */
         mx_carray_node_init(&chnode->node);
         chnode->c = ch;
         if (terminal.input.cursor == mx_null)
         {
+            /* insert to first */
             mx_carray_preppend(&terminal.input.cs, &chnode->node);
         }
         else
         {
+            /* insert to next of cursor */
             mx_carray_node_insert_after(terminal.input.cursor, &chnode->node);
         }
+        /* update cursor */
         terminal.input.cursor = &chnode->node;
     }
 }
@@ -358,30 +481,43 @@ static void ptable_code_handler (mx_uint8_t ch)
 /* contorl code handler */
 static void ctrl_code_handler (mx_uint8_t ch)
 {
-    char* cmdstr;
+    char cmdstr[CMDLEN + 1];
     mx_size_t res;
+    mx_string_pt cmd;
     switch (ch)
     {
     case ETX:   // '^C, ctrl c'
-        console("%s", get_string_after_cursor());
+        terminal.state = MX_TERMINAL_STATE_INPUTING;
+        mx_mcurses_newline();
+        history_reset();
+        input_string_clear();
+        mx_shstyle_drawhead();
         break;
     case BS:    // '\b, backspace'
     case DEL:
+        input_mode_resume();
         if (cursor_backspace())
         {
             mx_mcurses_delete(MX_MCURSES_DIRECTION_LEFT, 1);
         }
         break;
     case CR:    // '\r, new line'
-        /* get input string from oarray and clear it */
-        cmdstr = fetch_input_string();
+        /* get input string from oarray and clear it, and then put it to history buffer,
+           the mx_strsplitc will change the src-string so copy from history_buffer to cmdstr */
+        cmd = input_string_fetch_record();
+        if (cmd != mx_null)
+        {
+            mx_strcpy(cmdstr, cmd);
+            input_string_clear();
+        }
         /* reset history pointer */
         history_reset();
-        consoleline("");
+        mx_mcurses_newline();
         mx_shstyle_change(MX_SHSTYLE_MODE_NONE);
         /* do command */
-        res = cmd_exec(cmdstr);
+        res = cmd_exec(cmd == mx_null ? mx_null : cmdstr);
         error_dispose(res);
+        terminal.state = MX_TERMINAL_STATE_INPUTING;
         mx_shstyle_drawhead();
         break;
     case ESC:   // '^E, esc'    // FIXME: ESC 和 DEL 按键现在是一样的（实际上是不一样的）
@@ -405,12 +541,14 @@ static void csi_code_handler (mx_uint8_pt pch, mx_uint8_t len)
         history_view(mx_false);
         break;
     case 'C':  // cursor forward (→)
+        input_mode_resume();
         if (cursor_moveright())
         {
             mx_mcurses_move(MX_MCURSES_DIRECTION_RIGHT, 1);
         }
         break;
     case 'D':  // cursor back (←)
+        input_mode_resume();
         if (cursor_moveleft())
         {
             mx_mcurses_move(MX_MCURSES_DIRECTION_LEFT, 1);
@@ -428,15 +566,14 @@ static mx_terminal_ops_t ops = {
 mx_inline static mx_bool_t ansi_csi_code_capture (mx_device_pt cdev, mx_uint8_t ch)
 {
     mx_bool_t ret = mx_false;
-    if (ch == CSI[0] &&  csicap.isesc == mx_false)
+    if (ch == CSI[0] && csicap.isesc == mx_false)
     {
-        csicap.buf[csicap.wpointer] = CSI[0];
+        csicap.buf[0] = CSI[0];
         csicap.isesc = mx_true;
-        csicap.wpointer = 1;
         mx_device_ctrl(cdev, 1, (mx_void_pt)MX_TIMER_MS(CSI_CAP_TIMEOUT)); // uart read wait for 10ms
         if (mx_device_read(cdev, &ch, 1) == 1 && ch == CSI[1])
         {
-            csicap.buf[csicap.wpointer] = CSI[1];
+            csicap.buf[1] = CSI[1];
             csicap.wpointer = 2;
             /* collect function and arguments, the charactor can only be number or ';' or alphabet
                and the alpahbet means that CSI code is over */
@@ -506,7 +643,6 @@ static mx_int32_t shell_thread_entry (mx_void_pt param)
                         terminal.ops->ctrl_code_handler(ch);
                     }
                 } while (csiidx < csicap.wpointer);
-                csicap.wpointer = 0;
             }
         }
     }
@@ -514,9 +650,8 @@ static mx_int32_t shell_thread_entry (mx_void_pt param)
 
 static void terminal_init ()
 {
-    /* operation init */
+    terminal.state = MX_TERMINAL_STATE_INPUTING;
     terminal.ops = &ops;
-    /* cmd */
     mx_oarray_init(&terminal.cmds, MX_OARRAY_SORT_ASCE);
     /* input */
     mx_carray_init(&terminal.input.cs);

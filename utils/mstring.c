@@ -120,3 +120,10 @@ mx_void_pt mx_memcpy (mx_uint8_pt dest, mx_uint8_pt src, mx_usize_t count)
     
     return ret;
 }
+
+mx_string_pt mx_strcpy (mx_string_pt dst, mx_string_pt src)
+{
+    mx_string_pt _dst = dst;
+    while (*_dst++ = *src++);
+    return dst;
+}

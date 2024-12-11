@@ -50,5 +50,7 @@ typedef struct
 
 void mx_terminal_cmdadd (mx_terminal_cmd_pt pcmd, mx_string_pt name, mx_terminal_callback_t func);
 void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd);
+void mx_terminal_write (const mx_string_pt fmt, ...);
+void mx_terminal_writel (const mx_string_pt fmt, ...);
 
 #endif

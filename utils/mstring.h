@@ -9,5 +9,6 @@ char* mx_strtrim (char* str);
 mx_size_t mx_strsplitc (char* str, char c, char** arr);
 mx_bool_t mx_strisempt (char* str);
 mx_void_pt mx_memcpy (mx_uint8_pt dest, mx_uint8_pt src, mx_usize_t count);
+mx_string_pt mx_strcpy (mx_string_pt dst, mx_string_pt src);
 
 #endif
