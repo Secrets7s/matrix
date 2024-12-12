@@ -65,34 +65,61 @@ char* mx_strtrim (char* str)
 
 /**
  * split string by char
- * @param str: target string, it can be modify
+ * @param str: target string, it must be writeable
  * @param c: the spcified char
- * @param arr: an array of split strings
+ * @param arr: an array of split strings, it can be null
+ * @note: this function will modify the `str`, so that `str` must be writeable
  * @return: strings array count
  */
 mx_size_t mx_strsplitc (char* str, char c, char** arr)
 {
-    mx_size_t len = mx_strlen(str);
-    mx_size_t arrlen = 1;
-    if (arr == mx_null)
+    mx_size_t i;
+    mx_size_t arrlen = 0;
+    mx_bool_t isconti = mx_true;    // is continuous
+    mx_size_t strlen = mx_strlen(str);
+    /* input string is empty */
+    if (strlen == 0)
     {
-        for (mx_size_t i = 0; i < len; i++)
-        {
-            if (str[i] == c)
-            {
-                arrlen ++;
-            }
-        }
+        arrlen = 0;
     }
     else
     {
-        arr[0] = str;
-        for (mx_size_t i = 0; i < len; i++)
+        /* only calculate the number of strings after split */
+        if (arr == mx_null)
         {
-            if (str[i] == c)
+            for (i = 0; i < strlen; i++)
             {
-                str[i] = '\0';
-                arr[arrlen++] = &str[i + 1];
+                if (str[i] == c)
+                {
+                    isconti = mx_true;
+                }
+                else
+                {
+                    if (isconti == mx_true)
+                    {
+                        isconti = mx_false;
+                        arrlen ++;
+                    }
+                }
+            }
+        }
+        else
+        {
+            for (i = 0; i < strlen; i++)
+            {
+                if (str[i] == c)
+                {
+                    str[i] = '\0';
+                    isconti = mx_true;
+                }
+                else
+                {
+                    if (isconti == mx_true)
+                    {
+                        isconti = mx_false;
+                        arr[arrlen++] = &str[i];
+                    }
+                }
             }
         }
     }

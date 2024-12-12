@@ -8,6 +8,11 @@
 /* the symbol cluster of terminal */
 #define MX_TERMINAL_SYMBOL_CLUSTER terminal
 
+/* terminal exit code */
+#define MX_TERMINAL_EXECRET_OK 0
+#define MX_TERMINAL_EXECRET_ERR 1               // unknown error
+#define MX_TERMINAL_EXECRET_CMDNOTFOUND 127     // command not found
+
 /**
  * register a cmd without the descriptor
  * @prototype: void mx_terminal_register (mx_string_pt, mx_terminal_callback_t);

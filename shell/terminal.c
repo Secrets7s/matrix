@@ -386,42 +386,28 @@ mx_inline static void input_mode_resume ()
     }
 }
 
+/* the cmdstr never be null */
 static mx_size_t cmd_exec (mx_string_pt cmdstr)
 {
-    mx_size_t ret = 127;
-    if (cmdstr != mx_null)
+    mx_size_t ret = MX_TERMINAL_EXECRET_CMDNOTFOUND;
+    if (!mx_strisempt(cmdstr))
     {
-        cmdstr = mx_strtrim(cmdstr);
-        if (mx_strisempt(cmdstr) == mx_false)
-        {
-            mx_bool_t notmatch = mx_true;
-            mx_size_t arrlen = mx_strsplitc(cmdstr, ' ', mx_null);
-            mx_size_t argc = 0;
-            char* argv[arrlen];
-            char* _argv[arrlen];
-            mx_strsplitc(cmdstr, ' ', _argv);
-            /* remove empty characters */
-            for (mx_size_t i = 0; i < arrlen; i++)
+        mx_size_t argc = mx_strsplitc(cmdstr, ' ', mx_null);
+        char* argv[argc];
+        mx_strsplitc(cmdstr, ' ', argv);
+        /* match the command */
+        mx_oarray_foreach(&terminal.cmds, onode, {
+            mx_terminal_cmd_pt cmd = container(onode, mx_terminal_cmd_t, onode);
+            if (mx_strcmp(cmd->name, argv[0]) == 0)
             {
-                if (_argv[i][0] != '\0')
-                {
-                    argv[argc++] = _argv[i];
-                }
+                ret = ((mx_terminal_callback_t)cmd->func)(argc, argv);
+                break;
             }
-            /* match the command */
-            mx_oarray_foreach(&terminal.cmds, onode, {
-                mx_terminal_cmd_pt cmd = container(onode, mx_terminal_cmd_t, onode);
-                if (mx_strcmp(cmd->name, argv[0]) == 0)
-                {
-                    notmatch = mx_false;
-                    ret = ((mx_terminal_callback_t)cmd->func)(argc, argv);
-                }
-            });
-            if (notmatch)
-            {
-                ret = -1;
-            }
-        }
+        });
+    }
+    else
+    {
+        ret = MX_TERMINAL_EXECRET_OK;
     }
     return ret;
 }
@@ -430,11 +416,10 @@ static void error_dispose (mx_size_t code)
 {
     switch (code)
     {
-    case -1:
+    case MX_TERMINAL_EXECRET_CMDNOTFOUND:
         mx_shstyle_change(MX_SHSTYLE_MODE_WARN);
         console_puts("undefined command" ENDL);
         break;
-    
     default:
         break;
     }
@@ -481,7 +466,6 @@ static void ptable_code_handler (mx_uint8_t ch)
 /* contorl code handler */
 static void ctrl_code_handler (mx_uint8_t ch)
 {
-    char cmdstr[CMDLEN + 1];
     mx_size_t res;
     mx_string_pt cmd;
     switch (ch)
@@ -503,11 +487,15 @@ static void ctrl_code_handler (mx_uint8_t ch)
         break;
     case CR:    // '\r, new line'
         /* get input string from oarray and clear it, and then put it to history buffer,
-           the mx_strsplitc will change the src-string so copy from history_buffer to cmdstr */
+           the mx_strsplitc will change the src-string so copy from history_buffer to cmd_strbuf */
         cmd = input_string_fetch_record();
-        if (cmd != mx_null)
+        if (cmd == mx_null)
         {
-            mx_strcpy(cmdstr, cmd);
+            cmd_strbuf[0] = '\0';
+        }
+        else
+        {
+            mx_strcpy(cmd_strbuf, cmd);
             input_string_clear();
         }
         /* reset history pointer */
@@ -515,7 +503,7 @@ static void ctrl_code_handler (mx_uint8_t ch)
         mx_mcurses_newline();
         mx_shstyle_change(MX_SHSTYLE_MODE_NONE);
         /* do command */
-        res = cmd_exec(cmd == mx_null ? mx_null : cmdstr);
+        res = cmd_exec(cmd_strbuf);
         error_dispose(res);
         terminal.state = MX_TERMINAL_STATE_INPUTING;
         mx_shstyle_drawhead();
