@@ -32,14 +32,14 @@ void mx_memset (mx_uint8_pt addr, mx_uint8_t value, mx_usize_t size)
 }
 
 /**
- * trim string
- * @param str: target string, it can be modify
+ * delete before and after spaces
+ * @param str: target string, it must be writeable
  * @return: trimed string address
  */
-char* mx_strtrim (char* str)
+mx_string_pt mx_strtrim (mx_string_pt str)
 {
-    mx_size_t i;
-    char* ret = str;
+    mx_size_t i, j = -1;
+    mx_string_pt ret = str;
     for (i = 0; str[i] != '\0'; i++)
     {
         if (str[i] != ' ')
@@ -48,16 +48,22 @@ char* mx_strtrim (char* str)
             break;
         }
     }
-    mx_size_t len = mx_strlen(ret);
-    if (len > 0)
+    if (str[i] == '\0')
     {
-        for (i = len - 1; i > -1; i--)
+        ret = &str[i];
+    }
+    else
+    {
+        for (i++; str[i] != '\0'; i++)
         {
-            if (ret[i] != ' ')
+            if (str[i] != ' ')
             {
-                ret[i + 1] = '\0';
-                break;
+                j = i;
             }
+        }
+        if (j++ > 0 && str[j] != '\0')
+        {
+            str[j] = '\0';
         }
     }
     return ret;
@@ -154,3 +160,119 @@ mx_string_pt mx_strcpy (mx_string_pt dst, mx_string_pt src)
     while (*_dst++ = *src++);
     return dst;
 }
+
+char* mx_strncpy (char* dst, const char* src, mx_size_t n)
+{
+    char *st = dst;
+    while (n && (*dst++ = *src++))
+    {
+        n--;
+    }
+    if (n)
+    {
+        while (--n)
+        {
+            *dst++ = '\0';
+        }
+    }
+    return st;
+}
+
+/* char number */
+mx_size_t mx_strcn (mx_string_pt str, char c)
+{
+    mx_size_t ret = 0;
+    mx_size_t i = 0;
+    while (str[i] != '\0')
+    {
+        if (str[i] == c)
+        {
+            ret ++;
+        }
+        i ++;
+    }
+    return ret;
+}
+
+/**
+ * get the specified char's index in string (left to right (forword))
+ * @param str: target string
+ * @param c: specified char
+ * @return: the char's index, -1 means that not match
+ */
+mx_size_t mx_strci (mx_string_pt str, char c)
+{
+    mx_size_t ret = -1;
+    mx_size_t i = 0;
+    while (str[i] != '\0')
+    {
+        if (str[i] == c)
+        {
+            ret = i;
+            break;
+        }
+        i ++;
+    }
+    return ret;
+}
+
+/* get the specified char's index in string (right to left (back)) */
+mx_size_t mx_strcib (mx_string_pt str, char c)
+{
+    mx_size_t ret = -1;
+    mx_size_t i = 0;
+    while (str[i] != '\0')
+    {
+        if (str[i] == c)
+        {
+            ret = i;
+        }
+        i ++;
+    }
+    return ret;
+}
+
+/* get the specified char's index in string with number */
+mx_size_t mx_strciwn (mx_string_pt str, char c, mx_size_t num)
+{
+    mx_size_t cnt = 1;
+    mx_size_t ret = -1;
+    mx_str_foreachi(str, pc, i, {
+        if (str[i] == c)
+        {
+            if (cnt == num)
+            {
+                ret = i;
+                break;
+            }
+            else
+            {
+                cnt ++;
+            }
+        }
+    });
+    return ret;
+}
+
+// mx_size_t mx_strsn (mx_string_pt str, mx_string_pt s)
+// {
+//     mx_size_t ret = 0;
+//     mx_str_foreach(str, pc, {
+//         if (*pc == s[0])
+//         {
+//             mx_str_foreach((pc + 1), pcn, {
+
+//             })
+//         }
+//     })
+// }
+
+// mx_size_t mx_strsi (mx_string_pt str, mx_string_pt s)
+// {
+//     mx_size_t ret = -1;
+//     mx_str_foreachi(str, i, {
+//         mx_str_foreachi(s, j, {
+//             if (str[l] != '\0' && s[j] == str[l])
+//         });
+//     });
+// }

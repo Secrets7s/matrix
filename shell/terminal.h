@@ -11,6 +11,8 @@
 /* terminal exit code */
 #define MX_TERMINAL_EXECRET_OK 0
 #define MX_TERMINAL_EXECRET_ERR 1               // unknown error
+#define MX_TERMINAL_EXECRET_ERR_SYNTAX 2        // shell command syntax error
+#define MX_TERMINAL_EXECRET_NOVAR 126           // no memory space for variable
 #define MX_TERMINAL_EXECRET_CMDNOTFOUND 127     // command not found
 
 /**
@@ -55,6 +57,7 @@ typedef struct
 
 void mx_terminal_cmdadd (mx_terminal_cmd_pt pcmd, mx_string_pt name, mx_terminal_callback_t func);
 void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd);
+void mx_terminal_setsilent (mx_bool_t issilent);
 void mx_terminal_write (const mx_string_pt fmt, ...);
 void mx_terminal_writel (const mx_string_pt fmt, ...);
 
