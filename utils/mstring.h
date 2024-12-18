@@ -12,7 +12,7 @@
 #define mx_str_foreachi(str, pc, i, ...) {  \
     mx_string_pt pc;    \
     mx_size_t i;    \
-    for (pc = str, i = 0; *pc != '\0'; pc++, i++) {    \
+    for (pc = str, i = 0; *pc != '\0'; pc = &(str)[++i]) {    \
         __VA_ARGS__ \
     }   \
 }
@@ -30,5 +30,6 @@ mx_size_t mx_strcn (mx_string_pt str, char c);
 mx_size_t mx_strci (mx_string_pt str, char c);
 mx_size_t mx_strcib (mx_string_pt str, char c);
 mx_size_t mx_strciwn (mx_string_pt str, char c, mx_size_t num);
+mx_size_t mx_strsib (mx_string_pt str, mx_string_pt s);
 
 #endif

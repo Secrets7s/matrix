@@ -267,12 +267,49 @@ mx_size_t mx_strciwn (mx_string_pt str, char c, mx_size_t num)
 //     })
 // }
 
-// mx_size_t mx_strsi (mx_string_pt str, mx_string_pt s)
-// {
-//     mx_size_t ret = -1;
-//     mx_str_foreachi(str, i, {
-//         mx_str_foreachi(s, j, {
-//             if (str[l] != '\0' && s[j] == str[l])
-//         });
-//     });
-// }
+mx_size_t mx_strsi (mx_string_pt str, mx_string_pt s)
+{
+    mx_size_t ret = -1;
+    mx_str_foreachi(str, pc, i, {
+        mx_bool_t ismatch = mx_true;
+        mx_str_foreachi(s, ipc, ii, {
+            if (*ipc != pc[ii])
+            {
+                ismatch = mx_false;
+                break;
+            }
+        });
+        if (ismatch)
+        {
+            ret = i;
+            break;
+        }
+    });
+    return ret;
+}
+
+mx_size_t mx_strsib (mx_string_pt str, mx_string_pt s)
+{
+    mx_size_t ret = -1;
+    mx_size_t strlen = mx_strlen(str);
+    mx_size_t slen = mx_strlen(s);
+    mx_size_t sleni = slen - 1;
+    for (mx_size_t i = strlen - 1; i > -1; i--)
+    {
+        mx_bool_t ismatch = mx_true;
+        for (mx_size_t j = sleni; j > -1; j--)
+        {
+            mx_size_t idx = i - (sleni - j);
+            if (idx > -1 && s[j] != str[idx])
+            {
+                ismatch = mx_false;
+                break;
+            }
+        }
+        if (ismatch)
+        {
+            ret = i - sleni;
+            break;
+        }
+    }
+}

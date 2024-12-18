@@ -12,6 +12,7 @@
 #include "mxsetup.h"
 #include "conductor.h"
 #include "ansi.h"
+#include "syntax.h"
 
 #define CMDLEN TERMINAL_CMDLEN
 #define HISLEN TERMINAL_HISLEN
@@ -129,12 +130,12 @@ void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd)
 void mx_terminal_setsilent (mx_bool_t issilent)
 {
     terminal.stdout.silent = issilent;
-}
-
-mx_inline static void stdout_reset ()
-{
-    terminal.stdout.wp = 0;
-    terminal.stdout.lastcwl = mx_false;
+    /* reset stdout-buffer's write pointer (wp), and `ENDL` mark */
+    if (issilent)
+    {
+        terminal.stdout.wp = 0;
+        terminal.stdout.lastcwl = mx_false;
+    }
 }
 
 /* @note: this function will preappend ' ' if last write with 'newline' end automatically,
@@ -485,12 +486,12 @@ mx_inline static mx_bool_t cursor_backspace ()
     return ret;
 }
 
-mx_inline static void input_reset ()
-{
-    mx_carray_init(&terminal.input.cs);
-    terminal.input.cursor = mx_null;
-    mx_mmblock_freeall(&terminal.input.pool);
-}
+// mx_inline static void input_reset ()
+// {
+//     mx_carray_init(&terminal.input.cs);
+//     terminal.input.cursor = mx_null;
+//     mx_mmblock_freeall(&terminal.input.pool);
+// }
 
 /* resume the interrupted state if need */
 mx_inline static void input_mode_resume ()
@@ -514,7 +515,7 @@ mx_inline static void input_mode_resume ()
     }
 }
 
-static mx_bool_t cmd_syntax_isvar (mx_string_pt str)
+static mx_bool_t var_syntax_check (mx_string_pt str)
 {
     mx_bool_t ret = mx_false;
     if (ISALPHA(str[0]) || str[0] == '_')   // first [A-Za-z_]
@@ -534,23 +535,26 @@ static mx_bool_t cmd_syntax_isvar (mx_string_pt str)
 mx_size_t mx_terminal_run (mx_string_pt str)
 {
     mx_size_t ret = MX_TERMINAL_EXECRET_CMDNOTFOUND;
-    /* split the command */
-    mx_size_t argc = mx_strsplitc(str, ' ', mx_null);
-    char* argv[argc];
-    mx_strsplitc(str, ' ', argv);
-    /* match the command */
-    mx_oarray_foreach(&terminal.cmds, onode, {
-        mx_terminal_cmd_pt cmd = container(onode, mx_terminal_cmd_t, onode);
-        if (mx_strcmp(cmd->name, argv[0]) == 0)
-        {
-            ret = ((mx_terminal_callback_t)cmd->func)(argc, argv);
-            break;
-        }
-    });
+    if (str != mx_null)
+    {
+        /* split the command */
+        mx_size_t argc = mx_strsplitc(str, ' ', mx_null);
+        char* argv[argc];
+        mx_strsplitc(str, ' ', argv);
+        /* match the command */
+        mx_oarray_foreach(&terminal.cmds, onode, {
+            mx_terminal_cmd_pt cmd = container(onode, mx_terminal_cmd_t, onode);
+            if (mx_strcmp(cmd->name, argv[0]) == 0)
+            {
+                ret = ((mx_terminal_callback_t)cmd->func)(argc, argv);
+                break;
+            }
+        });
+    }
     return ret;
 }
 
-static mx_uint8_pt variable_search (mx_string_pt name)
+static mx_uint8_pt var_search (mx_string_pt name)
 {
     mx_uint8_pt ret = mx_null;
     mx_carray_foreach(&terminal.variable.vars, varnode, {
@@ -564,232 +568,77 @@ static mx_uint8_pt variable_search (mx_string_pt name)
     return ret;
 }
 
-typedef struct
+static mx_string_pt i2s (mx_int32_t num)
 {
-    mx_int16_t first;
-    mx_int16_t last;
-} str_idx_t;
-
-/* null 为错误，空字符串是正确的 */
-static mx_string_pt paraser (mx_string_pt str, char* strbuf, mx_size_t len)
-{
-    mx_size_t i;
-    mx_size_t bufidx = 0;
-    char nextbuf[len];
-
-    strbuf[(len - 1)] = '\0';
-    for (i = 0; str[i] != '\0'; i++)
-    {
-        if (str[i] == '\"')
-        {
-            mx_size_t nextci = i + 1;
-            mx_size_t lastidx = mx_strcib(&str[nextci], '\"');
-            if (lastidx != -1)
-            {
-                i = nextci + lastidx;    // 外面的大循环直接跳过 "" 内部的内容
-                str[nextci + lastidx] = '\0';
-                mx_string_pt ostr = paraser(&str[nextci], nextbuf, len);  // 解析嵌套内容
-                if (ostr != mx_null)
-                {
-                    /* 将输出的字符串复制到 strbuf 中 */
-                    mx_str_foreach(ostr, pc, {
-                        if (bufidx < (len - 1))   // 最后一个留给 \0
-                        {
-                            strbuf[bufidx++] = *pc;
-                        } else { break; }   // 这里不 return 是为了执行后续可能存在的命令，而命令结果报不保存无所谓
-                    });
-                } else { return mx_null; }  // syntax error
-            } else { return mx_null; }      // syntax error
-        }
-        else if (str[i] == '\'')
-        {
-            mx_size_t nextci = i + 1;
-            mx_size_t lastidx = mx_strcib(&str[nextci], '\'');
-            if (lastidx != -1)
-            {
-                i = nextci + lastidx;    // 外面的大循环直接跳过 '' 内部的内容
-                str[nextci + lastidx] = '\0';
-                mx_str_foreach(&str[nextci], pc, {
-                    if (bufidx < (len - 1))   // 最后一个留给 \0
-                    {
-                        strbuf[bufidx++] = *pc;
-                    } else { break; }   // 这里不 return 是为了执行后续可能存在的命令，而命令结果报不保存无所谓
-                });
-            } else { return mx_null; }      // syntax error
-        }
-        else if (str[i] == '$')
-        {
-            mx_size_t nextci = i + 1;
-            if (str[nextci] == '{') // ${var}
-            {
-                mx_size_t next2ci = nextci + 1;
-                mx_size_t lastidx = mx_strci(&str[next2ci], '}');   // 由于 {} 中间不会包含语句块，因此这样做是没问题的，但是 $() 就不能这样做了
-                if (lastidx != -1)
-                {
-                    i = next2ci + lastidx;    // 外面的大循环直接跳过 ${} 内部的内容
-                    str[next2ci + lastidx] = '\0';
-                    /* 验证 {} 内的是否为变量格式 */
-                    if (cmd_syntax_isvar(&str[next2ci]))
-                    {
-                        mx_uint8_pt value = variable_search(&str[next2ci]);
-                        if (value != mx_null)
-                        {
-                            mx_str_foreach(value, pc, {
-                                if (bufidx < (len - 1))   // 最后一个留给 \0
-                                {
-                                    strbuf[bufidx++] = *pc;
-                                } else { break; }   // 这里不 return 是为了执行后续可能存在的命令，而命令结果报不保存无所谓
-                            });
-                        }   // 变量不能存在也没关系，当它为空字符
-                    } else { return mx_null; }      // syntax error
-                } else { return mx_null; }      // syntax error
-            }
-            else if (str[nextci] == '?')    // $?
-            {
-                i = nextci;     // 外面的大循环直接跳过 $? 的部分
-                mx_uint8_pt value = variable_search("?");
-                mx_str_foreach(value, pc, {
-                    if (bufidx < (len - 1))   // 最后一个留给 \0
-                    {
-                        strbuf[bufidx++] = *pc;
-                    } else { break; }   // 这里不 return 是为了执行后续可能存在的命令，而命令结果报不保存无所谓
-                });
-            }
-            else if (ISALPHA(str[nextci]) || str[nextci] == '_')    // $var
-            {
-                /* 查找 空格 $ ' " )，处理 $var$var $(echo $var) $var"$var" 等情况，顺序嵌套 */
-                // mx_size_t lastidx = mx_strci(&str[nextci], ' ');
-                mx_size_t lastidx = -1;
-                char bct;   // break char temp
-                mx_str_foreachi(&str[nextci + 1], pc, j, {
-                    if (*pc == ' ' ||
-                        *pc == '$' ||
-                        *pc == ')' ||
-                        *pc == '\'' ||
-                        *pc == '\"')
-                    {
-                        bct = *pc;
-                        lastidx = j + 1;
-                        break;
-                    }
-                });
-                if (lastidx == -1)  // 直到 str 字符串结束，都没有找到空格，这种情况是存在的
-                {
-                    if (cmd_syntax_isvar(&str[nextci]))
-                    {
-                        mx_uint8_pt value = variable_search(&str[nextci]);
-                        if (value != mx_null)
-                        {
-                            mx_str_foreach(value, pc, {
-                                if (bufidx < (len - 1))   // 最后一个留给 \0
-                                {
-                                    strbuf[bufidx++] = *pc;
-                                } else { break; }   // 这里不 return 是为了执行后续可能存在的命令，而命令结果报不保存无所谓
-                            });
-                        }   // 变量不能存在也没关系，当它为空字符
-                    } else { return mx_null; }      // syntax error
-                    break;  // 没有可解析的字符串了，直接退出循环（函数）
-                }
-                else    // 存在 空格 $ ' " )
-                {
-                    i = nextci + lastidx - 1;    // 外面的大循环直接跳过 $var 内部的内容，这里 -1 的原因是因为空格需要被打印而不仅仅是当做分割符
-                    str[nextci + lastidx] = '\0';    // 暂时将（空格 $ ' " )）替换为 \0，后面需要替换回来
-                    if (cmd_syntax_isvar(&str[nextci]))
-                    {
-                        mx_uint8_pt value = variable_search(&str[nextci]);
-                        if (value != mx_null)
-                        {
-                            mx_str_foreach(value, pc, {
-                                if (bufidx < (len - 1))   // 最后一个留给 \0
-                                {
-                                    strbuf[bufidx++] = *pc;
-                                } else { break; }   // 这里不 return 是为了执行后续可能存在的命令，而命令结果报不保存无所谓
-                            });
-                        }   // 变量不能存在也没关系，当它为空字符
-                    } else { return mx_null; }      // syntax error
-                    str[nextci + lastidx] = bct;     // 恢复成（空格 $ ' " )）
-                }
-            }
-            else if (str[nextci] == '(')
-            {
-                mx_size_t bufidx_bak = bufidx;  // 记录遇到 $( 时 bufidx 的值，方便递归完成之后执行其中的命令
-                mx_size_t next2ci = nextci + 1;
-                // mx_size_t lastidx = mx_strcib(&str[next2ci], ')');
-                mx_size_t lastidx = -1;
-                mx_size_t nc = 0;   // nest count
-                mx_str_foreachi(&str[next2ci], pc, j, { // 顺序嵌套查找
-                    mx_size_t ci = next2ci + j;
-                    if (str[ci] == ')')
-                    {
-                        if (nc == 0)
-                        {
-                            lastidx = j;
-                            break;
-                        }
-                        else
-                        {
-                            nc --;
-                        }
-                    }
-                    else if (str[ci] == '$' && str[ci + 1] == '(')
-                    {
-                        nc ++;
-                    }
-                });
-                if (lastidx != -1)
-                {
-                    i = next2ci + lastidx;    // 外面的大循环直接跳过 $() 内部的内容
-                    str[next2ci + lastidx] = '\0';
-                    mx_string_pt ostr = paraser(&str[next2ci], nextbuf, len);  // 解析嵌套内容
-                    if (ostr != mx_null)
-                    {
-                        /* 将输出的字符串复制到 strbuf 中 */
-                        mx_str_foreach(ostr, pc, {
-                            if (bufidx_bak < (len - 1))   // 最后一个留给 \0
-                            {
-                                strbuf[bufidx_bak++] = *pc;
-                            } else { return mx_null; }   // 这里直接 return 是因为这里拼接的是命令，没有足够的 buffer 导致命令拼接不完整
-                        });
-                        /* 执行命令 */
-                        strbuf[bufidx_bak] = '\0';    // 设置一个结束符
-                        mx_terminal_setsilent(mx_true); // 关闭 shell 线程的终端输出
-                        stdout_reset(); /* reset stdout buffer's write pointer (wp), and `ENDL` mark */
-                        if (mx_terminal_run(&strbuf[bufidx]) == MX_TERMINAL_EXECRET_OK)
-                        {
-                            // 将命令的标准输出复制到 buffer
-                            mx_str_foreach(terminal.stdout.buf, pc, {
-                                if (bufidx < (len - 1))   // 最后一个留给 \0
-                                {
-                                    strbuf[bufidx++] = *pc;
-                                } else { break; }   // 这里不 return 是为了执行后续可能存在的命令，而命令结果报不保存无所谓
-                            });
-                        }   // 命令执行失败没关系，就当它是空字符
-                        mx_terminal_setsilent(mx_false); // 打开 shell 线程的终端输出
-                    } else { return mx_null; }  // syntax error
-                } else { return mx_null; }      // syntax error
-            }
-            else
-            {
-                /* TODO 诸如 $11sdfsdf 这类没有处理 */
-            }
-        }
-        else
-        {
-            if (bufidx < (len - 1))   // 最后一个留给 \0
-            {
-                strbuf[bufidx++] = str[i];
-            } else { break; }
-        }
-    }
-    strbuf[bufidx] = '\0';
-    return strbuf;
+    mx_sprintf(cmd_strbuf, CMDLEN + 1, "%d", num);
+    return cmd_strbuf;
 }
 
-/* the str never be null */
+/* for syntax "" '' */
+static mx_string_pt syntax_default (mx_syntax_cell_pt pcell, mx_string_pt ctx, mx_string_pt resbuf, mx_usize_t bufsize)
+{
+    return ctx;
+}
+
+/* for syntax ${} */
+static mx_string_pt syntax_var (mx_syntax_cell_pt pcell, mx_string_pt ctx, mx_string_pt resbuf, mx_usize_t bufsize)
+{
+    mx_string_pt value = mx_null;
+    if (var_syntax_check(ctx))
+    {
+        value = var_search(ctx);
+        /* return a empty string when the variable doesn't exist */
+        if (value == mx_null)
+        {
+            resbuf[0] = '\0';
+            value = resbuf;
+        }
+    }
+    return value;
+}
+
+/* for syntax $() */
+static mx_string_pt syntax_cmd (mx_syntax_cell_pt pcell, mx_string_pt ctx, mx_string_pt resbuf, mx_usize_t bufsize)
+{
+    mx_string_pt ret;
+    /* close the output on terminal but put the data to std-buffer */
+    mx_terminal_setsilent(mx_true);
+    if (mx_terminal_run(ctx) == MX_TERMINAL_EXECRET_OK)
+    {
+        /* return the std-buffer if execute command successful */
+        ret = terminal.stdout.buf;
+    }
+    else
+    {
+        /* return a empty string when the execute command failed */
+        resbuf[0] = '\0';
+        ret = resbuf;
+    }
+    mx_terminal_setsilent(mx_false);
+    return ret;
+}
+
+/* for syntax $? $# */
+static mx_string_pt syntax_varfixed (mx_syntax_cell_pt pcell, mx_string_pt ctx, mx_string_pt resbuf, mx_usize_t bufsize)
+{
+    return var_search(pcell->stop);
+}
+
+/* syntax cells */
+static mx_syntax_cell_t cells[] = {
+    { .start = "\"", .stop = "\"", .type = MX_SYNTAX_TYPE_SYMMETRIC, .sbreak = mx_false, .snest = mx_true, .callback = syntax_default },
+    { .start = "'", .stop = "'", .type = MX_SYNTAX_TYPE_SYMMETRIC, .sbreak = mx_false, .snest = mx_false, .callback = syntax_default },
+    { .start = "${", .stop = "}", .type = MX_SYNTAX_TYPE_SEQUENTIAL, .sbreak = mx_false, .snest = mx_false, .callback = syntax_var },
+    { .start = "$(", .stop = ")", .type = MX_SYNTAX_TYPE_SEQUENTIAL, .sbreak = mx_false, .snest = mx_true, .callback = syntax_cmd },
+    { .start = "$", .stop = "?", .type = MX_SYNTAX_TYPE_SEQUENTIAL, .sbreak = mx_false, .snest = mx_false, .callback = syntax_varfixed },
+    { .start = "$", .stop = " ", .type = MX_SYNTAX_TYPE_SEQUENTIAL, .sbreak = mx_true, .snest = mx_false, .callback = syntax_var },
+};
+
+/* attention, the `str` maybe modify */
 static mx_size_t cmd_exec (mx_string_pt str)
 {
     mx_size_t ret = MX_TERMINAL_EXECRET_OK;
-    char nextbuf[CMDLEN + 1];   // it is used as a buffer inside paraser
+    char nextbuf[CMDLEN + 1];   // it is used as a buffer inside mx_syntax_cell_parser
     if (!mx_strisempt(str))
     {
         mx_size_t len = mx_strlen(str);
@@ -804,34 +653,43 @@ static mx_size_t cmd_exec (mx_string_pt str)
                 {
                     str[eqidx] = '\0';
                     /* check whether the left of `=` is shell variable format or not*/
-                    if (cmd_syntax_isvar(str = mx_strtrim(str)))
+                    if (var_syntax_check(str = mx_strtrim(str)))
                     {
                         /* check whether the right of `=` is value or command, or explain ${} $() */
-                        mx_string_pt res = paraser(&str[eqidx + 1], nextbuf, CMDLEN + 1);
+                        mx_string_pt res = mx_syntax_cell_parser(cells, len(cells), &str[eqidx + 1], nextbuf, CMDLEN + 1);
                         /* search variable */
-                        mx_uint8_pt value = variable_search(str);
+                        mx_uint8_pt value = var_search(str);
                         if (value == mx_null)
                         {
+                            /* alloc a new memory for variable */
                             var_pt var = mx_mmblock_alloc(&terminal.variable.pool);
                             if (var != mx_null)
                             {
                                 mx_strncpy(var->name, str, VAR_NAMELEN - 1);
                                 value = var->value;
                                 mx_carray_append(&terminal.variable.vars, &var->node);
-                                // mx_terminal_writel("name=%s", var->name);
                             } else { ret = MX_TERMINAL_EXECRET_NOVAR; }
                         }
                         /* copy value */
                         mx_strncpy(value, res, VAR_VALUELEN - 1);
-                        // mx_terminal_writel("value=%s", value);
-                    } else { ret = MX_TERMINAL_EXECRET_ERR_SYNTAX; }
-                } else { ret = MX_TERMINAL_EXECRET_ERR_SYNTAX; }
-            } else { ret = MX_TERMINAL_EXECRET_ERR_SYNTAX; }
+                    }
+                    else
+                        ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
+                }
+                else
+                    ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
+            }
+            else
+                ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
         }
         /* ordinary command execution */
         else
         {
-            ret = mx_terminal_run(paraser(str, nextbuf, CMDLEN + 1));
+            mx_string_pt res = mx_syntax_cell_parser(cells, len(cells), str, nextbuf, CMDLEN + 1);
+            if (res != mx_null)
+                ret = mx_terminal_run(res);
+            else
+                ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
         }
     }
     return ret;
@@ -847,7 +705,7 @@ static void error_dispose (mx_size_t code)
         break;
     case MX_TERMINAL_EXECRET_ERR_SYNTAX:
         mx_shstyle_change(MX_SHSTYLE_MODE_WARN);
-        console_puts("shell syntax error" ENDL);
+        console_puts("syntax error" ENDL);
         break;
     case MX_TERMINAL_EXECRET_CMDNOTFOUND:
         mx_shstyle_change(MX_SHSTYLE_MODE_WARN);
@@ -919,27 +777,29 @@ static void ctrl_code_handler (mx_uint8_t ch)
         }
         break;
     case CR:    // '\r, new line'
+        mx_mcurses_newline();
+        history_reset();
         /* get input string from oarray and clear it, and then put it to history buffer,
            the mx_strsplitc will change the src-string so copy from history_buffer to cmd_strbuf */
         cmd = input_string_fetch_record();
-        if (cmd == mx_null)
+        if (cmd != mx_null)
         {
-            cmd_strbuf[0] = '\0';
+            terminal.state = MX_TERMINAL_STATE_WRITING; // called mx_mcurses_newline above, so need mark this
+            input_string_clear();
+            mx_shstyle_change(MX_SHSTYLE_MODE_NONE);
+            /* analysis command and execute */
+            mx_strcpy(cmd_strbuf, cmd); // cmd_exec maybe modify inpute string, so need copy it from history-buffer to `cmd_strbuf`
+            res = cmd_exec(cmd_strbuf);
         }
         else
-        {
-            mx_strcpy(cmd_strbuf, cmd);
-            input_string_clear();
-        }
-        /* reset history pointer */
-        history_reset();
-        mx_mcurses_newline();
-        mx_shstyle_change(MX_SHSTYLE_MODE_NONE);
-        /* do command */
-        terminal.state = MX_TERMINAL_STATE_INPUTING;
-        res = cmd_exec(cmd_strbuf);
+            res = MX_TERMINAL_EXECRET_OK;
+        /* record result to $? */
+        mx_strcpy(container(mx_carray_firstnode(&terminal.variable.vars), var_t, node)->value,
+                  i2s(res));
+        /* handle exception */
         error_dispose(res);
         mx_shstyle_drawhead();
+        terminal.state = MX_TERMINAL_STATE_INPUTING;
         break;
     case ESC:   // '^E, esc'    // FIXME: ESC 和 DEL 按键现在是一样的（实际上是不一样的）
         consoleline("esc");

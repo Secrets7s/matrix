@@ -60,5 +60,6 @@ void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd);
 void mx_terminal_setsilent (mx_bool_t issilent);
 void mx_terminal_write (const mx_string_pt fmt, ...);
 void mx_terminal_writel (const mx_string_pt fmt, ...);
+mx_size_t mx_terminal_run (mx_string_pt str);
 
 #endif

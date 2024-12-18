@@ -295,7 +295,7 @@ static char *print_number(char *buf,
  * @return: the number of characters actually written to the buffer (not contain '\0'),
  *          it can more then the buffer size so that need check
  */
-mx_int32_t mx_vsnprintf(char *buf, mx_usize_t size, const char *fmt, va_list args)
+mx_int32_t mx_vsnprintf (char* buf, mx_usize_t size, const char* fmt, va_list args)
 {
 #ifdef PRINTF_LONGLONG
     unsigned long long num = 0;
@@ -600,6 +600,15 @@ mx_int32_t mx_vsnprintf(char *buf, mx_usize_t size, const char *fmt, va_list arg
     * ++str;
     */
     return str - buf;
+}
+
+/* string format */
+void mx_sprintf (char* buf, mx_usize_t size, const char* fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    mx_vsnprintf(buf, size, fmt, args);
+    va_end(args);
 }
 
 /**
