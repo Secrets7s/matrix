@@ -12,18 +12,41 @@ menuconfig USE_SHELL
 
         config TERMINAL_CMDLEN
             int "Command Length"
-            range 32 1024   # FIXME: 命令在补全的时候，好像没有考虑最大可输入限制
+            range 32 2147483647
             default 64
+            help
+                The maximum length of a command you can input in terminal.
 
         config TERMINAL_HISLEN
             int "History Count"
-            range 8 128
-            default 32
+            range 8 2147483647
+            default 8
 
         config TERMINAL_STACK_SIZE
             int "Stack Size"
-            range 2048 16384
+            range 2048 2147483647
             default 8192
+
+        config CONFIG_VAR_NAMELEN
+            int "Variable Name Length"
+            range 2 2147483647
+            default 8
+            help
+                The maximum length of a variable name. But one of this byte is used for the null character.
+
+        config CONFIG_VAR_VALUELEN
+            int "Variable Value Length"
+            range 3 TERMINAL_CMDLEN 
+            default 16
+            help
+                The maximum length of a variable value. But one of this byte is used for the null character.
+        
+        config CONFIG_VAR_COUNT
+            int "Variable Count"
+            range 8 2147483647
+            default 16
+            help
+                The maximum number of variables that can be defined in terminal.
 
         choice
             prompt "Shell Style"

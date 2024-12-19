@@ -18,9 +18,9 @@
 #define HISLEN TERMINAL_HISLEN
 #define SHELL_STACK_SIZE TERMINAL_STACK_SIZE
 
-#define VAR_NAMELEN 10
-#define VAR_VALUELEN 128
-#define VAR_COUNT 16
+#define VAR_NAMELEN CONFIG_VAR_NAMELEN
+#define VAR_VALUELEN CONFIG_VAR_VALUELEN
+#define VAR_COUNT CONFIG_VAR_COUNT
 
 typedef enum
 {
@@ -657,21 +657,26 @@ static mx_size_t cmd_exec (mx_string_pt str)
                     {
                         /* check whether the right of `=` is value or command, or explain ${} $() */
                         mx_string_pt res = mx_syntax_cell_parser(cells, len(cells), &str[eqidx + 1], nextbuf, CMDLEN + 1);
-                        /* search variable */
-                        mx_uint8_pt value = var_search(str);
-                        if (value == mx_null)
+                        if (res != mx_null)
                         {
-                            /* alloc a new memory for variable */
-                            var_pt var = mx_mmblock_alloc(&terminal.variable.pool);
-                            if (var != mx_null)
+                            /* search variable */
+                            mx_uint8_pt value = var_search(str);
+                            if (value == mx_null)
                             {
-                                mx_strncpy(var->name, str, VAR_NAMELEN - 1);
-                                value = var->value;
-                                mx_carray_append(&terminal.variable.vars, &var->node);
-                            } else { ret = MX_TERMINAL_EXECRET_NOVAR; }
+                                /* alloc a new memory for variable */
+                                var_pt var = mx_mmblock_alloc(&terminal.variable.pool);
+                                if (var != mx_null)
+                                {
+                                    mx_strncpy(var->name, str, VAR_NAMELEN - 1);
+                                    value = var->value;
+                                    mx_carray_append(&terminal.variable.vars, &var->node);
+                                } else { ret = MX_TERMINAL_EXECRET_NOVAR; }
+                            }
+                            /* copy value */
+                            mx_strncpy(value, res, VAR_VALUELEN - 1);
                         }
-                        /* copy value */
-                        mx_strncpy(value, res, VAR_VALUELEN - 1);
+                        else
+                            ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
                     }
                     else
                         ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
@@ -790,12 +795,12 @@ static void ctrl_code_handler (mx_uint8_t ch)
             /* analysis command and execute */
             mx_strcpy(cmd_strbuf, cmd); // cmd_exec maybe modify inpute string, so need copy it from history-buffer to `cmd_strbuf`
             res = cmd_exec(cmd_strbuf);
+            /* record result to $? */
+            mx_strcpy(container(mx_carray_firstnode(&terminal.variable.vars), var_t, node)->value,
+                    i2s(res));
         }
         else
             res = MX_TERMINAL_EXECRET_OK;
-        /* record result to $? */
-        mx_strcpy(container(mx_carray_firstnode(&terminal.variable.vars), var_t, node)->value,
-                  i2s(res));
         /* handle exception */
         error_dispose(res);
         mx_shstyle_drawhead();
