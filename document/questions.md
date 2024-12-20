@@ -615,6 +615,30 @@ SECTIONS
 
 arm linker 链接器可以使用 `--symdefs=filename` 选项指定一个文件，该文件中保存了所有外部符号的地址信息。==这个我还没有实验过==。
 
+## 弱函数奇葩问题
+
+弱函数 `mx_thread_schedule()` 中调用了 `mx_thread_switch()` 函数，逻辑代码：
+
+```c
+mx_weak void mx_thread_schedule ()
+{
+    mx_thread_switch();
+}
+```
+
+此时在 `board/xxx/board.c` 中定义同名函数 `mx_thread_schedule ()` 来覆盖上面的弱函数：
+
+```c
+void mx_thread_schedule ()
+{
+    /* 这里不调用 mx_thread_switch() */
+}
+```
+
+至此如我我们在系统中不定义 `mx_thread_switch()` 函数则链接会报错 `mx_thread_switch not defined` ，这应该是编译器的一个小问题，理论上在链接阶段已经能够确定 `mx_thread_switch()` 函数未被使用，但是需要定义它，且在 `O0` 优化模式下，`mx_thread_switch()` 函数会被编译到目标文件中。
+
+针对这个问题，我目前的解决方案是定义一个弱函数 `mx_thread_switch()` 。
+
 # Cortex-M4 移植记录
 
 本小节主要记录 Matrix 操作系统代码移植 Cortex-M4 过程中遇到的一些问题。

@@ -9,7 +9,7 @@
 #include "ringbuffer.h"
 #include "error.h"
 
-#define UART0_BUF_SIZE 32
+#define UART0_BUF_SIZE 1024
 
 typedef enum
 {

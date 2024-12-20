@@ -58,7 +58,9 @@ EXC_RETURN 中断返回时需要用的值，它并不是一个地址，而是一
 
 上图中，PC 保存的是线程被中断的地址，而不是 LR！
 
-### mx_thread_switch(from,to)
+### ~~mx_thread_switch(from,to)~~
+
+> 20241220：目前该函数已被删除，原因下文中说明。
 
 该函数用于非中断环境下的上下文切换，该函数的 2 个参数分别保存了当前线程和目标线程的 `stack bottom` 地址，而通过该地址可以获取到 `stack top` 的地址，因此就可以做到上图中将 context 分别保存到 stack bottom 和 stack top 两个位置。
 
@@ -82,3 +84,26 @@ EXC_RETURN 中断返回时需要用的值，它并不是一个地址，而是一
 >
 > 这个问题在 `questions.md` 文档中有记录。
 
+### 解决非中断线程调度问题
+
+我在移植 Cortex-M4 之前就知道 **非中断线程调度** 通常的做法是利用 PENDSV 中断进行，但是我还是坚持使用 ARMv8 的那种方式来实现了，可以不需要 PENDSV 中断即可完成线程切换，但是存在一个致命的问题，那就是 Cortex-M4 这个架构如果不利用中断来切换上下文是没法在 **调度的一瞬间实现中断的打开或关闭** 的，我先前的做法是先打开中断，然后再将目标线程的中断状态信息写回到 PRIVMASK 寄存器中，这就导致了一个中断空档期，就是在上下文恢复的这一段时间，中断处于打开状态，此时如果有中断进来并触发调度，就会破坏上下文内容。因此只能走别人的老路使用 PENDSV 进行 **非中断上下文切换** 。
+
+为了适应这种情况，操作系统代码做了一些改变，就是将 `thread.c` 文件中的 `mx_thread_schedule()` 函数变成虚函数，因为这里面的逻辑我们不再需要，我们现在需要这个函数中触发 PENDSV 中断即可，因此新实现的函数如下：
+
+```c
+void mx_thread_schedule ()
+{
+    /* record the CPU interrupt state */
+    mx_usize_t istate = mx_interrupt_disable_nest();
+    /* trigger PENDSV interrupt */
+    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;
+    /* force enable interrupt for PENDSV */
+    mx_interrupt_enable();
+    /* recover CPU interrup state */
+    mx_interrupt_enable_nest(istate);
+}
+```
+
+在这个函数中做所以使用 `mx_interrupt_disable_nest` 和 `mx_interrupt_enable_nest` 函数是因为 `mx_thread_schedule` 这个函数需要支持中断嵌套，而切换需要中断，因此还需要使用 `mx_interrupt_enable` 将中断强制打开，以便 PENDSV 的中断处理函数可以被正常的调用。
+
+在 PENDSV 的中断处理函数只需要调用 `mx_thread_schedule_interrupt` 函数即可完成 **非中断线程调度** 任务。
