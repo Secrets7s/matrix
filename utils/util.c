@@ -40,3 +40,13 @@ mx_int8_t lsbindex (mx_uint64_t data)
     }
     return i;
 }
+
+/**
+ * delay (cpu cycles)
+ * @param lc: loop count
+ * @return: void
+ */
+void mx_delay (mx_usize_t lc)
+{
+    while (lc--);
+}

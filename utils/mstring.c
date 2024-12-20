@@ -312,4 +312,5 @@ mx_size_t mx_strsib (mx_string_pt str, mx_string_pt s)
             break;
         }
     }
+    return ret;
 }

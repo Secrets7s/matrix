@@ -10,4 +10,7 @@
 #define _len1(p0, p1, p2, p3, p4, p5, p6, p7) (sizeof(p1) / sizeof(p0))     /* len(type, arr) */
 #define len(...) OVERLOAD(_len, __VA_ARGS__)
 
+/* delay (cpu cycles) */
+void mx_delay (mx_usize_t lc);
+
 #endif

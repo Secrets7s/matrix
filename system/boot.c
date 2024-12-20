@@ -25,7 +25,12 @@ static mx_align_cpu mx_uint8_t idle_stack[MX_DEFAULT_STACK_SIZE];
 extern mx_int32_t idle (void);
 static mx_int32_t idle_thread_entry (mx_void_pt param)
 {
-    return idle();
+    /* don't exit the idle function if it implement */
+    idle();
+    /* maybe unreachable */
+    while (mx_true);
+    /* unreachable */
+    return -1;
 }
 
 mx_inline static void mxlogo ()
