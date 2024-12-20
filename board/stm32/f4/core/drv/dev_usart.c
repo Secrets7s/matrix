@@ -6,7 +6,7 @@
 #include "interrupt.h"
 #include "stm32f4xx_usart.h"
 
-#define UART2_BUF_SIZE 32
+#define UART2_BUF_SIZE 1024
 
 static mx_usize_t rtimeout = 0; // read timeout (tick)
 static mx_semaphore_t wsem;     // write opeartion semaphore

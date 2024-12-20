@@ -41,6 +41,7 @@ export META_INCPATH		:= $(BOARD_PATH)
 ALL:
 	$(MAKE) -C $(PROJPATH)
 	@$(FROMELF) --i32 $(OUTPUT)/$(TARGET).elf --output $(OUTPUT)/$(TARGET).hex
+	@$(FROMELF) -c $(OUTPUT)/$(TARGET).elf > $(OUTPUT)/$(TARGET).dump
 
 %_defconfig:
 	$(MAKE) -C $(PROJPATH) $@

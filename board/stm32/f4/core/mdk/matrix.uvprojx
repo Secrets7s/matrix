@@ -554,6 +554,11 @@
               <FileType>1</FileType>
               <FilePath>..\..\..\..\..\shell\terminal.c</FilePath>
             </File>
+            <File>
+              <FileName>syntax.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\..\..\..\shell\syntax.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

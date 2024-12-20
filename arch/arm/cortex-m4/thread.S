@@ -3,83 +3,82 @@
 /**
  * thread cut-in implementation
  * @prototype: void mx_thread_switch (mx_void_pt from, mx_void_pt to);
- * FIXME: not implement the floating-point mode
- * FIXME: 非中断上下文切换需要使用 pendsv 进行切换，通过非中断方式切换无法保证在切换的过程中不被中断打断
+ * F_I_X_M_E: not implement the floating-point mode
  * NOTE: actually we can implement it by PENDSV, here is just for fun
  */
-mx_thread_switch\
-               PROC
-               EXPORT mx_thread_switch
-               /* save context of `from thread`, r0 and r1 need not to save */
-               // self-definition region, save to stack bottom
-               ; the       `#-(4*1)` is EXC_RETURN, it's used only in interrupt
-               str r4, [r0, #-(4*2)]   ; r4
-               str r5, [r0, #-(4*3)]   ; r5
-               str r6, [r0, #-(4*4)]   ; r6
-               str r7, [r0, #-(4*5)]   ; r7
-               str r8, [r0, #-(4*6)]   ; r8
-               str r9, [r0, #-(4*7)]   ; r9
-               str r10, [r0, #-(4*8)]  ; r10
-               str r11, [r0, #-(4*9)]  ; r11
-               sub r4, sp, #32         ; reserved space for r0~r3/r12/lr/pc/xpsr (4*8=32)
-               str r4, [r0, #-(4*10)]  ; sp
-               mrs r4, PRIMASK
-               str r4, [r0, #-(4*11)]  ; PRIMASK
-               mrs r4, FAULTMASK
-               str r4, [r0, #-(4*12)]  ; FAULTMASK
-               mrs r4, BASEPRI
-               str r4, [r0, #-(4*13)]  ; BASEPRI
-               mrs r4, CONTROL
-               str r4, [r0, #-(4*14)]  ; CONTROL
-               // hardware-auto-save region, save to stack top
-               mrs r4, psr
-               ldr r5, =EXCEPTION_LR
-               push {r4}               ; ISSUE: push {r4, lr, r5, r12, r3, r2, r1, r0} is wrong sequence, i don't know why
-               push {lr}
-               push {r5}
-               push {r12}
-               push {r3}
-               push {r2}
-               push {r1}
-               push {r0}
-
-               /* restore context of target thread */
-               // self-definition region, from stack bottom
-               ; the       `#-(4*1)` is EXC_RETURN, it's used only in interrupt
-               ldr r4, [r1, #-(4*2)]   ; r4
-               ldr r5, [r1, #-(4*3)]   ; r5
-               ldr r6, [r1, #-(4*4)]   ; r6
-               ldr r7, [r1, #-(4*5)]   ; r7
-               ldr r8, [r1, #-(4*6)]   ; r8
-               ldr r9, [r1, #-(4*7)]   ; r9
-               ldr r10, [r1, #-(4*8)]  ; r10
-               ldr r11, [r1, #-(4*9)]  ; r11
-               ldr sp, [r1, #-(4*10)]  ; sp
-               ldr r3, [r1, #-(4*11)]  ; PRIMASK
-               msr PRIMASK, r3
-               ldr r3, [r1, #-(4*12)]  ; FAULTMASK
-               msr FAULTMASK, r3
-               ldr r3, [r1, #-(4*13)]  ; BASEPRI
-               msr BASEPRI, r3
-               ldr r3, [r1, #-(4*14)]  ; CONTROL
-               msr CONTROL, r3
-               // hardware-auto-save region, from stack top
-               ; set the bit[0] of PC on the stack which pushed by hardware to 1
-               ldr r3, [sp, #(4*6)]    ; pc
-               orr r3, r3, #1
-               str r3, [sp, #(4*6)]
-               ; pop registers
-               ldr r3, [sp, #(4*7)]    ; xpsr
-               msr psr, r3
-               pop {r0}
-               pop {r1}
-               pop {r2}
-               pop {r3}
-               pop {r12}
-               pop {lr}                ; in practice lr need not pop
-               add sp, sp, #8          ; move sp to exclude hardware-auto-save region
-               ldr pc, [sp, #-8]
-               ENDP
+; mx_thread_switch\
+;                PROC
+;                EXPORT mx_thread_switch
+;                /* save context of `from thread`, r0 and r1 need not to save */
+;                // self-definition region, save to stack bottom
+;                ; the       `#-(4*1)` is EXC_RETURN, it's used only in interrupt
+;                str r4, [r0, #-(4*2)]   ; r4
+;                str r5, [r0, #-(4*3)]   ; r5
+;                str r6, [r0, #-(4*4)]   ; r6
+;                str r7, [r0, #-(4*5)]   ; r7
+;                str r8, [r0, #-(4*6)]   ; r8
+;                str r9, [r0, #-(4*7)]   ; r9
+;                str r10, [r0, #-(4*8)]  ; r10
+;                str r11, [r0, #-(4*9)]  ; r11
+;                sub r4, sp, #32         ; reserved space for r0~r3/r12/lr/pc/xpsr (4*8=32)
+;                str r4, [r0, #-(4*10)]  ; sp
+;                mrs r4, PRIMASK
+;                str r4, [r0, #-(4*11)]  ; PRIMASK
+;                mrs r4, FAULTMASK
+;                str r4, [r0, #-(4*12)]  ; FAULTMASK
+;                mrs r4, BASEPRI
+;                str r4, [r0, #-(4*13)]  ; BASEPRI
+;                mrs r4, CONTROL
+;                str r4, [r0, #-(4*14)]  ; CONTROL
+;                // hardware-auto-save region, save to stack top
+;                mrs r4, psr
+;                ldr r5, =EXCEPTION_LR
+;                push {r4}               ; ISSUE: push {r4, lr, r5, r12, r3, r2, r1, r0} is wrong sequence, i don't know why
+;                push {lr}
+;                push {r5}
+;                push {r12}
+;                push {r3}
+;                push {r2}
+;                push {r1}
+;                push {r0}
+; 
+;                /* restore context of target thread */
+;                // self-definition region, from stack bottom
+;                ; the       `#-(4*1)` is EXC_RETURN, it's used only in interrupt
+;                ldr r4, [r1, #-(4*2)]   ; r4
+;                ldr r5, [r1, #-(4*3)]   ; r5
+;                ldr r6, [r1, #-(4*4)]   ; r6
+;                ldr r7, [r1, #-(4*5)]   ; r7
+;                ldr r8, [r1, #-(4*6)]   ; r8
+;                ldr r9, [r1, #-(4*7)]   ; r9
+;                ldr r10, [r1, #-(4*8)]  ; r10
+;                ldr r11, [r1, #-(4*9)]  ; r11
+;                ldr sp, [r1, #-(4*10)]  ; sp
+;                ldr r3, [r1, #-(4*11)]  ; PRIMASK
+;                msr PRIMASK, r3
+;                ldr r3, [r1, #-(4*12)]  ; FAULTMASK
+;                msr FAULTMASK, r3
+;                ldr r3, [r1, #-(4*13)]  ; BASEPRI
+;                msr BASEPRI, r3
+;                ldr r3, [r1, #-(4*14)]  ; CONTROL
+;                msr CONTROL, r3
+;                // hardware-auto-save region, from stack top
+;                ; set the bit[0] of PC on the stack which pushed by hardware to 1
+;                ldr r3, [sp, #(4*6)]    ; pc
+;                orr r3, r3, #1
+;                str r3, [sp, #(4*6)]
+;                ; pop registers
+;                ldr r3, [sp, #(4*7)]    ; xpsr
+;                msr psr, r3
+;                pop {r0}
+;                pop {r1}
+;                pop {r2}
+;                pop {r3}
+;                pop {r12}
+;                pop {lr}                ; in practice lr need not pop
+;                add sp, sp, #8          ; move sp to exclude hardware-auto-save region
+;                ldr pc, [sp, #-8]
+;                ENDP
 
 /**
  * thread switch in interrupt environment

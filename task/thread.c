@@ -39,14 +39,18 @@ extern void mx_thread_switch_interrupt (mx_void_pt fromcontext, mx_void_pt from,
 /* schedule in timer interrupt flag */
 static mx_bool_t timerschedule = mx_false;
 
+/* this is a dummy function, for compiler `bug` */
+mx_weak void mx_thread_switch (mx_void_pt from, mx_void_pt to) { /* do nothing */ }
+
 /**
  * do task schedule, it's invoked out of interrupt
  * @param: void
  * @note: subsequent code that calls this function is reachable
  * @note: this function allows for interrupt nesting
+ * @note: this function is weak, for some platforms do schedule in interrupt like cortex-m4
  * @return: void, when "mx_thread_switch" returned, it's be another thread
  */
-void mx_thread_schedule ()
+mx_weak void mx_thread_schedule ()
 {
     mx_usize_t istate = mx_interrupt_disable_nest();
     /* get active thread */
