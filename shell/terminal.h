@@ -11,7 +11,8 @@
 /* terminal exit code */
 #define MX_TERMINAL_EXECRET_OK 0
 #define MX_TERMINAL_EXECRET_ERR 1               // unknown error
-#define MX_TERMINAL_EXECRET_ERR_SYNTAX 2        // shell command syntax error
+#define MX_TERMINAL_EXECRET_ERR_USAGE 2         // command usage error
+#define MX_TERMINAL_EXECRET_ERR_SYNTAX 3        // shell command syntax error
 #define MX_TERMINAL_EXECRET_NOVAR 126           // no memory space for variable
 #define MX_TERMINAL_EXECRET_CMDNOTFOUND 127     // command not found
 

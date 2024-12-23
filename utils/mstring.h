@@ -30,6 +30,10 @@ mx_size_t mx_strcn (mx_string_pt str, char c);
 mx_size_t mx_strci (mx_string_pt str, char c);
 mx_size_t mx_strcib (mx_string_pt str, char c);
 mx_size_t mx_strciwn (mx_string_pt str, char c, mx_size_t num);
+mx_size_t mx_strsi (mx_string_pt str, mx_string_pt s);
 mx_size_t mx_strsib (mx_string_pt str, mx_string_pt s);
+mx_bool_t mx_strisdigit (mx_string_pt str);
+mx_int32_t mx_strtoi (mx_string_pt str);
+mx_bool_t mx_strendwithc (mx_string_pt str, char c);
 
 #endif

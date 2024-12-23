@@ -5,15 +5,25 @@
 #include "ansi.h"
 
 static mx_shstyle_t shstyle = {
-    .head = { MX_SHSTYLE_LOGG, " ", "●>", 0 },
-    .style = { fcolor4(Blue), "", fcolor4(Blue), fcolor4(Magenta), fcolor4(Yellow) }
+    .head = {
+        .length = -1,
+        .logo = MX_SHSTYLE_LOGG,
+        .info = " ",
+        .div = "●>"
+    },
+    .style = {
+        .current = mx_null,
+        .logo = fcolor4(Blue),
+        .info = "",
+        .div = fcolor4(Blue),
+        .content = fcolor4(Magenta),
+        .warn = fcolor4(Yellow),
+        .error = fcolor4(Red)
+    }
 };
 
 void mx_shstyle_drawhead ()
 {
-    shstyle.head.length = mx_strlen(shstyle.head.logo) +
-                          mx_strlen(shstyle.head.info) +
-                          mx_strlen(shstyle.head.div);
     console("%s%s%s%s%s%s",
             shstyle.style.logo, shstyle.head.logo,
             shstyle.style.info, shstyle.head.info,
@@ -44,10 +54,27 @@ void mx_shstyle_change (mx_shstyle_mode mode)
     case MX_SHSTYLE_MODE_WARN:
         style = shstyle.style.warn;
         break;
+    case MX_SHSTYLE_MODE_ERROR:
+        style = shstyle.style.error;
+        break;
     }
-    if (shstyle.style.current != style && style != mx_null && !mx_strisempt(style))
+    if (shstyle.style.current != style)
     {
         shstyle.style.current = style;
         console("%s", style);
     }
+}
+
+mx_size_t mx_shstyle_headlength ()
+{
+    if (shstyle.head.length == -1)
+        shstyle.head.length = mx_strlen(shstyle.head.logo) +
+                              mx_strlen(shstyle.head.info) +
+                              mx_strlen(shstyle.head.div);
+     return shstyle.head.length;
+}
+
+mx_string_pt mx_shstyle_currentstyle (void)
+{
+    return shstyle.style.current;
 }

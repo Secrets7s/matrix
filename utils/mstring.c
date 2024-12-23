@@ -1,4 +1,5 @@
 #include "mstring.h"
+#include "ansi.h"
 
 mx_size_t mx_strlen (const char* const s)
 {
@@ -313,4 +314,45 @@ mx_size_t mx_strsib (mx_string_pt str, mx_string_pt s)
         }
     }
     return ret;
+}
+
+mx_bool_t mx_strisdigit (mx_string_pt str)
+{
+    mx_bool_t ret = mx_true;
+    mx_str_foreach(str, pc, {
+        if (!ISNUMBER(*pc))
+        {
+            ret = mx_false;
+            break;
+        }
+    });
+    return ret;
+}
+
+mx_int32_t mx_strtoi (mx_string_pt str)
+{
+    mx_int32_t ret = 0;
+    mx_size_t i = 0;
+    mx_bool_t isminus = mx_false;
+    if (str[0] == '-')
+    {
+        isminus = mx_true;
+        i = 1;
+    }
+    while (str[i] != '\0')
+    {
+        ret = ret * 10 + (str[i] - '0');
+        i ++;
+    }
+    if (isminus)
+    {
+        ret = -ret;
+    }
+    return ret;
+}
+
+mx_bool_t mx_strendwithc (mx_string_pt str, char c)
+{
+    mx_size_t len = mx_strlen(str);
+    return (str[len - 1] == c);
 }

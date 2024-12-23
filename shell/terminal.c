@@ -1,3 +1,9 @@
+/**
+ * FIXME:
+ * 1. matrix ●>if $a; then echo aaa;else echo bbb; fi   // 此命令错误
+ *    matrix ●>if $a ; then echo aaa;else echo bbb; fi  // 此命令正确，原因在于 $var 不能被 ; 打断
+ */
+
 #include <stdarg.h>
 #include "terminal.h"
 #include "general.h"
@@ -645,41 +651,31 @@ static mx_size_t cmd_exec (mx_string_pt str)
 
         /* shell syntax (=): var=value */
         mx_size_t eqidx = mx_strci(str, '=');
-        if (eqidx != -1)
+        if (eqidx != -1 && eqidx > 0 && eqidx < (len - 1) && str[eqidx - 1] != ' ' && str[eqidx + 1] != ' ')
         {
-            if (eqidx > 0 && eqidx < (len - 1))
+            str[eqidx] = '\0';
+            /* check whether the left of `=` is shell variable format or not*/
+            if (var_syntax_check(str = mx_strtrim(str)))
             {
-                if (str[eqidx - 1] != ' ' && str[eqidx + 1] != ' ')
+                /* check whether the right of `=` is value or command, or explain ${} $() */
+                mx_string_pt res = mx_syntax_cell_parser(cells, len(cells), &str[eqidx + 1], nextbuf, CMDLEN + 1);
+                if (res != mx_null)
                 {
-                    str[eqidx] = '\0';
-                    /* check whether the left of `=` is shell variable format or not*/
-                    if (var_syntax_check(str = mx_strtrim(str)))
+                    /* search variable */
+                    mx_uint8_pt value = var_search(str);
+                    if (value == mx_null)
                     {
-                        /* check whether the right of `=` is value or command, or explain ${} $() */
-                        mx_string_pt res = mx_syntax_cell_parser(cells, len(cells), &str[eqidx + 1], nextbuf, CMDLEN + 1);
-                        if (res != mx_null)
+                        /* alloc a new memory for variable */
+                        var_pt var = mx_mmblock_alloc(&terminal.variable.pool);
+                        if (var != mx_null)
                         {
-                            /* search variable */
-                            mx_uint8_pt value = var_search(str);
-                            if (value == mx_null)
-                            {
-                                /* alloc a new memory for variable */
-                                var_pt var = mx_mmblock_alloc(&terminal.variable.pool);
-                                if (var != mx_null)
-                                {
-                                    mx_strncpy(var->name, str, VAR_NAMELEN - 1);
-                                    value = var->value;
-                                    mx_carray_append(&terminal.variable.vars, &var->node);
-                                } else { ret = MX_TERMINAL_EXECRET_NOVAR; }
-                            }
-                            /* copy value */
-                            mx_strncpy(value, res, VAR_VALUELEN - 1);
-                        }
-                        else
-                            ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
+                            mx_strncpy(var->name, str, VAR_NAMELEN - 1);
+                            value = var->value;
+                            mx_carray_append(&terminal.variable.vars, &var->node);
+                        } else { ret = MX_TERMINAL_EXECRET_NOVAR; }
                     }
-                    else
-                        ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
+                    /* copy value */
+                    mx_strncpy(value, res, VAR_VALUELEN - 1);
                 }
                 else
                     ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
@@ -700,14 +696,11 @@ static mx_size_t cmd_exec (mx_string_pt str)
     return ret;
 }
 
+/* only deal with the error about shell, not the command like MX_TERMINAL_EXECRET_ERR_USAGE */
 static void error_dispose (mx_size_t code)
 {
     switch (code)
     {
-    case MX_TERMINAL_EXECRET_ERR:
-        mx_shstyle_change(MX_SHSTYLE_MODE_WARN);
-        console_puts("unknown error" ENDL);
-        break;
     case MX_TERMINAL_EXECRET_ERR_SYNTAX:
         mx_shstyle_change(MX_SHSTYLE_MODE_WARN);
         console_puts("syntax error" ENDL);
@@ -715,8 +708,6 @@ static void error_dispose (mx_size_t code)
     case MX_TERMINAL_EXECRET_CMDNOTFOUND:
         mx_shstyle_change(MX_SHSTYLE_MODE_WARN);
         console_puts("undefined command" ENDL);
-        break;
-    default:
         break;
     }
 }

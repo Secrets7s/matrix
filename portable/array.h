@@ -15,20 +15,8 @@
  * @note: make sure that the array symbol is in context
  */
 #define mx_array_foreach(array, elm, ...) { \
-    for (mx_size_t i = 0; i < mx_array_len(array); i++) {   \
-        typeof(array[0])* elm = array[i];    \
-        __VA_ARGS__ \
-    }   \
-}
-
-/**
- * iterate the specified array, descending order
- * @prototype: void mx_array_foreach_desc (mx_carray_pt, <node>, {...});
- * @note: make sure that the array symbol is in context
- */
-#define mx_array_foreach_desc(array, elm, ...) { \
-    for (mx_size_t i = mx_array_len(array) - 1; i > -1; i--) {   \
-        typeof(array[0])* elm = array[i];    \
+    mx_size_t len = mx_array_len(array);    \
+    for (typeof(array[0])* elm = &array[0]; elm < &array[len]; elm++) { \
         __VA_ARGS__ \
     }   \
 }
