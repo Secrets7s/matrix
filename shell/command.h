@@ -50,7 +50,7 @@
     ret;    \
 })
 
-/* reused strings */
+/* reused strings, TODO: move it to a single file (.c) */
 static mx_string_pt __rus_argcerr = "error: argument count %s";
 static mx_string_pt __rus_help = "--help";
 static mx_string_pt __rus_h = "-h";

@@ -16,7 +16,7 @@
  */
 #define mx_array_foreach(array, elm, ...) { \
     mx_size_t len = mx_array_len(array);    \
-    for (typeof(array[0])* elm = &array[0]; elm < &array[len]; elm++) { \
+    for (mx_typeof(array[0])* elm = &array[0]; elm < &array[len]; elm++) { \
         __VA_ARGS__ \
     }   \
 }

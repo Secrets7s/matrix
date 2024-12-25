@@ -29,19 +29,21 @@ typedef enum
     MX_TIMER_CONTROL_CALLBACK
 } mx_timer_control_t;
 
+typedef struct mx_timer mx_timer_t, *mx_timer_pt;
+
+/* prototype of timer callback function */
+typedef void (* mx_timer_func_t) (mx_timer_pt timer);
+
 /* timer object definition */
-typedef struct mx_timer
+struct mx_timer
 {
     mx_uint8_t status;
     mx_uint8_t ctrl;
     mx_usize_t begcnt;
     mx_usize_t curcnt;
-    mx_void_pt func;
+    mx_timer_func_t func;
     struct mx_timer* next;
-} mx_timer_t, *mx_timer_pt;
-
-/* prototype of timer callback function */
-typedef void (* mx_timer_func_t) (mx_timer_pt timer);
+};
 
 /* mount a timer to system */
 void mx_timer_mount (mx_timer_pt ptimer);
@@ -82,6 +84,6 @@ void mx_timer_function (mx_timer_pt ptimer, mx_timer_func_t func);
 /* control the timer with specified mode */
 void mx_timer_control (mx_timer_pt ptimer, mx_timer_control_t mode, mx_void_pt parg);
 /* timer driver function */
-void mx_timer_tick ();
+void mx_timer_tick (void);
 
 #endif

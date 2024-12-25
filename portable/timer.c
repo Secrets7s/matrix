@@ -177,7 +177,7 @@ void mx_timer_attach (mx_timer_pt ptimer, mx_timer_func_t func)
  */
 mx_timer_status_t mx_timer_status (mx_timer_pt ptimer)
 {
-    return ptimer->status;
+    return (mx_timer_status_t)ptimer->status;
 }
 
 /**
@@ -329,7 +329,7 @@ void mx_timer_tick ()
                 }
                 if (pnext->func != mx_null)
                 {
-                    ((mx_timer_func_t)(pnext->func))(pnext);
+                    pnext->func(pnext);
                 }
             }
         }

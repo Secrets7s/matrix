@@ -54,4 +54,13 @@
     #error mx_packed is not supported.
 #endif
 
+/* typeof(x), get the type of variable */
+#if defined(MX_COMPILER_TYPE_AC6)
+    #define mx_typeof(x) __typeof__(x)
+#elif defined(MX_COMPILER_TYPE_GCC)
+    #define mx_typeof(x) typeof(x)
+#else
+    #error mx_typeof(x) is not supported.
+#endif
+
 #endif
