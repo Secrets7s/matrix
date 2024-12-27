@@ -31,7 +31,7 @@ export META_INCPATH		:= $(BOARD_PATH)
 
 # -------- kernel rules
 ALL:
-	$(MAKE) -C $(PROJPATH)
+	@$(MAKE) -C $(PROJPATH)
 	@$(OBJCOPY) -O binary $(OUTPUT)/$(TARGET).elf $(OUTPUT)/$(TARGET).bin
 	@$(OBJDUMP) -D $(OUTPUT)/$(TARGET).elf > $(OUTPUT)/$(TARGET).dump
 	@nm -g $(OUTPUT)/$(TARGET).elf | awk '$$2=="T" && $$3 != "main" && $$3 != "__start" {print $$3 " = 0x" $$1 ";"}' > $(OUTPUT)/$(TARGET).sym

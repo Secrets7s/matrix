@@ -13,7 +13,7 @@
  */
 
 #define MX_SHSTYLE_HEAD(logo, info, div) (#logo#info#div)
-#define MX_SHSTYLE_LOGG SHSTYLE_LOGO
+#define MX_SHSTYLE_LOGG MXSETUP_SHSTYLE_LOGO
 
 /* the output style of shell */
 typedef enum

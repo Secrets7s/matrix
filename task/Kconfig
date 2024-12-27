@@ -24,6 +24,5 @@ menu "Task Support"
         prompt "Conductor Type"
         config CONDUCTOR_DEFAULT
             bool "default"
-            default y
     endchoice
 endmenu

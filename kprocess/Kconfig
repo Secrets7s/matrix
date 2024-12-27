@@ -13,6 +13,5 @@ menuconfig USE_KPROCESS
             prompt "Elf Loader Type"
             config ELFLOADER_REL
                 bool "default"
-                default y
         endchoice
     endif

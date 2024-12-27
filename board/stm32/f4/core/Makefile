@@ -39,12 +39,12 @@ export META_INCPATH		:= $(BOARD_PATH)
 
 # -------- rules
 ALL:
-	$(MAKE) -C $(PROJPATH)
+	@$(MAKE) -C $(PROJPATH)
 	@$(FROMELF) --i32 $(OUTPUT)/$(TARGET).elf --output $(OUTPUT)/$(TARGET).hex
 	@$(FROMELF) -c $(OUTPUT)/$(TARGET).elf > $(OUTPUT)/$(TARGET).dump
 
 %_defconfig:
-	$(MAKE) -C $(PROJPATH) $@
+	@$(MAKE) -C $(PROJPATH) $@
 
 # -------- pseudo target
 .PHONY: menuconfig clean distclean help

@@ -271,6 +271,7 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_u
     thread->entry = entry;
     thread->param = param;
     thread->count = tick;
+    thread->bcount = MX_THREAD_BCOUNT_INITIAL;
     mx_dlist_init(&thread->list);
     /* initialize the initial stack structure */
     thread->stack = mx_thread_stack_init(stack, size, entry, thread_boot, thread);
@@ -401,6 +402,9 @@ void mx_thread_resume (mx_thread_pt pthread)
         /* close the block timer */
         if (mx_timer_isenable(&pthread->timer))
         {
+            /* record break count */
+            pthread->bcount = pthread->timer.curcnt;
+            /* reset timer with count of time slice */
             mx_timer_init(&pthread->timer, pthread->count);
         }
 
@@ -441,6 +445,9 @@ void mx_thread_resumeall (mx_dlist_pt list)
             /* close the weakup timer */
             if (mx_timer_isenable(&thread->timer))
             {
+                /* record break count */
+                thread->bcount = thread->timer.curcnt;
+                /* reset timer with count of time slice */
                 mx_timer_init(&thread->timer, thread->count);
             }
         }
@@ -543,4 +550,16 @@ void mx_thread_concede ()
         mx_thread_schedule();
     }
     mx_interrupt_enable_nest(istate);
+}
+
+/**
+ * get the break count (bcount) of thread and reset it
+ * @param pthread: the thread descriptor
+ * @return: break count (bcount) of thread
+ */
+mx_usize_t mx_thread_bcountc (mx_thread_pt pthread)
+{
+    mx_usize_t ret = pthread->bcount;
+    pthread->bcount = MX_THREAD_BCOUNT_INITIAL;
+    return ret;
 }

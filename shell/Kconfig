@@ -6,57 +6,79 @@ menuconfig USE_SHELL
     bool "Shell Support"
     default y
     if USE_SHELL
-        config SHSTYLE_LOGO
+        config MXSETUP_SHSTYLE_LOGO
             string "Logo Name"
             default "matrix"
-
-        config TERMINAL_CMDLEN
+        config MXSETUP_TERMINAL_CMDLEN
             int "Command Length"
             range 32 2147483647
             default 64
             help
                 The maximum length of a command you can input in terminal.
-
-        config TERMINAL_HISLEN
+        config MXSETUP_TERMINAL_HISTORYCOUNT
             int "History Count"
-            range 8 2147483647
+            range 4 2147483647
             default 8
-
-        config TERMINAL_STACK_SIZE
+            help
+                The maximum count of history.
+        config MXSETUP_TERMINAL_STACKSIZE
             int "Stack Size"
             range 2048 2147483647
             default 8192
+            help
+                The stack size of shell thread.
 
-        config CONFIG_VAR_NAMELEN
-            int "Variable Name Length"
-            range 2 2147483647
-            default 8
-            help
-                The maximum length of a variable name. But one of this byte is used for the null character.
+        menu "Variable Configuration"
+            config MXSETUP_VARIABLE_NAMELEN
+                int "Name Length"
+                range 2 2147483647
+                default 8
+                help
+                    The maximum length of a variable name. But one of this byte is used for the null character.
+            config MXSETUP_VARIABLE_VALUELEN
+                int "Value Length"
+                range 3 MXSETUP_TERMINAL_CMDLEN 
+                default 16
+                help
+                    The maximum length of a variable value. But one of this byte is used for the null character.
+            config MXSETUP_VARIABLE_COUNT
+                int "Max Count"
+                range 8 2147483647
+                default 16
+                help
+                    The maximum number of variables that can be defined in terminal.
+        endmenu
 
-        config CONFIG_VAR_VALUELEN
-            int "Variable Value Length"
-            range 3 TERMINAL_CMDLEN 
-            default 16
-            help
-                The maximum length of a variable value. But one of this byte is used for the null character.
-        
-        config CONFIG_VAR_COUNT
-            int "Variable Count"
-            range 8 2147483647
-            default 16
-            help
-                The maximum number of variables that can be defined in terminal.
+        menu "Commands Configuration"
+            config MXSETUP_COMMAND_SUPPORT_HELP
+                bool "Support help"
+                default y
+                help
+                    Support -h/--h.
+            config MXSETUP_COMMAND_SUPPORT_CHECKNOTE
+                bool "Support Print Arguments Check Information"
+                default y
+            config MXSETUP_COMMAND_SUPPORT_WARN
+                bool "Support Print Warning Message"
+                default y
+                help
+                    Printable mx_command_pwarn(msg).
+            config MXSETUP_COMMAND_SUPPORT_ERROR
+                bool "Support Print Error Message"
+                default y
+                help
+                    Printable mx_command_perror(msg).
+        endmenu
 
         choice
-            prompt "Shell Style"
+            prompt "Select Shell Style"
             default SHSTYLE_DEFAULT
             config SHSTYLE_DEFAULT
                 bool "default"
         endchoice
 
         choice
-            prompt "Mcurses Type"
+            prompt "Select Mcurses Type"
             config MCURSES_DEFAULT
                 bool "default"
         endchoice

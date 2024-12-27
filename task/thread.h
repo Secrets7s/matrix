@@ -13,6 +13,8 @@
 #define MX_PRIORITY_MAX PRIORITY_MAX                    // the highest priority of thread
 #define MX_PRIORITY_MIN PRIORITY_MIN                    // the lowest priority of thread
 
+#define MX_THREAD_BCOUNT_INITIAL ((mx_usize_t)-1)       // the intial value for bcount
+
 /* get the thread descritor by attribute */
 #define mx_thread_container(addr, attribute) container(addr, mx_thread_t, attribute)
 /* get the next thread */
@@ -71,6 +73,7 @@ typedef struct
     mx_uint8_t priority;        // schedule priority
     mx_timer_t timer;           // thread timer
     mx_usize_t count;           // time slice count
+    mx_usize_t bcount;          // the count of timer when be break, e.g. resume, `(mx_usize_t)-1` is initial value
     mx_dlist_t list;            // linked list
 } mx_thread_t, *mx_thread_pt;
 
@@ -105,5 +108,8 @@ void mx_thread_kill (mx_thread_pt pthread);
 void mx_thread_exit (void);
 /* voluntarily give up the cpu slice */
 void mx_thread_concede (void);
+
+/* get the break count (bcount) of thread and reset it */
+mx_usize_t mx_thread_bcountc (mx_thread_pt pthread);
 
 #endif

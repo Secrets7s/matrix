@@ -120,6 +120,38 @@ flowchart LR
 
 其实套用这种思想，只要在一个 CPU 架构中能通过软件指令触发某个中断，我们就可以利用它进行上下文切换，这样我们就不需要现有的那种 **非中断上下调度函数** 了，实现起来也简单很多，不需要实现 `mx_thread_switch()` 函数了。
 
+### break count (bcount)
+
+`bcount` 的作用是记录线程被唤醒（非超时）时，定时器的 `curcnt` 值，即被中断时定时器已经运行的时间。例如在使用 `mx_thread_resume` 函数时如果目标线程的定时器处于 `运行态` ，则会将定时器当前的 `curcnt` 值记录到 `bcount` 变量中。
+
+需要注意的是并没有指定的场景会将 `bcount` 值复位，在访问该变量时需要有 **连续性** ，即线程被唤醒后立即访问，且需要在中断打开之前访问，否则该值可能被覆盖。
+
+在访问 `bcount` 值时最好对其进行复位操作，调用 `mx_thread_bcountc()` 函数可以完成读取并复位操作。
+
+> 添加此功能的目的是为了解决信号量中无法得知阻塞线程是被 sign 函数唤醒的还是由于线程的定时器超时而被唤醒的。
+
+## 线程间同步
+
+### 信号量的 volatile vc
+
+给 `vc` 变量添加 `volatile` 关键字修饰的原因是因为在 `mx_semaphore_wait[forever]()` 函数中有这样一段代码：
+
+```c
+/* 示意代码 */
+while (psem->vc == 0)
+{
+    /* do suspend and intert the thread to sem's suspend-chain,
+       needn't enable interrupt before call the mx_thread_suspend function */
+    mx_thread_suspend(activetd, mx_null, tick);	// 切换线程
+}
+```
+
+这里我们明确知道 `psem->vc` 的值不会在本函数中被修改，而是被其他线程或中断修改，因此为了防止编译器继续使用存放在寄存器中的 vc 值，我们需要强制编译器重新从内存中读取 vc 的。
+
+> 编译器在上下文中找不到有地方会修改 vc 值（While 中没有一个函数内会修改 vc ），因此会继续使用寄存器中的值而不是重新从内存中 load 。
+
+因此类似的，只要编译器从上下文无法推断出变量是否被修改，则我们最保险的做法就是使用 volatile 进行修饰以强制编译器重新从内存中 Load ，这种无法推断的情况通常有两种，即上下文切换、中断。
+
 ## 控制台
 
 Shell 程序具体实现细节如下：

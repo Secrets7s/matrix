@@ -1,6 +1,7 @@
 #include "semaphore.h"
 #include "conductor.h"
 #include "interrupt.h"
+#include "assert.h"
 
 /**
  * initialize the specified semaphore
@@ -17,50 +18,6 @@ void mx_semaphore_init (mx_semaphore_pt psem, mx_usize_t tcount, mx_usize_t vcou
 }
 
 /**
- * waiting for a semaphore
- * @param pesm: the descriptor of semaphore
- * @param tick: timeout, if tick == 0, means that wait forever
- * @note: this function can't be called in interrupt and it can interrupt nest
- * @return: if any error occured or timeout
- */
-mx_inline static mx_bool_t semaphore_wait (mx_semaphore_pt psem, mx_usize_t tick)
-{
-    mx_bool_t ret = mx_false;
-    /* avoid mx_semaphore_sign function called in interrupt and access vc too,
-       and don't want enalbe interrupt before mx_thread_suspend */
-    mx_usize_t istate = mx_interrupt_disable_nest();
-
-    /* vc == 0 means that there is no valid count for applicant */
-    if (psem->vc == 0)
-    {
-        mx_thread_pt activetd = mx_conductor_active();
-        do
-        {
-            /* do suspend and intert the thread to sem's suspend-chain,
-               needn't enable interrupt before call the mx_thread_suspend function */
-            if (psem->suspend == mx_null)
-            {
-                psem->suspend = &activetd->list;
-                mx_thread_suspend(activetd, mx_null, tick);
-            }
-            else
-            {
-                mx_thread_suspend(activetd, psem->suspend, tick);
-            }
-            /* the interrupt still disable */
-        } while (psem->vc == 0 /* && is not timesup otherwise ret = mx_false */ || ({psem->vc--; ret = mx_true; mx_false;}));
-    }
-    else
-    {
-        psem->vc --;
-        ret = mx_true;
-    }
-    mx_interrupt_enable_nest(istate);
-
-    return ret;
-}
-
-/**
  * waiting for a semaphore to be sign within the specified time
  * @param psem: the descriptor of semaphore
  * @param tick: timeout, can not be 0
@@ -69,7 +26,46 @@ mx_inline static mx_bool_t semaphore_wait (mx_semaphore_pt psem, mx_usize_t tick
  */
 mx_bool_t mx_semaphore_wait (mx_semaphore_pt psem, mx_usize_t tick)
 {
-    return semaphore_wait(psem, tick);
+    assert(tick == 0);
+
+    mx_bool_t fst = mx_true;    // first in
+    /* avoid mx_semaphore_sign function called in interrupt and access vc too,
+       and don't want enalbe interrupt before mx_thread_suspend */
+    mx_usize_t istate = mx_interrupt_disable_nest();
+
+    mx_thread_pt activetd = mx_conductor_active();
+    /* vc == 0 means that there is no valid count for applicant,
+       the `vc` may be modify by other thread or interrupt, and the compiler can't trace, so need volatile */
+    while (psem->vc == 0)
+    {
+        mx_usize_t bcount = mx_thread_bcountc(activetd);
+        /* check if thread resumed by mx_semaphore_sign(), != MX_THREAD_BCOUNT_INITIAL */
+        if (bcount != MX_THREAD_BCOUNT_INITIAL || ({ mx_bool_t tmp = fst; fst = mx_false; bcount = 0; tmp; }))
+        {
+            tick -= bcount;
+        }
+        else
+        {
+            mx_interrupt_enable_nest(istate);
+            return mx_false;
+        }
+        /* do suspend and intert the thread to sem's suspend-chain,
+           needn't enable interrupt before call the mx_thread_suspend function */
+        if (psem->suspend == mx_null)
+        {
+            psem->suspend = &activetd->list;
+            mx_thread_suspend(activetd, mx_null, tick);
+        }
+        else
+        {
+            mx_thread_suspend(activetd, psem->suspend, tick);
+        }
+        /* resumed by timerout or sign here */
+    }
+    psem->vc --;
+    mx_interrupt_enable_nest(istate);
+
+    return mx_true;
 }
 
 /**
@@ -80,7 +76,30 @@ mx_bool_t mx_semaphore_wait (mx_semaphore_pt psem, mx_usize_t tick)
  */
 void mx_semaphore_waitforever (mx_semaphore_pt psem)
 {
-    semaphore_wait(psem, 0);
+    /* avoid mx_semaphore_sign function called in interrupt and access vc too,
+       and don't want enalbe interrupt before mx_thread_suspend */
+    mx_usize_t istate = mx_interrupt_disable_nest();
+
+    mx_thread_pt activetd = mx_conductor_active();
+    /* vc == 0 means that there is no valid count for applicant
+       the `vc` may be modify by other thread or interrupt, and the compiler can't trace, so need volatile */
+    while (psem->vc == 0)
+    {
+        /* do suspend and intert the thread to sem's suspend-chain,
+           needn't enable interrupt before call the mx_thread_suspend function */
+        if (psem->suspend == mx_null)
+        {
+            psem->suspend = &activetd->list;
+            mx_thread_suspend(activetd, mx_null, 0);
+        }
+        else
+        {
+            mx_thread_suspend(activetd, psem->suspend, 0);
+        }
+        /* resumed by timerout or sign here */
+    }
+    psem->vc --;
+    mx_interrupt_enable_nest(istate);
 }
 
 /**

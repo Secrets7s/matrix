@@ -15,6 +15,7 @@
 #define MX_TERMINAL_EXECRET_ERR_SYNTAX 3        // shell command syntax error
 #define MX_TERMINAL_EXECRET_NOVAR 126           // no memory space for variable
 #define MX_TERMINAL_EXECRET_CMDNOTFOUND 127     // command not found
+#define MX_TERMINAL_EXECRET_BREAK 130           // break by user
 
 /**
  * register a cmd without the descriptor
@@ -56,11 +57,21 @@ typedef struct
     mx_terminal_csi_handler_t csi_code_handler;
 } mx_terminal_ops_t, *mx_terminal_ops_pt;
 
+/* add a command to list */
 void mx_terminal_cmdadd (mx_terminal_cmd_pt pcmd, mx_string_pt name, mx_terminal_callback_t func);
+/* remove a command from list */
 void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd);
+/* let the console silent ot not */
 void mx_terminal_setsilent (mx_bool_t issilent);
+/* write a string on terminal */
 void mx_terminal_write (const mx_string_pt fmt, ...);
+/* write a string on terminal with newline */
 void mx_terminal_writel (const mx_string_pt fmt, ...);
+/* run a command */
 mx_size_t mx_terminal_run (mx_string_pt str);
+/* run a command and not modify the input string */
+mx_size_t mx_terminal_runnm (mx_string_pt str);
+/* read input from terminal */
+mx_int16_t mx_terminal_read (mx_usize_t tick);
 
 #endif

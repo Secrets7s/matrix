@@ -20,13 +20,13 @@
 #include "ansi.h"
 #include "syntax.h"
 
-#define CMDLEN TERMINAL_CMDLEN
-#define HISLEN TERMINAL_HISLEN
-#define SHELL_STACK_SIZE TERMINAL_STACK_SIZE
+#define CMDLEN MXSETUP_TERMINAL_CMDLEN
+#define HISLEN MXSETUP_TERMINAL_HISTORYCOUNT
+#define SHELL_STACK_SIZE MXSETUP_TERMINAL_STACKSIZE
 
-#define VAR_NAMELEN CONFIG_VAR_NAMELEN
-#define VAR_VALUELEN CONFIG_VAR_VALUELEN
-#define VAR_COUNT CONFIG_VAR_COUNT
+#define VAR_NAMELEN MXSETUP_VARIABLE_NAMELEN
+#define VAR_VALUELEN MXSETUP_VARIABLE_VALUELEN
+#define VAR_COUNT MXSETUP_VARIABLE_COUNT
 
 typedef enum
 {
@@ -57,6 +57,7 @@ typedef struct
 static struct
 {
     mx_oarray_t cmds;
+    mx_device_pt cdev;              // console device
     volatile mx_terminal_state_t state; // the state of terminal for print
     mx_terminal_ops_pt ops;
     struct
@@ -113,6 +114,13 @@ static struct
     .wpointer = 0
 };
 
+/**
+ * add a command to list
+ * @param pcmd: the descriptor of command
+ * @param name: command name
+ * @param func: the callback funciton of command
+ * @return: void
+ */
 void mx_terminal_cmdadd (mx_terminal_cmd_pt pcmd, mx_string_pt name, mx_terminal_callback_t func)
 {
     assert_true(pcmd != mx_null);
@@ -124,6 +132,11 @@ void mx_terminal_cmdadd (mx_terminal_cmd_pt pcmd, mx_string_pt name, mx_terminal
     mx_oarray_add(&terminal.cmds, &pcmd->onode);
 }
 
+/**
+ * remove a command from list
+ * @param pcmd: the descriptor of command
+ * @return: void
+ */
 void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd)
 {
     assert_true(pcmd != mx_null);
@@ -131,7 +144,10 @@ void mx_terminal_cmdremove (mx_terminal_cmd_pt pcmd)
 }
 
 /**
+ * let the console silent ot not
+ * @param issilent: is silent or not
  * @note: this function only effect terminal_write(l) which called in shell thread
+ * @return: void
  */
 void mx_terminal_setsilent (mx_bool_t issilent)
 {
@@ -209,6 +225,12 @@ mx_inline static void stdout_buf_append (mx_string_pt str)
     terminal.stdout.lastcwl = mx_false;
 }
 
+/**
+ * write a string on terminal
+ * @param fmt: string format
+ * @param ...: va_list
+ * @return: void
+ */
 void mx_terminal_write (const mx_string_pt fmt, ...)
 {
     va_list args;
@@ -235,6 +257,12 @@ void mx_terminal_write (const mx_string_pt fmt, ...)
     }
 }
 
+/**
+ * write a string on terminal with newline
+ * @param fmt: string format
+ * @param ...: va_list
+ * @return: void
+ */
 void mx_terminal_writel (const mx_string_pt fmt, ...)
 {
     va_list args;
@@ -538,6 +566,12 @@ static mx_bool_t var_syntax_check (mx_string_pt str)
     return ret;
 }
 
+/**
+ * run a command
+ * @param str: the command string, it can't be a const variable
+ * @note: the `str` will be modify in this function, mx_terminal_runnm() on the contrary
+ * @return: the result of command
+ */
 mx_size_t mx_terminal_run (mx_string_pt str)
 {
     mx_size_t ret = MX_TERMINAL_EXECRET_CMDNOTFOUND;
@@ -547,6 +581,37 @@ mx_size_t mx_terminal_run (mx_string_pt str)
         mx_size_t argc = mx_strsplitc(str, ' ', mx_null);
         char* argv[argc];
         mx_strsplitc(str, ' ', argv);
+        /* match the command */
+        mx_oarray_foreach(&terminal.cmds, onode, {
+            mx_terminal_cmd_pt cmd = container(onode, mx_terminal_cmd_t, onode);
+            if (mx_strcmp(cmd->name, argv[0]) == 0)
+            {
+                ret = ((mx_terminal_callback_t)cmd->func)(argc, argv);
+                break;
+            }
+        });
+    }
+    return ret;
+}
+
+/**
+ * run a command and not modify the input string
+ * @param str: the command string
+ * @note: This function runs slower than mx_terminal_run()
+ * @return: the result of command
+ */
+mx_size_t mx_terminal_runnm (mx_string_pt str)
+{
+    mx_size_t ret = MX_TERMINAL_EXECRET_CMDNOTFOUND;
+    if (str != mx_null)
+    {
+        /* copy string */
+        char tstr[CMDLEN + 1];
+        mx_strcpy(tstr, str);
+        /* split the command */
+        mx_size_t argc = mx_strsplitc(tstr, ' ', mx_null);
+        char* argv[argc];
+        mx_strsplitc(tstr, ' ', argv);
         /* match the command */
         mx_oarray_foreach(&terminal.cmds, onode, {
             mx_terminal_cmd_pt cmd = container(onode, mx_terminal_cmd_t, onode);
@@ -840,21 +905,21 @@ static mx_terminal_ops_t ops = {
     .csi_code_handler = csi_code_handler
 };
 
-mx_inline static mx_bool_t ansi_csi_code_capture (mx_device_pt cdev, mx_uint8_t ch)
+mx_inline static mx_bool_t ansi_csi_code_capture (mx_uint8_t ch)
 {
     mx_bool_t ret = mx_false;
     if (ch == CSI[0] && csicap.isesc == mx_false)
     {
         csicap.buf[0] = CSI[0];
         csicap.isesc = mx_true;
-        mx_device_ctrl(cdev, 1, (mx_void_pt)MX_TIMER_MS(CSI_CAP_TIMEOUT)); // uart read wait for 10ms
-        if (mx_device_read(cdev, &ch, 1) == 1 && ch == CSI[1])
+        mx_device_ctrl(terminal.cdev, 1, (mx_void_pt)MX_TIMER_MS(CSI_CAP_TIMEOUT)); // uart read wait for 10ms
+        if (mx_device_read(terminal.cdev, &ch, 1) == 1 && ch == CSI[1])
         {
             csicap.buf[1] = CSI[1];
             csicap.wpointer = 2;
             /* collect function and arguments, the charactor can only be number or ';' or alphabet
                and the alpahbet means that CSI code is over */
-            while (mx_device_read(cdev, &ch, 1) == 1 && csicap.wpointer < CSI_BUF_SIZE)
+            while (mx_device_read(terminal.cdev, &ch, 1) == 1 && csicap.wpointer < CSI_BUF_SIZE)
             {
                 csicap.buf[csicap.wpointer++] = ch;
                 if (ISALPHA(ch))
@@ -882,33 +947,49 @@ mx_inline static mx_bool_t ansi_csi_code_capture (mx_device_pt cdev, mx_uint8_t 
     return ret;
 }
 
+/**
+ * read input from terminal
+ * @param tick: the tick of timeout, 0 = forever
+ * @return: -1 = no byte, otherwise regard it as mx_uint8_t (char)
+ */
+mx_int16_t mx_terminal_read (mx_usize_t tick)
+{
+    mx_int16_t ch;
+    mx_device_ctrl(terminal.cdev, 1, (mx_void_pt)tick);
+    if (mx_device_read(terminal.cdev, &ch, 1) == 0)
+    {
+        ch = -1;
+    }
+    return ch;
+}
+
 /* the entry point of shell thread */
 static mx_int32_t shell_thread_entry (mx_void_pt param)
 {
     /* data recevie */
     mx_uint8_t ch;
-    mx_size_t rlen;
-    mx_bool_t iscatch;
     mx_uint8_t csiidx;
-    mx_device_pt cdev = console_device();
+    /* get the console device */
+    terminal.cdev = console_device();
+    assert(terminal.cdev == mx_null);
 
     mx_shstyle_drawhead();
-
+    /* read char */
     while (mx_true)
     {
-        mx_device_ctrl(cdev, 1, 0); // uart read wait forever
-        rlen = mx_device_read(cdev, &ch, 1);
-        if (rlen != 0)
+        /* control the uart wait forever */
+        mx_device_ctrl(terminal.cdev, 1, 0);
+        /* read a char */
+        if (mx_device_read(terminal.cdev, &ch, 1) != 0)
         {
-            iscatch = ansi_csi_code_capture(cdev, ch);
-            if (!iscatch)
+            if (!ansi_csi_code_capture(ch))
             {
                 csiidx = 0;
                 do
                 {
+                    /* git the char from csi buffer if it is not empty */
                     if (csiidx < csicap.wpointer)
                     {
-                        /* deal with the char within caicap buffer */
                         ch = csicap.buf[csiidx++];
                     }
                     if (ISCHAR(ch))         // printable code
@@ -920,6 +1001,8 @@ static mx_int32_t shell_thread_entry (mx_void_pt param)
                         terminal.ops->ctrl_code_handler(ch);
                     }
                 } while (csiidx < csicap.wpointer);
+                /* clear the write pointer of csi buffer */
+                csicap.wpointer = 0;
             }
         }
     }
@@ -928,6 +1011,7 @@ static mx_int32_t shell_thread_entry (mx_void_pt param)
 static void terminal_init ()
 {
     terminal.state = MX_TERMINAL_STATE_INPUTING;
+    terminal.cdev = mx_null;
     terminal.ops = &ops;
     mx_oarray_init(&terminal.cmds, MX_OARRAY_SORT_ASCE);
     /* input */

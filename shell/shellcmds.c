@@ -6,6 +6,8 @@
 #include "command.h"
 #include "mstring.h"
 #include "array.h"
+#include "timer.h"
+#include "ansi.h"
 
 static mx_size_t cmd_echo_entry (mx_usize_t argc, char** argv)
 {
@@ -105,15 +107,15 @@ static mx_size_t strcmpcs_igspace (mx_string_pt str, mx_string_pt cs)
     return ret;
 }
 
-/* if <cmd>; then <cmd>; [else <cmd>;] fi */
+/* if <cmd>;[cmd;...;] then <cmd>;[cmd;...;] [else <cmd>;[cmd;...;]] fi */
 static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)
 {
-    mx_command_ckargc(argc == 1);
+    mx_command_ckargc(argc < 3);
     /* recover command */
     mx_string_pt cmd = mx_command_argvs2str();
     /* find the `; then` */
     mx_size_t idx = -1;
-    mx_size_t idxet;    // index of "then `string"
+    mx_size_t idxet;
     mx_str_foreachi(cmd, pc, i, {
         if (*pc == ';')
         {
@@ -121,7 +123,7 @@ static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)
             if (idxet != -1)
             {
                 idx = i;
-                idxet = i + idxet + 1;
+                idxet = i + idxet + 1;  // idxet is index of "then `string"
                 break;
             }
         }
@@ -146,7 +148,7 @@ static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)
             if (idxet != -1)
             {
                 idx = i;
-                idxet = i + idxet + 1;
+                idxet = i + idxet + 1;  // idxet is index of "else `string"
                 break;
             }
         }
@@ -168,12 +170,12 @@ static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)
             if (idxet != -1)
             {
                 idx = i;
-                idxet = i + idxet + 1;
+                idxet = i + idxet + 1;  // idxet is index of "fi`\0"
                 break;
             }
         }
     });
-    if (idx != -1)
+    if (idx != -1 && start[idxet] == '\0')
     {
         start[idx] = '\0';  // terminate command
     }
@@ -188,7 +190,7 @@ static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)
     mx_bool_t isnot = mx_false;
     if (condstr[0] == '!')
     {
-        condstr++;
+        condstr ++;
         isnot = mx_true;
     }
 
@@ -197,8 +199,7 @@ static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)
     mx_string_pt condstr_cmds[cnt];
     mx_strsplitc(condstr, ';', condstr_cmds);
     mx_array_foreach(condstr_cmds, command, {
-        mx_size_t res = mx_terminal_run(*command);
-        if (res == MX_TERMINAL_EXECRET_OK)
+        if (mx_terminal_run(*command) == MX_TERMINAL_EXECRET_OK)
             cond = mx_true;
         else
             cond = mx_false;
@@ -231,3 +232,192 @@ static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)
     return ret;
 }
 MX_TERMINAL_EXPORT("if", cmd_if_entry);
+
+static mx_size_t cmd_sleep_entry (mx_usize_t argc, char** argv)
+{
+    mx_command_ckargc(argc != 2);
+
+    mx_size_t ret = MX_TERMINAL_EXECRET_OK;
+    mx_int32_t s;
+    if (mx_strisdigit(argv[1]) && (s = mx_strtoi(argv[1])) != 0)
+    {
+        mx_terminal_read(MX_TIMER_S(s));
+    }
+    else
+    {
+        mx_command_perror("illegal parameters");
+        ret = MX_TERMINAL_EXECRET_ERR_USAGE;
+    }
+    return ret;
+}
+MX_TERMINAL_EXPORT("sleep", cmd_sleep_entry);
+
+static mx_size_t cmd_expr_entry (mx_usize_t argc, char** argv)
+{
+    mx_command_ckargc(argc != 4);
+
+    mx_size_t ret = MX_TERMINAL_EXECRET_OK;
+    if (mx_strisdigit(argv[1]) && mx_strisdigit(argv[3]))
+    {
+        mx_int32_t l = mx_strtoi(argv[1]);
+        mx_int32_t r = mx_strtoi(argv[3]);
+        switch (*argv[2])
+        {
+        case '+':
+            mx_terminal_writel("%d", l + r);
+            break;
+        case '-':
+            mx_terminal_writel("%d", l - r);
+            break;
+        case '*':
+            mx_terminal_writel("%d", l * r);
+            break;
+        case '/':
+            if (r != 0)
+                mx_terminal_writel("%d", l / r);
+            else
+            {
+                ret = MX_TERMINAL_EXECRET_ERR;
+                mx_command_perror("division by zero");
+            }
+            break;
+        case '%':
+            if (r != 0)
+                mx_terminal_writel("%d", l % r);
+            else
+            {
+                ret = MX_TERMINAL_EXECRET_ERR;  
+                mx_command_perror("division by zero");
+            }
+            break;
+        default:
+            ret = MX_TERMINAL_EXECRET_ERR_USAGE;
+            mx_command_perror("operators can only contain +-*/%");
+            break;
+        }
+    }
+    else
+    {
+        ret = MX_TERMINAL_EXECRET_ERR_USAGE;
+        mx_command_perror("operand must be a number");
+    }
+    return ret;
+}
+MX_TERMINAL_EXPORT("expr", cmd_expr_entry);
+
+static mx_size_t cmd_true_entry (mx_usize_t argc, char** argv)
+{
+    return MX_TERMINAL_EXECRET_OK;
+}
+MX_TERMINAL_EXPORT("true", cmd_true_entry);
+
+static mx_size_t cmd_false_entry (mx_usize_t argc, char** argv)
+{
+    return MX_TERMINAL_EXECRET_ERR;
+}
+MX_TERMINAL_EXPORT("false", cmd_false_entry);
+
+/* while <cmd>;[cmd;...;] do <cmd>;[cmd;...;]  done */
+static mx_size_t cmd_while_entry (mx_usize_t argc, char** argv)
+{
+    mx_command_ckargc(argc < 3);
+    /* recover command */
+    mx_string_pt cmd = mx_command_argvs2str();
+    /* find the `; do` */
+    mx_size_t idx = -1;
+    mx_size_t idxet;
+    mx_str_foreachi(cmd, pc, i, {
+        if (*pc == ';')
+        {
+            idxet = strcmpcs_igspace("do ", pc + 1);
+            if (idxet != -1)
+            {
+                idx = i;
+                idxet = i + idxet + 1;  // idxet is index of "do `string"
+                break;
+            }
+        }
+    });
+    if (idx == -1)
+    {
+        mx_command_perror("operator expected `; do`");
+        return MX_TERMINAL_EXECRET_ERR_USAGE;
+    }
+    /* get the condstr command */
+    cmd[idx] = '\0';
+    mx_string_pt condstr = &argv[1][0];
+    /* get the dostr command */
+    mx_string_pt dostr = &cmd[idxet];
+
+    /* find the `; done` */
+    idx = -1;
+    mx_str_foreachi(dostr, pc, i, {
+        if (*pc == ';')
+        {
+            idxet = strcmpcs_igspace("done", pc + 1);
+            if (idxet != -1)
+            {
+                idx = i;
+                idxet = i + idxet + 1;  // idxet is index of "done`\0"
+                break;
+            }
+        }
+    });
+    if (idx != -1 && dostr[idxet] == '\0')
+    {
+        dostr[idx] = '\0';  // terminate command
+    }
+    else
+    {
+        mx_command_perror("operator expected `; done`");
+        return MX_TERMINAL_EXECRET_ERR_USAGE;
+    }
+
+    /* support ! */
+    mx_bool_t cond = mx_true;
+    mx_bool_t isnot = mx_false;
+    if (condstr[0] == '!')
+    {
+        condstr++;
+        isnot = mx_true;
+    }
+
+    mx_size_t ret = MX_TERMINAL_EXECRET_OK;
+    /* split condition command */
+    mx_usize_t cnt = mx_strsplitc(condstr, ';', mx_null);
+    mx_string_pt condstr_cmds[cnt];
+    mx_strsplitc(condstr, ';', condstr_cmds);
+    /* split do command */
+    cnt = mx_strsplitc(dostr, ';', mx_null);
+    mx_string_pt dostr_cmds[cnt];
+    mx_strsplitc(dostr, ';', dostr_cmds);
+    while (mx_true)
+    {
+        /* loop interrupt control, ^C */
+        if ((char)mx_terminal_read(MX_TIMER_MS(1)) == ETX)
+        {
+            ret = MX_TERMINAL_EXECRET_BREAK;
+            break;
+        }
+        /* execute condition command */
+        mx_array_foreach(condstr_cmds, command, {
+            if (mx_terminal_runnm(*command) == MX_TERMINAL_EXECRET_OK)
+                cond = mx_true;
+            else
+                cond = mx_false;
+        });
+        if (isnot)
+            cond = !cond;
+        if (cond)
+        {
+            /* execute do command */
+            mx_array_foreach(dostr_cmds, command, {
+                ret = mx_terminal_runnm(*command);
+            });
+        }
+        else
+            break;
+    }
+    return ret;
+}
+MX_TERMINAL_EXPORT("while", cmd_while_entry);
