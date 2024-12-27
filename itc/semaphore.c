@@ -28,6 +28,7 @@ mx_bool_t mx_semaphore_wait (mx_semaphore_pt psem, mx_usize_t tick)
 {
     assert(tick == 0);
 
+    mx_usize_t bcount;
     mx_bool_t fst = mx_true;    // first in
     /* avoid mx_semaphore_sign function called in interrupt and access vc too,
        and don't want enalbe interrupt before mx_thread_suspend */
@@ -36,9 +37,8 @@ mx_bool_t mx_semaphore_wait (mx_semaphore_pt psem, mx_usize_t tick)
     mx_thread_pt activetd = mx_conductor_active();
     /* vc == 0 means that there is no valid count for applicant,
        the `vc` may be modify by other thread or interrupt, and the compiler can't trace, so need volatile */
-    while (psem->vc == 0)
+    while ((bcount = mx_thread_bcountc(activetd), mx_true) && psem->vc == 0)
     {
-        mx_usize_t bcount = mx_thread_bcountc(activetd);
         /* check if thread resumed by mx_semaphore_sign(), != MX_THREAD_BCOUNT_INITIAL */
         if (bcount != MX_THREAD_BCOUNT_INITIAL || ({ mx_bool_t tmp = fst; fst = mx_false; bcount = 0; tmp; }))
         {
@@ -61,6 +61,8 @@ mx_bool_t mx_semaphore_wait (mx_semaphore_pt psem, mx_usize_t tick)
             mx_thread_suspend(activetd, psem->suspend, tick);
         }
         /* resumed by timerout or sign here */
+        /* if is resumed by other thread or interrupt (not timeout) and the vc != 0, the bcount will record `curcnt`
+           and we should reset it, so called the mx_thread_bcountc() in while() */
     }
     psem->vc --;
     mx_interrupt_enable_nest(istate);
