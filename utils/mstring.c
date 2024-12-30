@@ -72,13 +72,49 @@ mx_string_pt mx_strtrim (mx_string_pt str)
 
 /**
  * split string by char
+ * @param str: target string, it can be modify
+ * @param c: the spcified char
+ * @param arr: an array of split strings
+ * @return: strings array count
+ */
+mx_size_t mx_strsplitc (char* str, char c, char** arr)
+{
+    mx_size_t len = mx_strlen(str);
+    mx_size_t arrlen = 1;
+    if (arr == mx_null)
+    {
+        for (mx_size_t i = 0; i < len; i++)
+        {
+            if (str[i] == c)
+            {
+                arrlen ++;
+            }
+        }
+    }
+    else
+    {
+        arr[0] = str;
+        for (mx_size_t i = 0; i < len; i++)
+        {
+            if (str[i] == c)
+            {
+                str[i] = '\0';
+                arr[arrlen++] = &str[i + 1];
+            }
+        }
+    }
+    return arrlen;
+}
+
+/**
+ * split string by char and discard the empty string
  * @param str: target string, it must be writeable
  * @param c: the spcified char
  * @param arr: an array of split strings, it can be null
  * @note: this function will modify the `str`, so that `str` must be writeable
  * @return: strings array count
  */
-mx_size_t mx_strsplitc (char* str, char c, char** arr)
+mx_size_t mx_strsplitc_trim (char* str, char c, char** arr)
 {
     mx_size_t i;
     mx_size_t arrlen = 0;
@@ -355,4 +391,19 @@ mx_bool_t mx_strendwithc (mx_string_pt str, char c)
 {
     mx_size_t len = mx_strlen(str);
     return (str[len - 1] == c);
+}
+
+/**
+ * replace chars
+ * @param str: the target string
+ * @param f: from
+ * @param t: to
+ * @return: void
+ */
+void mx_strreplacec (mx_string_pt str, char f, char t)
+{
+    mx_str_foreach(str, pc, {
+        if (*pc == f)
+            *pc = t;
+    });
 }

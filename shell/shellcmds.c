@@ -186,52 +186,40 @@ static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)
     }
 
     /* support ! */
-    mx_bool_t cond = mx_true;
-    mx_bool_t isnot = mx_false;
+    mx_bool_t isnot;
     if (condstr[0] == '!')
     {
         condstr ++;
         isnot = mx_true;
     }
+    else
+        isnot = mx_false;
 
+    mx_bool_t cond;
     /* execute condition command */
-    mx_usize_t cnt = mx_strsplitc(condstr, ';', mx_null);
-    mx_string_pt condstr_cmds[cnt];
-    mx_strsplitc(condstr, ';', condstr_cmds);
-    mx_array_foreach(condstr_cmds, command, {
-        if (mx_terminal_run(*command) == MX_TERMINAL_EXECRET_OK)
-            cond = mx_true;
-        else
-            cond = mx_false;
-    });
+    switch (mx_terminal_run(condstr))
+    {
+    case MX_TERMINAL_EXECRET_OK:
+        cond = mx_true; break;
+    case MX_TERMINAL_EXECRET_BREAK:
+        return MX_TERMINAL_EXECRET_BREAK;       // maybe return here
+    case MX_TERMINAL_EXECRET_ERR_SYNTAX:
+        return MX_TERMINAL_EXECRET_ERR_SYNTAX;  // maybe return here
+    default:
+        cond = mx_false; break;
+    }
     /* execute target command */
     mx_size_t ret = MX_TERMINAL_EXECRET_OK;
-    if (isnot)
-        cond = !cond;
-    if (cond)
-    {
-        cnt = mx_strsplitc(cond1str, ';', mx_null);
-        mx_string_pt cond1str_cmds[cnt];
-        mx_strsplitc(cond1str, ';', cond1str_cmds);
-        mx_array_foreach(cond1str_cmds, command, {
-            ret = mx_terminal_run(*command);
-        });
-    }
+    if (isnot ? !cond : cond)
+        ret = mx_terminal_run(cond1str);
     else
     {
         if (cond0str != mx_null)
-        {
-            cnt = mx_strsplitc(cond0str, ';', mx_null);
-            mx_string_pt cond0str_cmds[cnt];
-            mx_strsplitc(cond0str, ';', cond0str_cmds);
-            mx_array_foreach(cond0str_cmds, command, {
-                ret = mx_terminal_run(*command);
-            });
-        }
+            ret = mx_terminal_run(cond0str);
     }
     return ret;
 }
-MX_TERMINAL_EXPORT("if", cmd_if_entry);
+MX_TERMINAL_EXPORT("if", "fi", cmd_if_entry);
 
 static mx_size_t cmd_sleep_entry (mx_usize_t argc, char** argv)
 {
@@ -241,7 +229,8 @@ static mx_size_t cmd_sleep_entry (mx_usize_t argc, char** argv)
     mx_int32_t s;
     if (mx_strisdigit(argv[1]) && (s = mx_strtoi(argv[1])) != 0)
     {
-        mx_terminal_read(MX_TIMER_S(s));
+        if (mx_terminal_read(MX_TIMER_S(s)) != -1)
+            ret = MX_TERMINAL_EXECRET_BREAK;
     }
     else
     {
@@ -374,50 +363,45 @@ static mx_size_t cmd_while_entry (mx_usize_t argc, char** argv)
     }
 
     /* support ! */
-    mx_bool_t cond = mx_true;
-    mx_bool_t isnot = mx_false;
+    mx_bool_t isnot;
     if (condstr[0] == '!')
     {
         condstr++;
         isnot = mx_true;
     }
+    else
+        isnot = mx_false;
 
+    mx_bool_t cond;
     mx_size_t ret = MX_TERMINAL_EXECRET_OK;
-    /* split condition command */
-    mx_usize_t cnt = mx_strsplitc(condstr, ';', mx_null);
-    mx_string_pt condstr_cmds[cnt];
-    mx_strsplitc(condstr, ';', condstr_cmds);
-    /* split do command */
-    cnt = mx_strsplitc(dostr, ';', mx_null);
-    mx_string_pt dostr_cmds[cnt];
-    mx_strsplitc(dostr, ';', dostr_cmds);
     while (mx_true)
     {
+        /* execute condition command */
+        switch (mx_terminal_runnm(condstr))
+        {
+        case MX_TERMINAL_EXECRET_OK:
+            cond = mx_true; break;
+        case MX_TERMINAL_EXECRET_BREAK:
+            return MX_TERMINAL_EXECRET_BREAK;       // maybe return here
+        case MX_TERMINAL_EXECRET_ERR_SYNTAX:
+            return MX_TERMINAL_EXECRET_ERR_SYNTAX;  // maybe return here
+        default:
+            cond = mx_false; break;
+        }
+        /* execute do command */
+        if (isnot ? !cond : cond)
+        {
+            ret = mx_terminal_runnm(dostr);
+        }
+        else
+            break;
         /* loop interrupt control, ^C */
-        if ((char)mx_terminal_read(MX_TIMER_MS(1)) == ETX)
+        if (ret == MX_TERMINAL_EXECRET_BREAK || (char)mx_terminal_read(MX_TIMER_MS(1)) == ETX)
         {
             ret = MX_TERMINAL_EXECRET_BREAK;
             break;
         }
-        /* execute condition command */
-        mx_array_foreach(condstr_cmds, command, {
-            if (mx_terminal_runnm(*command) == MX_TERMINAL_EXECRET_OK)
-                cond = mx_true;
-            else
-                cond = mx_false;
-        });
-        if (isnot)
-            cond = !cond;
-        if (cond)
-        {
-            /* execute do command */
-            mx_array_foreach(dostr_cmds, command, {
-                ret = mx_terminal_runnm(*command);
-            });
-        }
-        else
-            break;
     }
     return ret;
 }
-MX_TERMINAL_EXPORT("while", cmd_while_entry);
+MX_TERMINAL_EXPORT("while", "done", cmd_while_entry);

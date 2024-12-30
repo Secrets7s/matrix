@@ -22,6 +22,7 @@ mx_size_t mx_strcmp (const char *p1, const char *p2);
 void mx_memset (mx_uint8_pt addr, mx_uint8_t value, mx_usize_t size);
 mx_string_pt mx_strtrim (mx_string_pt str);
 mx_size_t mx_strsplitc (char* str, char c, char** arr);
+mx_size_t mx_strsplitc_trim (char* str, char c, char** arr);
 mx_bool_t mx_strisempt (char* str);
 mx_void_pt mx_memcpy (mx_uint8_pt dest, mx_uint8_pt src, mx_usize_t count);
 mx_string_pt mx_strcpy (mx_string_pt dst, mx_string_pt src);
@@ -35,5 +36,6 @@ mx_size_t mx_strsib (mx_string_pt str, mx_string_pt s);
 mx_bool_t mx_strisdigit (mx_string_pt str);
 mx_int32_t mx_strtoi (mx_string_pt str);
 mx_bool_t mx_strendwithc (mx_string_pt str, char c);
+void mx_strreplacec (mx_string_pt str, char f, char t);
 
 #endif
