@@ -393,6 +393,19 @@ mx_bool_t mx_strendwithc (mx_string_pt str, char c)
     return (str[len - 1] == c);
 }
 
+mx_bool_t mx_strstartwiths(mx_string_pt str, mx_string_pt s)
+{
+    mx_bool_t ret = mx_true;
+    mx_str_foreachi(s, pc, i, {
+        if (*pc != str[i])
+        {
+            ret = mx_false;
+            break;
+        }
+    });
+    return ret;
+}
+
 /**
  * replace chars
  * @param str: the target string

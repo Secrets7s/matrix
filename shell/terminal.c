@@ -584,184 +584,6 @@ static mx_uint8_pt var_search (mx_string_pt name)
     return ret;
 }
 
-/* call the function of command, the input `cmdstr` will be modify,
-   the `cmdstr` can't be mx_null */
-static mx_size_t do_command (mx_string_pt cmdstr)
-{
-    mx_size_t ret = MX_TERMINAL_EXECRET_CMDNOTFOUND;
-    if (!mx_strisempt(cmdstr))
-    {
-        /* split the arguments */
-        mx_size_t argc = mx_strsplitc_trim(cmdstr, ' ', mx_null);
-        mx_string_pt argv[argc];
-        mx_strsplitc_trim(cmdstr, ' ', argv);
-        /* match the command */
-        mx_oarray_foreach(&terminal.cmds, onode, {
-            mx_terminal_cmd_pt cmd = container(onode, mx_terminal_cmd_t, onode);
-            if (mx_strcmp(cmd->name, argv[0]) == 0)
-            {
-                ret = cmd->func(argc, argv);
-                break;
-            }
-        });
-    }
-    else
-        ret = MX_TERMINAL_EXECRET_ERR;
-    return ret;
-}
-
-/**
- * run a command, multiple commands use `;` to separate
- * @param str: the command string, it can't be a const variable
- * @note: one of command return MX_TERMINAL_EXECRET_BREAK will interrupt this function
- * @return: the result of command
- */
-mx_size_t mx_terminal_run (mx_string_pt str)
-{
-    mx_size_t ret = MX_TERMINAL_EXECRET_ERR;
-    if (str != mx_null && !mx_strisempt(str))
-    {
-        /* discard last ';', last ';' is support */
-        mx_strtrim(str);    // trim the end spaces
-        if (mx_strendwithc(str, ';'))
-            str[mx_strlen(str) - 1] = '\0';
-        /* copy string to a temporery */
-        char tempstr[CMDLEN + 1];
-        mx_strcpy(tempstr, str);
-        /* split command */
-        mx_usize_t cnt = mx_strsplitc(str, ';', mx_null);
-        mx_string_pt arr[cnt];
-        mx_strsplitc(str, ';', arr);
-        /* split temp command */
-        mx_string_pt arr_trimed[cnt];
-        mx_strsplitc(tempstr, ';', arr_trimed);
-        /* syntax checkout, `;;` is error */
-        mx_array_foreachi(arr_trimed, s, i, {
-            arr_trimed[i] = mx_strtrim(*s);
-            if (mx_strisempt(arr_trimed[i]))
-                return MX_TERMINAL_EXECRET_ERR_SYNTAX;
-        });
-        /* execute command */
-        mx_size_t idx;  // the separator index, e.g. = && || ' '
-        mx_array_foreachi(arr_trimed, s, i, {
-            /* shell syntax (=): var=value */
-            if ((idx = mx_strci(*s, '=')) != -1 &&
-                idx > 0 && idx < (mx_strlen(*s) - 1) && (*s)[idx - 1] != ' ' && (*s)[idx + 1] != ' ')
-            {
-                (*s)[idx] = '\0';    // set `=` to `\0`
-                /* check whether the left of `=` is shell variable format or not*/
-                if (var_syntax_check(*s))
-                {
-                    /* search variable */
-                    mx_uint8_pt value = var_search(*s);
-                    if (value == mx_null)
-                    {
-                        /* alloc a new memory for variable */
-                        var_pt var = mx_mmblock_alloc(&terminal.variable.pool);
-                        if (var != mx_null)
-                        {
-                            mx_strncpy(var->name, *s, VAR_NAMELEN - 1);
-                            value = var->value;
-                            mx_carray_append(&terminal.variable.vars, &var->node);
-                        }
-                        else
-                            ret = MX_TERMINAL_EXECRET_NOVAR;
-                    }
-                    /* copy the right section of = to the variable's value */
-                    mx_strncpy(value, &(*s)[idx + 1], VAR_VALUELEN - 1);
-                    ret = MX_TERMINAL_EXECRET_OK;
-                }
-                else
-                    ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
-            }
-            /* else if () {}    // other case, e.g. && */
-            /* the input string is a command and execute it */
-            else
-            {
-                /* find the first word */
-                if ((idx = mx_strci(*s, ' ')) != -1)
-                    (*s)[idx] = '\0';
-                /* match command */
-                 mx_terminal_cmd_pt cmd = mx_null;
-                mx_oarray_foreach(&terminal.cmds, onode, {
-                    mx_terminal_cmd_pt c = container(onode, mx_terminal_cmd_t, onode);
-                    if (mx_strcmp(c->name, *s) == 0)
-                    {
-                        cmd = c;
-                        break;
-                    }
-                });
-                if (cmd != mx_null)
-                {
-                    /* recover '\0' to ' ' */
-                    if (idx != -1)
-                        (*s)[idx] = ' ';
-                    /* checkout the terminator of command */
-                    if (cmd->end != mx_null)
-                    {
-                        /* find the index of terminator and skip whole command in outter loop */
-                        for (i++; i < cnt; i++)
-                        {
-                            if (mx_strcmp(arr_trimed[i], cmd->end) == 0)
-                                break;
-                        }
-                        /* get command and execute */
-                        if (i != cnt)   // find terminator
-                        {
-                            /* recover command through change '\0' to ';',
-                               we can recover in previous loop but it will change the raw command, e.g. `; fi` -> `;fi`
-                               we can't use arr_trimed (tempstr) because ' ' has been change to '\0' */
-                            mx_string_pt start = *s - tempstr + arr[0];
-                            for (mx_string_pt pc = start; pc < arr[i]; pc++)
-                            {
-                                if (*pc == '\0')
-                                    *pc = ';';
-                            }
-                            ret = do_command(start);
-                        }
-                        else
-                            ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;   // NOTE: or MX_TERMINAL_EXECRET_ERR_USAGE ?
-                    }
-                    else
-                        ret = do_command(*s);
-                }
-                else
-                    ret = MX_TERMINAL_EXECRET_CMDNOTFOUND;
-                /* check whether need to break */
-                if (ret == MX_TERMINAL_EXECRET_BREAK)
-                    break;
-            }
-        });
-    }
-    return ret;
-}
-
-/**
- * run a command, and not modify the input string, multiple commands use `;` to separate
- * @param str: the command string
- * @note: This function runs slower than mx_terminal_run()
- * @return: the result of command
- */
-mx_size_t mx_terminal_runnm (mx_string_pt str)
-{
-    mx_size_t ret = MX_TERMINAL_EXECRET_CMDNOTFOUND;
-    if (str != mx_null)
-    {
-        /* copy string */
-        char tempstr[CMDLEN + 1];
-        mx_strcpy(tempstr, str);
-        /* execute command */
-        ret = mx_terminal_run(tempstr);
-    }
-    return ret;
-}
-
-static mx_string_pt i2s (mx_int32_t num)
-{
-    mx_sprintf(cmd_strbuf, CMDLEN + 1, "%d", num);
-    return cmd_strbuf;
-}
-
 /* for syntax "" '' */
 static mx_string_pt syntax_default (mx_syntax_cell_pt pcell, mx_string_pt ctx, mx_string_pt resbuf, mx_usize_t bufsize)
 {
@@ -822,25 +644,281 @@ static mx_syntax_cell_t cells[] = {
     { .start = "$", .stop = " ", .type = MX_SYNTAX_TYPE_SEQUENTIAL, .sbreak = mx_true, .snest = mx_false, .callback = syntax_var },
 };
 
-/* analysis the command string and execute it
-   attention, the `str` maybe modify */
-static mx_size_t cmd_exec (mx_string_pt str)
+static mx_terminal_cmd_pt command_search (mx_string_pt str)
 {
-    mx_size_t ret = MX_TERMINAL_EXECRET_OK;
-    if (!mx_strisempt(str))
+    mx_terminal_cmd_pt ret = mx_null;
+    mx_oarray_foreach(&terminal.cmds, onode, {
+        mx_terminal_cmd_pt cmd = container(onode, mx_terminal_cmd_t, onode);
+        if (mx_strcmp(cmd->name, str) == 0)
+        {
+            ret = cmd;
+            break;
+        }
+    });
+    return ret;
+}
+
+/* call the function of command, the input `cmdstr` will be modify,
+   the `cmdstr` can't be mx_null. if `command` == null then do search */
+static mx_size_t do_command_exe (mx_string_pt cmdstr, mx_terminal_cmd_pt command)
+{
+    mx_size_t ret = MX_TERMINAL_EXECRET_CMDNOTFOUND;
+    if (!mx_strisempt(cmdstr))
+    {
+        /* split the arguments */
+        mx_size_t argc = mx_strsplitc_trim(cmdstr, ' ', mx_null);
+        mx_string_pt argv[argc];
+        mx_strsplitc_trim(cmdstr, ' ', argv);
+        /* match the command */
+        if (command == mx_null)
+        {
+            mx_terminal_cmd_pt cmd = command_search(argv[0]);
+            if (cmd != mx_null)
+                ret = cmd->func(argc, argv);
+        }
+        else
+            ret = command->func(argc, argv);
+    }
+    else
+        ret = MX_TERMINAL_EXECRET_ERR;
+    return ret;
+}
+
+/**
+ * run a command, multiple commands use `;` to separate
+ * @param str: the command string, it can't be a const variable
+ * @note: one of command return MX_TERMINAL_EXECRET_BREAK will interrupt this function
+ * @return: the result of command
+ */
+mx_size_t mx_terminal_run (mx_string_pt str)
+{
+    mx_size_t ret = MX_TERMINAL_EXECRET_ERR;
+    if (str != mx_null && !mx_strisempt(str))
     {
         /* it is used as a buffer inside mx_syntax_cell_parser */
         char nextbuf[CMDLEN + 1];
-        /* do syntax analysis, it will anylize all of the ${} $() "" '' and so on,
-           the cmd in the $() will be execute (will call the mx_terminal_run function internally) */
-        mx_string_pt res = mx_syntax_cell_parser(cells, len(cells), str, nextbuf, CMDLEN + 1);
-        if (res != mx_null)
-            /* execute the outermost command */
-            ret = mx_terminal_run(res);
-        else
-            ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
+        /* discard last ';', last ';' is support */
+        mx_strtrim(str);    // trim the end spaces
+        if (mx_strendwithc(str, ';'))
+            str[mx_strlen(str) - 1] = '\0';
+        /* copy string to a temporery */
+        char tempstr[CMDLEN + 1];
+        mx_strcpy(tempstr, str);
+        /* split command by ';' */
+        mx_usize_t cnt = mx_strsplitc(str, ';', mx_null);
+        mx_string_pt arr[cnt];
+        mx_strsplitc(str, ';', arr);
+        /* split temp command by ';', and every element will be trim() */
+        mx_string_pt arr_trimed[cnt];
+        mx_strsplitc(tempstr, ';', arr_trimed);
+        /* syntax checkout, `;;` is error */
+        mx_array_foreachi(arr_trimed, s, i, {
+            arr_trimed[i] = mx_strtrim(*s);
+            if (mx_strisempt(arr_trimed[i]))
+                return MX_TERMINAL_EXECRET_ERR_SYNTAX;
+        });
+        mx_size_t idx;
+        /* analysis commands and execute it */
+        mx_array_foreachi(arr_trimed, s, i, {
+            /* find the first word */
+            if ((idx = mx_strci(*s, ' ')) != -1)
+                (*s)[idx] = '\0';
+            /* match command */
+            mx_terminal_cmd_pt cmd = command_search(*s);
+            /* recover '\0' to ' ' */
+            if (idx != -1)
+                (*s)[idx] = ' ';
+            /* matched a command */
+            if (cmd != mx_null)
+            {
+                /* checkout the terminator of command, we should recover type `if xx;xx; fi` commandm
+                   because the `tempstr` splited by ';' */
+                if (cmd->end != mx_null)
+                {
+                    char stmp[CMDLEN + 1];
+                    /* find the index of terminator and skip whole command in outter loop,
+                       support nesting, we need special treatment for command that end with `done`, bacause the left symbol is `do` */
+                    mx_size_t nestcnt = 0;
+                    if (mx_strcmp(cmd->end, "done") == 0)
+                    {
+                        for (; i < cnt; i++)
+                        {
+                            if (mx_strcmp(arr_trimed[i], cmd->end) == 0 && (--nestcnt == 0))
+                                break;
+                            else    // NOTE: this computation is very performance consuming
+                            {
+                                /* copy string */
+                                mx_strcpy(stmp, arr_trimed[i]);
+                                /* split string by ' ' */
+                                mx_size_t scnt = mx_strsplitc_trim(stmp, ' ', mx_null);
+                                mx_string_pt stmp_arr[scnt];
+                                mx_strsplitc_trim(stmp, ' ', stmp_arr);
+                                /* search command */
+                                mx_array_foreach(stmp_arr, is, {
+                                    mx_terminal_cmd_pt icmd = command_search(*is);
+                                    if (icmd != mx_null && icmd->end != mx_null && mx_strcmp(icmd->end, cmd->end) == 0)
+                                        nestcnt ++;
+                                });
+                            }
+                        }
+                    }
+                    else
+                    {
+                        for (; i < cnt; i++)
+                        {
+                            if (mx_strcmp(arr_trimed[i], cmd->end) == 0 && (--nestcnt == 0))
+                                break;
+                            else
+                            {
+                                /* copy string */
+                                mx_strcpy(stmp, arr_trimed[i]);
+                                /* split string by ' ' */
+                                mx_size_t scnt = mx_strsplitc(stmp, ' ', mx_null);
+                                mx_string_pt stmp_arr[scnt];
+                                mx_strsplitc(stmp, ' ', stmp_arr);
+                                /* count the number of cmd->name */
+                                mx_array_foreach(stmp_arr, st, {
+                                    if (mx_strcmp(*st, cmd->name) == 0)
+                                        nestcnt ++;
+                                });
+                            }
+                        }
+                    }
+                    if (i != cnt)   // find terminator
+                    {
+                        /* recover command through change '\0' to ';',
+                           we can't use arr_trimed (tempstr) because ' ' has been change to '\0', and the recover operation mabey generate `;;` */
+                        mx_string_pt start = *s - tempstr + arr[0];     // calculates the corresponding index of `str`
+                        for (mx_string_pt pc = start; pc < arr[i]; pc++)
+                        {
+                            if (*pc == '\0')
+                                *pc = ';';
+                        }
+                        ret = do_command_exe(start, cmd);
+                    }
+                    else
+                        ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;   // NOTE: or MX_TERMINAL_EXECRET_ERR_USAGE ?
+                }
+                else    // the command type is `echo $?`, we should do syntax analysis first
+                {
+                    /* do syntax analysis, it will anylize all of the ${} $() "" '' and so on,
+                       the cmd in the $() will be execute (will call the mx_terminal_run function internally) */
+                    mx_string_pt res = mx_syntax_cell_parser(cells, len(cells), *s, nextbuf, CMDLEN + 1);
+                    if (res == mx_null)
+                        return MX_TERMINAL_EXECRET_ERR_SYNTAX;
+                    ret = do_command_exe(res, cmd);
+                }
+            }
+            else    // not a command, mabey var=value or $var (var='echo ehllo')
+            {
+                mx_string_pt start = *s;    // the command string source can be either `str` or `tempstr`
+                /* check whether `$(` exists and recover whole `$(xxx)` command,
+                   support nesting */
+                if ((idx = mx_strsi(*s, "$(")) != -1)
+                {
+                    mx_size_t nestcnt = 1;
+                    idx += 2;
+                    for (; i < cnt; i++, idx = 0)   // skip whole command `$(xxx)` in outter loop
+                    {
+                        mx_str_foreach(&arr_trimed[i][idx], pc, {
+                            if (*pc == ')' && (--nestcnt == 0))
+                                break;
+                            else if (*pc == '$' && *(pc + 1) == '(')
+                                nestcnt ++;
+                        });
+                        if (nestcnt == 0)
+                            break;
+                    }
+                    if (i != cnt)   // found `)`
+                    {
+                        /* recover command through change '\0' to ';',
+                           we can't use arr_trimed (tempstr) because ' ' has been change to '\0', and the recover operation mabey generate `;;` */
+                        start = *s - tempstr + arr[0];      // calculates the corresponding index of `str`
+                        for (mx_string_pt pc = start; pc < arr[i]; pc++)
+                        {
+                            if (*pc == '\0')
+                                *pc = ';';
+                        }
+                    }
+                    else
+                        return MX_TERMINAL_EXECRET_ERR_SYNTAX;   // NOTE: or MX_TERMINAL_EXECRET_ERR_USAGE ?
+                }
+                /* shell syntax (=): var=value */
+                if ((idx = mx_strci(start, '=')) != -1 &&
+                    idx > 0 && idx < (mx_strlen(start) - 1) && start[idx - 1] != ' ' && start[idx + 1] != ' ')
+                {
+                    start[idx] = '\0';    // set `=` to `\0`
+                    /* check whether the left of `=` is shell variable format or not*/
+                    if (var_syntax_check(start))
+                    {
+                        /* analysis right section of `=` */
+                        mx_string_pt res = mx_syntax_cell_parser(cells, len(cells), &start[idx + 1], nextbuf, CMDLEN + 1);
+                        if (res == mx_null)
+                            return MX_TERMINAL_EXECRET_ERR_SYNTAX;
+                        /* search variable */
+                        mx_uint8_pt value = var_search(start);
+                        if (value == mx_null)
+                        {
+                            /* alloc a new memory for variable */
+                            var_pt var = mx_mmblock_alloc(&terminal.variable.pool);
+                            if (var != mx_null)
+                            {
+                                mx_strncpy(var->name, start, VAR_NAMELEN - 1);
+                                value = var->value;
+                                mx_carray_append(&terminal.variable.vars, &var->node);
+                            }
+                            else
+                                ret = MX_TERMINAL_EXECRET_NOVAR;
+                        }
+                        /* copy the right section of = to the variable's value */
+                        mx_strncpy(value, res, VAR_VALUELEN - 1);
+                        ret = MX_TERMINAL_EXECRET_OK;
+                    }
+                    else
+                        ret = MX_TERMINAL_EXECRET_ERR_SYNTAX;
+                }
+                /* else if () {}    // other case, e.g. && */
+                else    // $var (var='echo string')
+                {
+                    /* do syntax analysis, it will anylize all of the ${} $() "" '' and so on */
+                    mx_string_pt res = mx_syntax_cell_parser(cells, len(cells), start, nextbuf, CMDLEN + 1);
+                    if (res == mx_null)
+                        return MX_TERMINAL_EXECRET_ERR_SYNTAX;
+                    ret = do_command_exe(res, mx_null);
+                }
+            }
+            /* check whether need to break */
+            if (ret == MX_TERMINAL_EXECRET_BREAK)
+                break;
+        });
     }
     return ret;
+}
+
+/**
+ * run a command, and not modify the input string, multiple commands use `;` to separate
+ * @param str: the command string
+ * @note: This function runs slower than mx_terminal_run()
+ * @return: the result of command
+ */
+mx_size_t mx_terminal_runnm (mx_string_pt str)
+{
+    mx_size_t ret = MX_TERMINAL_EXECRET_CMDNOTFOUND;
+    if (str != mx_null)
+    {
+        /* copy string */
+        char tempstr[CMDLEN + 1];
+        mx_strcpy(tempstr, str);
+        /* execute command */
+        ret = mx_terminal_run(tempstr);
+    }
+    return ret;
+}
+
+static mx_string_pt i2s (mx_int32_t num)
+{
+    mx_sprintf(cmd_strbuf, CMDLEN + 1, "%d", num);
+    return cmd_strbuf;
 }
 
 /* only deal with the error about shell, not the command like MX_TERMINAL_EXECRET_ERR_USAGE */
@@ -931,8 +1009,8 @@ static void ctrl_code_handler (mx_uint8_t ch)
             input_string_clear();
             mx_shstyle_change(MX_SHSTYLE_MODE_NONE);
             /* analysis command and execute */
-            mx_strcpy(cmd_strbuf, cmd); // cmd_exec maybe modify inpute string, so need copy it from history-buffer to `cmd_strbuf`
-            res = cmd_exec(cmd_strbuf);
+            mx_strcpy(cmd_strbuf, cmd); // mx_terminal_run maybe modify inpute string, so need copy it from history-buffer to `cmd_strbuf`
+            res = mx_terminal_run(cmd_strbuf);
             /* record result to $? */
             mx_strcpy(container(mx_carray_firstnode(&terminal.variable.vars), var_t, node)->value,
                     i2s(res));

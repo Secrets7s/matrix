@@ -36,6 +36,7 @@ mx_size_t mx_strsib (mx_string_pt str, mx_string_pt s);
 mx_bool_t mx_strisdigit (mx_string_pt str);
 mx_int32_t mx_strtoi (mx_string_pt str);
 mx_bool_t mx_strendwithc (mx_string_pt str, char c);
+mx_bool_t mx_strstartwiths(mx_string_pt str, mx_string_pt s);
 void mx_strreplacec (mx_string_pt str, char f, char t);
 
 #endif

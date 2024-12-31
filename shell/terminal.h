@@ -16,6 +16,7 @@
 #define MX_TERMINAL_EXECRET_ERR_SYNTAX 3        // shell command syntax error
 #define MX_TERMINAL_EXECRET_NOVAR 126           // no memory space for variable
 #define MX_TERMINAL_EXECRET_CMDNOTFOUND 127     // command not found
+#define MX_TERMINAL_EXECRET_ILLEGAL 128         // illegal return value
 #define MX_TERMINAL_EXECRET_BREAK 130           // break by user
 
 /**

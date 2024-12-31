@@ -108,7 +108,7 @@ static mx_size_t strcmpcs_igspace (mx_string_pt str, mx_string_pt cs)
 }
 
 /* if <cmd>;[cmd;...;] then <cmd>;[cmd;...;] [else <cmd>;[cmd;...;]] fi */
-static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)
+static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)    // FIXME: not support self nesting
 {
     mx_command_ckargc(argc < 3);
     /* recover command */
@@ -306,8 +306,14 @@ static mx_size_t cmd_false_entry (mx_usize_t argc, char** argv)
 }
 MX_TERMINAL_EXPORT("false", cmd_false_entry);
 
+static mx_size_t cmd_break_entry (mx_usize_t argc, char** argv)
+{
+    return MX_TERMINAL_EXECRET_BREAK;
+}
+MX_TERMINAL_EXPORT("break", cmd_break_entry);
+
 /* while <cmd>;[cmd;...;] do <cmd>;[cmd;...;]  done */
-static mx_size_t cmd_while_entry (mx_usize_t argc, char** argv)
+static mx_size_t cmd_while_entry (mx_usize_t argc, char** argv) // FIXME: not support self nesting
 {
     mx_command_ckargc(argc < 3);
     /* recover command */
