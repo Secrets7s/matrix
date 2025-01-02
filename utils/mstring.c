@@ -354,8 +354,12 @@ mx_size_t mx_strsib (mx_string_pt str, mx_string_pt s)
 
 mx_bool_t mx_strisdigit (mx_string_pt str)
 {
+    if (*str != '\0' && (*str == '-' || *str == '+'))
+        str ++;
+    if (!ISNUMBER(*str))
+        return mx_false;
     mx_bool_t ret = mx_true;
-    mx_str_foreach(str, pc, {
+    mx_str_foreach(str + 1, pc, {
         if (!ISNUMBER(*pc))
         {
             ret = mx_false;

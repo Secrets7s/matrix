@@ -36,7 +36,7 @@ void mx_mmblock_init (mx_mmblock_pt pmmblock, mx_void_pt addr, mx_usize_t size, 
     bsize &= ~MX_CPU_BITWIDE_MASK;
 
     /* calculate reserved area size */
-    mx_uint8_t rasize = size / bsize;
+    mx_usize_t rasize = size / bsize;
     rasize = (rasize + MX_BYTEWIDE_MASK) >> MX_BYTEWIDE_NUM;
     rasize += MX_CPU_BITWIDE_MASK;
     rasize &= ~MX_CPU_BITWIDE_MASK;

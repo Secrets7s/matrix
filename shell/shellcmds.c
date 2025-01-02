@@ -288,7 +288,7 @@ static mx_size_t cmd_expr_entry (mx_usize_t argc, char** argv)
     else
     {
         ret = MX_TERMINAL_EXECRET_ERR_USAGE;
-        mx_command_perror("operand must be a number");
+        mx_command_perror("operand must be a integer");
     }
     return ret;
 }
