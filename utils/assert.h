@@ -4,7 +4,7 @@
 
 extern void consoleline (const char *fmt, ...);
 
-#ifdef USE_ASSERT
+#ifdef MXSETUP_USE_ASSERT
 #define assert_true(cond) { \
     if (!(cond)) {    \
         consoleline("[ASSERTED] in file: %s:%d", __FILE__, __LINE__);    \
@@ -22,7 +22,7 @@ extern void consoleline (const char *fmt, ...);
 #else
 #define assert_true(cond) { /* do nothing */ }
 #define assert_false(cond) { /* do nothing */ }
-#endif
+#endif  /* MXSETUP_USE_ASSERT */
 
 #define assert(cond) assert_false(cond)
 

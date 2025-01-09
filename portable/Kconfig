@@ -3,10 +3,6 @@
 #
 
 menu "Portable Configuration"
-    config USE_ASSERT
-        bool "Enable Assert"
-        default y
-
     config TIMER_PERIOD
         int "Timer Period (HZ)"
         default 200

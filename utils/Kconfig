@@ -1,0 +1,12 @@
+#
+# Utils Correlation
+#
+
+menu "Utils Configuration"
+    config MXSETUP_USE_ASSERT
+        bool "Enable Assert"
+        default y
+    config MXSETUP_USE_BITMAP
+        bool "Enable Bitmap"
+        default y
+endmenu
