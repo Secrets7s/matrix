@@ -26,7 +26,7 @@ MX_TERMINAL_EXPORT("echo", cmd_echo_entry);
 static mx_size_t cmd_test_entry (mx_usize_t argc, char** argv)
 {
     mx_command_help("Usage: test <arg1> <expr> <arg2>");
-    mx_command_ckargc(argc != 4);
+    mx_command_ckerror(argc != 4);
 
     mx_size_t ret = MX_TERMINAL_EXECRET_ERR;
 
@@ -110,7 +110,7 @@ static mx_size_t strcmpcs_igspace (mx_string_pt str, mx_string_pt cs)
 /* if <cmd>;[cmd;...;] then <cmd>;[cmd;...;] [else <cmd>;[cmd;...;]] fi */
 static mx_size_t cmd_if_entry (mx_usize_t argc, char** argv)    // FIXME: not support self nesting
 {
-    mx_command_ckargc(argc < 3);
+    mx_command_ckerror(argc < 3);
     /* recover command */
     mx_string_pt cmd = mx_command_argvs2str();
     /* find the `; then` */
@@ -223,7 +223,7 @@ MX_TERMINAL_EXPORT("if", "fi", cmd_if_entry);
 
 static mx_size_t cmd_sleep_entry (mx_usize_t argc, char** argv)
 {
-    mx_command_ckargc(argc != 2);
+    mx_command_ckerror(argc != 2);
 
     mx_size_t ret = MX_TERMINAL_EXECRET_OK;
     mx_int32_t s;
@@ -243,7 +243,7 @@ MX_TERMINAL_EXPORT("sleep", cmd_sleep_entry);
 
 static mx_size_t cmd_expr_entry (mx_usize_t argc, char** argv)
 {
-    mx_command_ckargc(argc != 4);
+    mx_command_ckerror(argc != 4);
 
     mx_size_t ret = MX_TERMINAL_EXECRET_OK;
     if (mx_strisdigit(argv[1]) && mx_strisdigit(argv[3]))
@@ -315,7 +315,7 @@ MX_TERMINAL_EXPORT("break", cmd_break_entry);
 /* while <cmd>;[cmd;...;] do <cmd>;[cmd;...;]  done */
 static mx_size_t cmd_while_entry (mx_usize_t argc, char** argv) // FIXME: not support self nesting
 {
-    mx_command_ckargc(argc < 3);
+    mx_command_ckerror(argc < 3);
     /* recover command */
     mx_string_pt cmd = mx_command_argvs2str();
     /* find the `; do` */

@@ -47,7 +47,7 @@ ALL:
 	@$(MAKE) -C $(PROJPATH) $@
 
 # -------- pseudo target
-.PHONY: menuconfig clean distclean help
+.PHONY: menuconfig clean distclean help download
 
 menuconfig:
 	@$(MAKE) -C $(PROJPATH) menuconfig
@@ -57,3 +57,5 @@ distclean:
 	@$(MAKE) -C $(PROJPATH) distclean
 help:
 	@$(MAKE) -C $(PROJPATH) help
+download:
+	@ST-LINK_CLI.exe -c port=SWD -P $(OUTPUT)/$(TARGET).hex 0x08000000 -v -rst

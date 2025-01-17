@@ -21,10 +21,10 @@ const static mx_string_pt __rus_h = "-h";
 #define mx_command_help(note) { /* do nothing */ }
 #endif  /* MXSETUP_COMMAND_SUPPORT_HELP */
 
-/* check the argument count */
+/* check the usage error */
 #ifdef MXSETUP_COMMAND_SUPPORT_CHECKNOTE
 const static mx_string_pt __rus_argcerr = "error: argument count %s";
-#define mx_command_ckargc(fcond) {   \
+#define mx_command_ckerror(fcond) {   \
     if (fcond) { \
         mx_shstyle_change(MX_SHSTYLE_MODE_ERROR);   \
         consoleline(__rus_argcerr, "("#fcond")");    \
@@ -32,7 +32,7 @@ const static mx_string_pt __rus_argcerr = "error: argument count %s";
     }   \
 }
 #else
-#define mx_command_ckargc(fcond) {   \
+#define mx_command_ckerror(fcond) {   \
     if (fcond) { \
         return MX_TERMINAL_EXECRET_ERR_USAGE;   \
     }   \
