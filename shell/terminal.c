@@ -556,11 +556,11 @@ mx_inline static void input_mode_resume ()
 static mx_bool_t var_syntax_check (mx_string_pt str)
 {
     mx_bool_t ret = mx_false;
-    if (ISALPHA(str[0]) || str[0] == '_')   // first [A-Za-z_]
+    if (ANSI_ISALPHA(str[0]) || str[0] == '_')   // first [A-Za-z_]
     {
         ret = mx_true;
         mx_str_foreach(str, pc, {
-            if (!ISALPHA(*pc) && *pc != '_' && !ISNUMBER(*pc))    // others [A-Za-z0-9_]*
+            if (!ANSI_ISALPHA(*pc) && *pc != '_' && !ANSI_ISNUMBER(*pc))    // others [A-Za-z0-9_]*
             {
                 ret = mx_false;
                 break;
@@ -982,22 +982,22 @@ static void ctrl_code_handler (mx_uint8_t ch)
     mx_string_pt cmd;
     switch (ch)
     {
-    case ETX:   // '^C, ctrl c'
+    case _ANSI_C0_ETX:   // '^C, ctrl c'
         terminal.state = MX_TERMINAL_STATE_INPUTING;
         mx_mcurses_newline();
         history_reset();
         input_string_clear();
         mx_shstyle_drawhead();
         break;
-    case BS:    // '\b, backspace'
-    case DEL:
+    case _ANSI_C0_BS:    // '\b, backspace'
+    case _ANSI_C0_DEL:
         input_mode_resume();
         if (cursor_backspace())
         {
             mx_mcurses_delete(MX_MCURSES_DIRECTION_LEFT, 1);
         }
         break;
-    case CR:    // '\r, new line'
+    case _ANSI_C0_CR:    // '\r, new line'
         mx_mcurses_newline();
         history_reset();
         /* get input string from oarray and clear it, and then put it to history buffer,
@@ -1022,8 +1022,7 @@ static void ctrl_code_handler (mx_uint8_t ch)
         mx_shstyle_drawhead();
         terminal.state = MX_TERMINAL_STATE_INPUTING;
         break;
-    case ESC:   // '^E, esc'    // FIXME: ESC 和 DEL 按键现在是一样的（实际上是不一样的）
-        consoleline("esc");
+    case _ANSI_C0_ESC:   // '^E, esc'
         break;
     default:
         break;
@@ -1068,27 +1067,27 @@ static mx_terminal_ops_t ops = {
 mx_inline static mx_bool_t ansi_csi_code_capture (mx_uint8_t ch)
 {
     mx_bool_t ret = mx_false;
-    if (ch == CSI[0] && csicap.isesc == mx_false)
+    if (ch == ANSI_C0_CSI[0] && csicap.isesc == mx_false)
     {
-        csicap.buf[0] = CSI[0];
+        csicap.buf[0] = ANSI_C0_CSI[0];
         csicap.isesc = mx_true;
         mx_device_ctrl(terminal.cdev, 1, (mx_void_pt)MX_TIMER_MS(CSI_CAP_TIMEOUT)); // uart read wait for 10ms
-        if (mx_device_read(terminal.cdev, &ch, 1) == 1 && ch == CSI[1])
+        if (mx_device_read(terminal.cdev, &ch, 1) == 1 && ch == ANSI_C0_CSI[1])
         {
-            csicap.buf[1] = CSI[1];
+            csicap.buf[1] = ANSI_C0_CSI[1];
             csicap.wpointer = 2;
             /* collect function and arguments, the charactor can only be number or ';' or alphabet
                and the alpahbet means that CSI code is over */
             while (mx_device_read(terminal.cdev, &ch, 1) == 1 && csicap.wpointer < CSI_BUF_SIZE)
             {
                 csicap.buf[csicap.wpointer++] = ch;
-                if (ISALPHA(ch))
+                if (ANSI_ISALPHA(ch))
                 {
                     csicap.iscsi = mx_true;
                     ret = mx_true;
                     break;
                 }
-                if (!ISNUMBER(ch) && ch != ';')
+                if (!ANSI_ISNUMBER(ch) && ch != ';')
                 {
                     csicap.iscsi = mx_false;
                     break;
@@ -1152,11 +1151,11 @@ static mx_int32_t shell_thread_entry (mx_void_pt param)
                     {
                         ch = csicap.buf[csiidx++];
                     }
-                    if (ISCHAR(ch))         // printable code
+                    if (ANSI_ISCHAR(ch))         // printable code
                     {
                         terminal.ops->ptable_code_handler(ch);
                     }
-                    else if (ISCTRL0(ch))   // control code
+                    else if (ANSI_ISCTRL0(ch))   // control code
                     {
                         terminal.ops->ctrl_code_handler(ch);
                     }

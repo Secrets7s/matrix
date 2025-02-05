@@ -13,7 +13,7 @@
 void mx_mcurses_windsize ()
 {
     /* save position, move max, get position, restore position */
-    console("%s", SCP CUP(999, 999) DSR RCP);
+    console("%s", ANSI_CSI_SCP ANSI_CSI_CUP(999, 999) ANSI_CSI_DSR ANSI_CSI_RCP);
 }
 
 void mx_mcurses_move (mx_mcurses_direction dir, mx_size_t cnt)
@@ -23,11 +23,11 @@ void mx_mcurses_move (mx_mcurses_direction dir, mx_size_t cnt)
     case MX_MCURSES_DIRECTION_UP:
         if (cnt > 1)
         {
-            console(CUU(%u), cnt);
+            console(ANSI_CSI_CUU(%u), cnt);
         }
         else if (cnt == 1)
         {
-            console_puts(CUU());
+            console_puts(ANSI_CSI_CUU());
         }
         else
         {
@@ -37,11 +37,11 @@ void mx_mcurses_move (mx_mcurses_direction dir, mx_size_t cnt)
     case MX_MCURSES_DIRECTION_DOWN:
         if (cnt > 1)
         {
-            console(CUD(%u), cnt);
+            console(ANSI_CSI_CUD(%u), cnt);
         }
         else if (cnt == 1)
         {
-            console_puts(CUD());
+            console_puts(ANSI_CSI_CUD());
         }
         else
         {
@@ -51,25 +51,25 @@ void mx_mcurses_move (mx_mcurses_direction dir, mx_size_t cnt)
     case MX_MCURSES_DIRECTION_LEFT:
         if (cnt > 1)
         {
-            console(CUB(%u), cnt);
+            console(ANSI_CSI_CUB(%u), cnt);
         }
         else if (cnt == 1)
         {
-            console_puts(CUB());
+            console_puts(ANSI_CSI_CUB());
         }
         else if (cnt == MX_MCURSES_TOEND)
         {
-            console_puts(_CR);
+            console_puts(ANSI_C0_CR);
         }
         break;
     case MX_MCURSES_DIRECTION_RIGHT:
         if (cnt > 1)
         {
-            console(CUF(%u), cnt);
+            console(ANSI_CSI_CUF(%u), cnt);
         }
         else if (cnt == 1)
         {
-            console_puts(CUF());
+            console_puts(ANSI_CSI_CUF());
         }
         else
         {
@@ -91,30 +91,30 @@ void mx_mcurses_delete (mx_mcurses_direction dir, mx_size_t cnt)
         if (cnt > 1)
         {
             /* (<-) (delete) */
-            console(CUB(%u) DCH(%u), cnt, cnt);
+            console(ANSI_CSI_CUB(%u) ANSI_CSI_DCH(%u), cnt, cnt);
         }
         else if (cnt == 1)
         {
-            console_puts(CUB() DCH());
+            console_puts(ANSI_CSI_CUB() ANSI_CSI_DCH());
         }
         else if (cnt == MX_MCURSES_TOEND)
         {
-            console_puts(ED(1));
+            console_puts(ANSI_CSI_ED(1));
         }
         break;
     case MX_MCURSES_DIRECTION_RIGHT:
         if (cnt > 1)
         {
             /* (<-) (delete) */
-            console(CUF(%u) DCH(%u), cnt, cnt);
+            console(ANSI_CSI_CUF(%u) ANSI_CSI_DCH(%u), cnt, cnt);
         }
         else if (cnt == 1)
         {
-            console_puts(CUF() DCH());
+            console_puts(ANSI_CSI_CUF() ANSI_CSI_DCH());
         }
         else if (cnt == MX_MCURSES_TOEND)
         {
-            console_puts(ED(0));
+            console_puts(ANSI_CSI_ED(0));
         }
         break;
     }
@@ -155,7 +155,7 @@ void mx_mcurses_clearline ()
 
 void mx_mcurses_clear ()
 {
-    console_puts(ED(2));
+    console_puts(ANSI_CSI_ED(2));
 }
 
 void mx_mcurses_newline (void)

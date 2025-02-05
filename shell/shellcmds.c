@@ -402,7 +402,7 @@ static mx_size_t cmd_while_entry (mx_usize_t argc, char** argv) // FIXME: not su
         else
             break;
         /* loop interrupt control, ^C */
-        if (ret == MX_TERMINAL_EXECRET_BREAK || (char)mx_terminal_read(MX_TIMER_MS(1)) == ETX)
+        if (ret == MX_TERMINAL_EXECRET_BREAK || (char)mx_terminal_read(MX_TIMER_MS(1)) == _ANSI_C0_ETX)
         {
             ret = MX_TERMINAL_EXECRET_BREAK;
             break;

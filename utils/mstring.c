@@ -356,11 +356,11 @@ mx_bool_t mx_strisdigit (mx_string_pt str)
 {
     if (*str != '\0' && (*str == '-' || *str == '+'))
         str ++;
-    if (!ISNUMBER(*str))
+    if (!ANSI_ISNUMBER(*str))
         return mx_false;
     mx_bool_t ret = mx_true;
     mx_str_foreach(str + 1, pc, {
-        if (!ISNUMBER(*pc))
+        if (!ANSI_ISNUMBER(*pc))
         {
             ret = mx_false;
             break;

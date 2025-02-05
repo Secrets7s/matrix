@@ -2,17 +2,19 @@
 #define __ANSI_H
 
 /* whether it is printable character */
-#define ISCHAR(ch) (ch >= 0x20 && ch < 0x7f)
+#define ANSI_ISCHAR(ch) (ch >= 0x20 && ch < 0x7f)
 /* whether it is number character */
-#define ISNUMBER(ch) (ch > 0x2f && ch < 0x3a)
+#define ANSI_ISNUMBER(ch) (ch > 0x2f && ch < 0x3a)
 /* whether it is uppercase alphabet */
-#define ISUPCASE(ch) (ch > 0x40 && ch < 0x5b)
+#define ANSI_ISUPCASE(ch) (ch > 0x40 && ch < 0x5b)
 /* whether it is lowercase alphabet */
-#define ISLOWCASE(ch) (ch > 0x60 && ch < 0x7b)
+#define ANSI_ISLOWCASE(ch) (ch > 0x60 && ch < 0x7b)
 /* whether it is alphabet */
-#define ISALPHA(ch) ((ch > 0x40 && ch < 0x5b) || (ch > 0x60 && ch < 0x7b))
-/* is ctrl code */
-#define ISCTRL0(ch) (ch >= 0x00 && ch < 0x80)
+#define ANSI_ISALPHA(ch) ((ch > 0x40 && ch < 0x5b) || (ch > 0x60 && ch < 0x7b))
+/* is ctrl0 code */
+#define ANSI_ISCTRL0(ch) (ch >= 0x00 && ch < 0x80)
+/* is ctrl1 code */
+#define ANSI_ISCTRL1(ch) (ch > 0x7f && ch < 0xa0)
 
 /// ANSI control0 code (CO table) table, [0x00, 0x7f]
 /*      abbr.                                          oct  dec  hex     escap   desc */
@@ -204,7 +206,7 @@
 #define ANSI_CSI_DCH(n)         __ANSI_CSI_DCH(n)
 #define ANSI_CSI_SGR(n)         __ANSI_CSI_SGR(n)
 
-/* SGR (Select Graphic Rendition) parameters,
+/* CSI-SGR (Select Graphic Rendition) parameters,
    from 0 ~ 107, see the table [SGR (Select Graphic Rendition) parameters]
    local path: document/specifications/ANSI escape code.pdf */
 /* CSI-SGR colors */

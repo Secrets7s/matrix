@@ -35,7 +35,7 @@ static mx_int32_t idle_thread_entry (mx_void_pt param)
 
 mx_inline static void mxlogo ()
 {
-    consoleline(SGR(0) ENDL "Welcom to MatrixOS (Latest CT: %s %s)" ENDL, __DATE__, __TIME__);
+    consoleline(ANSI_CSI_SGR(0) ENDL "Welcom to MatrixOS (Latest CT: %s %s)" ENDL, __DATE__, __TIME__);
     consoleline("  ███╗   ███╗ █████╗ ████████╗██████╗ ██╗██╗  ██╗");
     consoleline("  ████╗ ████║██╔══██╗╚══██╔══╝██╔══██╗██║╚██╗██╔╝");
     consoleline("  ██╔████╔██║███████║   ██║   ██████╔╝██║ ╚███╔╝ ");
