@@ -13,12 +13,12 @@ static mx_shstyle_t shstyle = {
     },
     .style = {
         .current = mx_null,
-        .logo = fcolor4(Blue),
+        .logo = ansi_sgr_fcolor4(Blue),
         .info = "",
-        .div = fcolor4(Blue),
-        .content = fcolor4(Magenta),
-        .warn = fcolor4(Yellow),
-        .error = fcolor4(Red)
+        .div = ansi_sgr_fcolor4(Blue),
+        .content = ansi_sgr_fcolor4(Magenta),
+        .warn = ansi_sgr_fcolor4(Yellow),
+        .error = ansi_sgr_fcolor4(Red)
     }
 };
 
@@ -37,7 +37,7 @@ void mx_shstyle_change (mx_shstyle_mode mode)
     switch (mode)
     {
     case MX_SHSTYLE_MODE_NONE:
-        style = SGR(0);
+        style = ANSI_CSI_SGR(0);
         break;
     case MX_SHSTYLE_MODE_LOGO:
         style = shstyle.style.logo;
