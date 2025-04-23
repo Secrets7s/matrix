@@ -57,5 +57,6 @@ distclean:
 	@$(MAKE) -C $(PROJPATH) distclean
 help:
 	@$(MAKE) -C $(PROJPATH) help
+# automatically download to RAM or FLASH
 download:
-	@ST-LINK_CLI.exe -c port=SWD -P $(OUTPUT)/$(TARGET).hex 0x08000000 -v -rst
+	@ST-LINK_CLI.exe -c port=SWD -P $(OUTPUT)/$(TARGET).hex -v -rst

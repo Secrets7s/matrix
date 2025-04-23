@@ -3,45 +3,41 @@
 #include "memory.h"
 #include "interrupt.h"
 #include "thread.h"
+#include "mxsetup.h"
 
+/* export symbol of memory layout from .lds */
+#ifdef MXSETUP_LOADREGION_IS_FLASH
+extern void Load$$RW_IRAM1$$RW$$Base;
+extern void Load$$RW_IRAM1$$RW$$Limit;
+const mx_void_pt __data_start_flash = (mx_void_pt)&Load$$RW_IRAM1$$RW$$Base;
+const mx_void_pt __data_end_flash = (mx_void_pt)&Load$$RW_IRAM1$$RW$$Limit;
+const mx_void_pt __user_flash_start = __data_end_flash;
+const mx_void_pt __user_flash_end = (mx_void_pt)(MXSETUP_LOADREGION_ADDR + MXSETUP_LOADREGION_SIZE);
+const mx_void_pt __heap_end = (mx_void_pt)(MXSETUP_EXECREGION_ADDR + MXSETUP_EXECREGION_SIZE);
+#else
+const mx_void_pt __heap_end = (mx_void_pt)(MXSETUP_LOADREGION_ADDR + MXSETUP_LOADREGION_SIZE);
+#endif
+extern void Image$$RW_IRAM1$$RW$$Base;
+extern void Image$$RW_IRAM1$$RW$$Limit;
+extern void Image$$RW_IRAM1$$ZI$$Base;
 extern void Image$$RW_IRAM1$$ZI$$Limit;
-extern void Image$$RW_IRAM1$$Limit;
+const mx_void_pt __data_start = (mx_void_pt)&Image$$RW_IRAM1$$RW$$Base;
+const mx_void_pt __data_end = (mx_void_pt)&Image$$RW_IRAM1$$RW$$Limit;
+const mx_void_pt __bss_start = (mx_void_pt)&Image$$RW_IRAM1$$ZI$$Base;
+const mx_void_pt __bss_end = (mx_void_pt)&Image$$RW_IRAM1$$ZI$$Limit;
+const mx_void_pt __stack_limit = __bss_end; // __stack_base defined in vector.S (use it need &__stack_base)
+const mx_void_pt __heap_start = __bss_end;
 
-static mx_void_pt _head_start = (mx_void_pt)&Image$$RW_IRAM1$$ZI$$Limit;
-/* FIXME: how to get the _head_end from .lds */
-// static mx_void_pt _head_end = (mx_void_pt)&Image$$RW_IRAM1$$Limit;
-static mx_void_pt _head_end = (mx_void_pt)(0x20000000 + 0x00020000);
-
-/* customize, trigger a PENDSV interrupt */
-void mx_thread_schedule ()
-{
-    /* record the CPU interrupt state */
-    mx_usize_t istate = mx_interrupt_disable_nest();
-    /* trigger PENDSV interrupt */
-    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;
-    /* force enable interrupt for PENDSV */
-    mx_interrupt_enable();
-    /* recover CPU interrup state */
-    mx_interrupt_enable_nest(istate);
-}
-
-/* the PENDSV interrupt handle */
-static void pendsv_intr_handler (mx_void_pt param)
-{
-    /* do schedule */
-    mx_thread_schedule_interrupt();
-}
-
+/* board level initialization
+   can't called System_Init() function because it will modify the SCB->BTOR */
 static void board_init ()
 {
-    SystemInit();
     /* 0 bit for pre-emption priority, 4 bits for subpriority
        that can disable interrupt nesting */
     NVIC_PriorityGroupConfig(NVIC_PriorityGroup_0);
-    /* initialize memory */
-    mx_memory_register("IRAM1", _head_start, _head_end - _head_start);
-    /* configure PENDSV, NVIC and interrupt handle */
+    /* configure PENDSV */
     NVIC_SetPriority(PendSV_IRQn, NVIC_EncodePriority(NVIC_PriorityGroup_0, 0, 0));
-    mx_interrupt_register("pendsv-int14", 0x0e, pendsv_intr_handler, mx_null);
+    /* initialize memory */
+    mx_memory_register("IRAM1", __heap_start, __heap_end - __heap_start);
 }
 MX_BOARDINIT_EXPORT(board_init, 0);

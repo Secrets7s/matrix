@@ -6,39 +6,69 @@
 
 ## 内存布局
 
-通过链接脚本控制内存布局如下：
+### Flash 启动
+
+通过链接脚本控制内存布局如下（从  FLASH 启动）：
 
 ![cortexm4_code_layout.drawio](figures/cortexm4_port/cortexm4_code_layout.drawio.png)
 
-要注意的是 .data 节的 `load region` 和 `execution region` 是不同的，而 `execution region` 是在 RAM 中的，因此在启动时需要手动将其从 FLASH 复制到 RAM 中。
+如果从 Flash 启动，启动时则需要将 `.data` 节的内容从 Flash 上复制到 RAM 中，通过链接脚本可以控制 `.data` 节的 **Load-Region** 和 **Execution-Region** 地址，在程序中可以使用链接器导出的符号来确定 `.data` 节的 Flash 和 RAM 位置：
 
-图中的 `stack for boot` 是系统启动时的 SP 指针位置，这个区域在系统第一个线程启动前是有用的但是启动后就没有用了，因此我将其纳入到 heap 空间中。
+```c
+// Load-Region 起始地址（FLASH）
+const mx_void_pt __data_start_flash = (mx_void_pt)&Load$$RW_IRAM1$$RW$$Base;
+// Load-Region 结束地址（FLASH）
+const mx_void_pt __data_end_flash = (mx_void_pt)&Load$$RW_IRAM1$$RW$$Limit;
 
-链接脚本文件为 `board\stm32\f4\core\link.sct.meta.S` 。
+// Execution-Region 起始地址（RAM）
+const mx_void_pt __data_start = (mx_void_pt)&Image$$RW_IRAM1$$RW$$Base;
+// Execution-Region 结束地址（RAM）
+const mx_void_pt __data_end = (mx_void_pt)&Image$$RW_IRAM1$$RW$$Limit;
+```
 
-> 注意：图中 `heap range` 的 heap end 部分的计算方式有误，ac6 的 Image$$xxx$$Limit 符号只能表示此 execute region 的实际大小，并不是理论大小，暂时还不知道如何获取理论大小。
+图中的 `stack for boot` 是系统启动时的 SP 指针位置，这个区域在系统第一个线程启动前是有用的但是启动后就没有用了，因此我将其纳入到 Heap 空间中。
 
-## 中断向量表
+> ==目前存在的布局问题==：由于栈区域的定义为 `AREA   STACK, READWRITE, ALIGN=3` ，这导致栈不是一个 .bss 节从而占用 Flash 空间，如果将其改为 `AREA   STACK, NOINIT, READWRITE, ALIGN=3` 确实会将其改为 .bss 节，也不占用 Flash 空间了，但是程序不能正常工作，暂时不知道是什么原因。
 
-Cortex-M4 的中断向量表固定存放在 0x08000000 位置，其中包含了各种中断的入口地址，因此在链接脚本中需要将其放置到 0x08000000 处。
+图中所有的符号，除了在程序中定义（如 `__start、__stack_start`），其他的都是由链接器自动生成的，并且由 `board.c` 文件统一管理。链接脚本文件为 `board\stm32\f4\core\link.lds.meta.S` 。
 
-中断向量表内容见 `arch\arm\cortex-m4\vector.S` 文件。
+从 Flash 中加载代码时必须在 Menuconfig 中启用 `Copy .data to RAM` 功能，同时指定 Load-Region 和 Execute-Region 的位置和大小，具体根据芯片的资源而定。
+
+### RAM 启动
+
+RAM 启动时的内存布局则比较简单，`.data .bss STACK` 的位置顺延即可，并且启动时不需要复制 `.data` 节到 RAM 中了，因为它们本来就在 RAM 中。
+
+从 RAM 中运行代码时必须在 Menuconfig 中关闭 `Copy .data to RAM` 功能，同时指定 Load-Region 为 RAM 地址空间。
+
+## 启动及中断
+
+Cortex-M4 的规定中断向量表固定存放在 0x00000000 位置，其中包含了各种中断的入口地址，因此在链接脚本中需要将其放置到 0x00000000 处，但是 STM32 会自动将 0x08000000（根据 boot 引脚配置）映射到 0x00000000 的位置，因此我们就将链接脚本的向量表位置固定在 0x08000000（这种情况下其实指不指定都没问题）。
+
+STM32 提供了 2 个 Pin-Straping 引脚用于指定将何处地址映射到 0x00000000 处：
+
+| BOOT0 | BOOT1 | 启动模式       | 映射的存储器地址           | 典型用途                                   |
+| :---- | :---- | :------------- | :------------------------- | :----------------------------------------- |
+| 0     | X     | 主 Flash 启动  | `0x08000000`（Flash）      | 常规用户程序（最常见模式）                 |
+| 1     | 0     | 系统存储器启动 | `0x1FFF0000`（Bootloader） | 通过内置 Bootloader 烧录程序（如串口下载） |
+| 1     | 1     | SRAM 启动      | `0x20000000`（SRAM）       | 调试或临时运行代码（掉电丢失）             |
+
+> 没有办法直接将代码下载到外部存储器（如 QSPI-FLASH）运行，可以通过在 **主 Flash 存储器** 烧写一个 Bootloader ，启动后跳转到指定外部存储器位置运行，同时指定中断向量表 `SCB->VTOR` 位置位于外部存储器。
+
+为了让内核代码支持由 Bootloder 加载运行，在启动代码处增加 `SCB->VTOR` 的修改代码，这样 Bootloader 加载内核代码并跳转运行后，自己不需要修改 `SCB->VTOR` ，由内核自行修改。
+
+关于 NVIC 中断相关配置部分需要放到 `board.c` ，虽然 NVIC 是 Cortex-M4 的一部分，但是具体的芯片实现还是有所差异，例如 **抢占优先级和子优先级** 占用的 bit 数是不同厂商自己定于的（AIRCR.PRIGROUP 字段，STM32F4 系列它们分别是 4 bits）。
 
 ## 启动代码
 
-Cortex-M4 的启动还算比较简单，Vectors 表中存有上电复位的入口地址 _start，该函数位于 `arch\arm\cortex-m4\start.S` 文件中，在该函数中主要做了以下 3 件事情：
+Cortex-M4 的启动还算比较简单，Vectors 表中存有上电复位的入口地址 `__start`、栈地址 `__stack_start` ，`__start` 符号位于 `arch\arm\cortex-m4\start.S` 文件中，在该函数的主要工作如下：
 
 1. 清理 .bss 节的内容；
 2. 将 .data 节的数据从 FLASH 复制到 RAM 中；
 3. 跳转到 mxboot 函数中运行。
 
-这里需要注意一点，那就是在汇编中无法访问链接器导出的符号，如 Image$$、Load$$ 等，因此步骤 1 和步骤 2 都是使用 c 代码完成的。
+这里需要注意一点，那就是在汇编中无法访问链接器导出的符号，如 `Image$$、Load$$` 等，因此步骤 1 和步骤 2 都是使用 C 代码完成的。
 
-另外由于 ARMCompiler 6 默认会对 .data 的数据进行压缩，因此我们还需要添加链接器选项 `--datacompressor off` ，具体内容见 `questions.md` 文档。
-
-## Console 输出适配
-
-这方面的内容比较简单，只要向系统注册一个串口设备，并在 menuconfig 中将 `System Configuration -> Device Name for System Console` 的值设置成注册的串口名即可。
+另外由于 ARMCompiler 6 默认会对 `.data(RW)` 的数据进行压缩，因此我们还需要添加链接器选项 `--datacompressor off` 禁用链接器的数据压缩功能，具体内容见 `questions.md` 文档。
 
 ## 线程调度
 

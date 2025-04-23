@@ -18,3 +18,42 @@ config MX_CPU_BIGENDIAN
 config MX_ARCH_ARM_CORTEXM4
     bool
     default y
+
+menu "Board Support"
+    # load region setup
+    config MXSETUP_LOADREGION_ADDR
+        hex "Start Address of Load-Region"
+        default 0x08000000
+        help
+            Usually, Load-Region is the FLASH address, But you can also set it to RAM address.
+    config MXSETUP_LOADREGION_SIZE
+        hex "Size of Load-Region"
+        default 0x80000
+
+    # execute region setup
+    menuconfig MXSETUP_LOADREGION_IS_FLASH
+        bool "Copy .data to RAM"
+        default y
+        help
+            Enable this configuration will trigger the work of copying .data from FLASH to RAM.
+            And you MUST specify the .data address in RAM.
+        if MXSETUP_LOADREGION_IS_FLASH
+            config MXSETUP_EXECREGION_ADDR
+                hex "Start Address of Execute-Region"
+                default 0x20000000
+                help
+                    Execute-Region Must be the RAM address.
+            config MXSETUP_EXECREGION_SIZE
+                hex "Size of Execute-Region"
+                default 10000
+        endif
+
+    # stack size of boot-up setup
+    config MXSETUP_BOOT_STACK_SIZE
+        int "Size of Bootup Stack"
+        range 128 8192
+        default 2048
+        help
+            This value usually doesn't need to modified by USER.
+            Bootup Stack will combine to HEAP after system boot up.
+endmenu
