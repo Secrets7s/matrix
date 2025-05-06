@@ -16,6 +16,7 @@
 - [ ] 内核软件定时器的命名容易让人迷惑，建议修改为 lanch->start、start->continue，增加 restart 函数；
 - [ ] 把中断线程调度函数放到 mx_interrupt_leave 中去，中断中其他调用线程调度是只是设置一个 need_interrupt_schdule 的标记，这样可以解决在中断中多次调用调度函数的问题（比如内核线程定时器）；
 - [ ] 程序里面该加 const 的地方要加 const ，例如 mx_terminal_runnm 就是一个典型的例子，还有各种字符串处理函数；
+- [ ] 动态创建、静态创建、静态构建（现 register）的 API 名称统一；
 
 ## 未解决问题
 

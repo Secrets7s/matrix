@@ -14,8 +14,8 @@ __start:
     mov sp, x0
 
     /* clear the bss section to 0 */   /* FIXME: 8 字节对齐写入，效率较低 */
-    ldr x0, =_bss_start
-    ldr x1, =_bss_end
+    ldr x0, =__bss_start
+    ldr x1, =__bss_end
 #if defined(MX_USE_MMU)
     ldr x2, =MX_KERNEL_VPOFF
     add x0, x0, x2
@@ -61,7 +61,7 @@ clean_bss_end:
     /* set the stack pointer of el1 (after enable mmu) */
 mmu_enabled:
     msr spsel, #1
-    ldr x0, =_stack_base
+    ldr x0, =__stack_base
     mov sp, x0
 
     bl mxboot

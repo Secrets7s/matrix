@@ -19,20 +19,38 @@ config MX_ARCH_ARM_ARMV8
     bool
     default y
 
-# mmu configuration
-menuconfig MX_USE_MMU
-    bool "Enable MMU"
-    default n
-    if MX_USE_MMU
-        config MX_KERNEL_VPOFF
-            hex "PV Offset"
-            default 0x1000040000000
+menu "Board Support"
+    config MXSETUP_CODEREGION_SIZE
+        hex "Size of Code Region"
+        default 0x80000
+        help
+            This region contains .text* .rodata* .vector.
+    config MXSETUP_RAMREGION_SIZE
+        hex "Size of RAM Region"
+        default 0x80000
+        help
+            This region contains .data* .bss* STACK and HEAP.
+    config MXSETUP_STACKREGION_SIZE
+        hex "Size of Stack Region"
+        default 0x1000
+        help
+            The stack region is for system boot up, And system will not recycle it after it is over.
 
-        config MX_SVMA_MS_START_PA
-            hex "SVMA memory space start (PA)"
-            default 0x40000000
+    # mmu configuration
+    menuconfig MX_USE_MMU
+        bool "Enable MMU"
+        default n
+        if MX_USE_MMU
+            config MX_KERNEL_VPOFF
+                hex "PV Offset"
+                default 0x1000040000000
 
-        config MX_SVMA_MS_SIZE
-            hex "SVMA memory spece size"
-            default 0x80000
-    endif
+            config MX_SVMA_MS_START_PA
+                hex "SVMA memory space start (PA)"
+                default 0x40000000
+
+            config MX_SVMA_MS_SIZE
+                hex "SVMA memory spece size"
+                default 0x80000
+        endif
+endmenu

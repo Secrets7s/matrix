@@ -23,8 +23,8 @@ extern mx_usize_t mx_svma_mmuconfig (void);
 extern void mx_svma_sysmap (void);
 
 /* variables from link script */
-extern mx_void_pt _heap_start;
-extern mx_void_pt _heap_end;
+extern mx_void_pt __heap_start;
+extern mx_void_pt __heap_end;
 /* heap 4k page mangement */
 static mx_mmalign_t mmalign_heap;
 /* memory space descriptor for svma */
@@ -85,10 +85,10 @@ void mx_svma_init (mx_void_pt start, mx_usize_t size)
     assert_true((gz & MX_CPU_BITWIDE_MASK) == 0);
 
     /* heap memory mangement */
-    mx_usize_t bcount = ((mx_usize_t)&_heap_end - (mx_usize_t)&_heap_start) / gz;
+    mx_usize_t bcount = ((mx_usize_t)&__heap_end - (mx_usize_t)&__heap_start) / gz;
     mx_void_pt iaddr = mx_svma_tbm_alloc(MX_MMALIGN_RASIZE(bcount));
     assert_true(iaddr != mx_null);
-    mx_mmalign_init(&mmalign_heap, &_heap_start, iaddr, gz, bcount);
+    mx_mmalign_init(&mmalign_heap, &__heap_start, iaddr, gz, bcount);
 
     /* system mmu map */
     mx_svma_sysmap();

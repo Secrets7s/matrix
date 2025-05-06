@@ -3,41 +3,29 @@
 
 ENTRY(__start)
 
-/* the start address of code (.text* placement), occupies 512KB size */
-#define CODE_ADDR 0x40080000
-#define CODE_SIZE 0x80000
-/* the start address of variable (.data* .bss* placement), occupies 512KB size */
-#define VAR_ADDR CODE_ADDR + CODE_SIZE
-#define VAR_SIZE 0x80000
-/* the start address of kernel STACK, occupies 512KB size */
-#define STACK_SIZE 0x80000
-#define STACK_ADDR VAR_ADDR + VAR_SIZE + STACK_SIZE
-/* the start address of kernel HEAP, occupies 1MB size */
-#define HEAP_ADDR STACK_ADDR
-#define HEAP_SIZE 0x100000
-
-#if defined(MX_USE_MMU)
-#undef CODE_ADDR
-#define CODE_ADDR 0xffff000000080000
+/* the start address of code (.text* placement), default 512KB size */
+#if defined (MX_USE_MMU)
+    #define CODE_ADDR 0xffff000000080000
+#else
+    #define CODE_ADDR 0x40080000
 #endif
+#define CODE_SIZE MXSETUP_CODEREGION_SIZE
+
+/* the start address of RAM (.data* .bss* STACK HEAP placement), default 1M size */
+#define RAM_ADDR CODE_ADDR + CODE_SIZE
+#define RAM_SIZE MXSETUP_RAMREGION_SIZE
 
 /**
- * FIXME: following information can append to the `.bss` section, but after `.bss` section, the value of counter `.`
+ * FIXED: following information can append to the `.bss` section, but after `.bss` section, the value of counter `.`
  *        can't be the end of RAM_RW(0xffff000000100000 + 512K).
  *        i don't know how to force `.` to the end of RAM_RW(0xffff000000100000 + 512K).
+ * see the `链接脚本计数器"."不顺延的问题` in `编译工具链`
  */
-
-/* the stack base address, it is the top of stack (descending) */
-_stack_base = STACK_ADDR;
-
-/* the heap information */
-_heap_start = HEAP_ADDR;    /* FIXME: how to align 4k if `_stack_base` is not 4k aligned */
-_heap_end = HEAP_ADDR + HEAP_SIZE;
 
 MEMORY
 {
     RAM_CODE(rx)    : ORIGIN = CODE_ADDR, LENGTH = CODE_SIZE    /* qemu-virt code startup address is 0x40080000 */
-    RAM_RW(rw)      : ORIGIN = VAR_ADDR, LENGTH = VAR_SIZE
+    RAM_RW(rw)      : ORIGIN = RAM_ADDR, LENGTH = RAM_SIZE
 }
 
 SECTIONS
@@ -63,19 +51,34 @@ SECTIONS
     .data :
     {
         . = ALIGN(8);
-        _data_start = .;
+        __data_start = .;
         *(.data)
         *(.data.*)
-        _data_end = .;
+        __data_end = .;
     } > RAM_RW
 
     .bss :
     {
         . = ALIGN(8);
-        _bss_start = .;
+        __bss_start = .;
         *(.bss)
         *(.bss.*)
         . = ALIGN(8);
-        _bss_end = .;
+        __bss_end = .;
+        . = ALIGN(8);
+        __stack_limit = .;
     } > RAM_RW
 }
+
+/* the stack base address, it is the top of stack (descending) */
+__stack_base = __stack_limit + MXSETUP_STACKREGION_SIZE;
+
+/* the heap information, NEED align 4k because of the mmu's entry */
+__heap_start = ALIGN(__stack_base, 4096);   // there is a little waste here between __stack_base and __heap_start
+__heap_end = RAM_ADDR + RAM_SIZE;
+
+#ifdef MX_USE_MMU
+/* the svma (physical address) */
+__svma_pa_start = 0x40000000;
+__svma_pa_end = 0x40080000;
+#endif

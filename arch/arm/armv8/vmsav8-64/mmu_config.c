@@ -4,7 +4,7 @@
 
 #define TALBE_SIZE 0x1000   // the table size when the granule size is 4k
 
-extern mx_void_pt _stack_base;
+extern mx_void_pt __stack_base;
 extern mx_void_pt __start;
 
 /* the implementation of `mmu_table_alloc_tg4k` */
@@ -55,7 +55,7 @@ mx_usize_t mx_svma_mmuconfig ()
 void mx_svma_sysmap ()
 {
     /* kernel map */
-    mx_usize_t system_space = (mx_usize_t)&_stack_base - (mx_usize_t)&__start + 0x80000;
+    mx_usize_t system_space = (mx_usize_t)&__stack_base - (mx_usize_t)&__start + 0x80000;
     system_space += MMU_ALIGN_4K_MASK;
     system_space &= ~MMU_ALIGN_4K_MASK;
     mmu_map_4k((mx_uint64_pt)ttbr0, (mx_void_pt)0x40080000, (mx_void_pt)0x40080000, mx_false, 1);

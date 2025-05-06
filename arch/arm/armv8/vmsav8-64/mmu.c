@@ -53,9 +53,8 @@ void mmu_map_4k (mx_uint64_pt table, mx_void_pt va, mx_void_pt pa, mx_bool_t isd
             else
             {
                 mx_void_pt addr = mmu_table_alloc_tg4k();
-                // TODO: 这个 memory set 不给力
-                mx_memset(addr, 0, 0x1000);
                 assert_true((addr != mx_null) && (((mx_uint64_t)addr & MMU_ALIGN_4K_MASK) == 0));
+                mx_memset(addr, 0, 0x1000); // TODO: 也许只需要设置页表的标志位即可，设置为无效
                 *pnext = MMU_TABLED_ENTRY_TG4K(1, 0, 0, 0, (mx_uint64_t)addr);
                 pnext = &((mx_uint64_pt)addr)[GETMSKS(vaddr, off_masks[j])];
             }
