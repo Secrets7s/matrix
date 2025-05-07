@@ -14,6 +14,45 @@ Matrix 操作系统整个编译流程分为三大块：
 
 之所以要设计者两层结构，是因为我希望能在 config.mk.meta.S 中 实现根据配置编译不同的文件。
 
+## 代码提交流程
+
+为了让系统进化历程更加清晰，因此规定以下代码提交流程，当需要新增或修改功能时：
+
+1. 确认新增或修改的功能属于哪个模块；
+2. 确认该模块是否有对应的远程分支，如果有则继续在该分支上开发，如果没有则创建新分支；
+3. 在分支上进行开发，此时提交记录可以随意一点；
+4. 完成开发后切换到 master 分支并 merge 开发分支；
+5. 在 master 分支使用 `rebase -i` 合并所有提交记录为一条，并规范提交说明；
+6. 提交本地 master 分支。
+
+这样做的好处是在 master 分支上的提交记录非常简洁明了，而如果想知道具体的开发进程，可以切换到开发分支上查看。
+
+> 注意：开发前需要做好功能划分，单次 master 提交不可跨越多个功能特性，并且提交时只能有一条提交记录。
+
+## 函数命名规则
+
+注册类函数命名规则：
+
+- 静态注册：xxx_mount(); - xxx_umount();
+- 动态注册：xxx_create(); - xxx_delete();
+- 静态注册宏（static 对象）：xxx_register(); - xxx_umount(); // 取消注册与静态注册相同。
+
+钩子函数：
+
+- xxx_hook(); - xxx_uhook();
+
+需要嵌套调用：
+
+- 在函数后面添加 _nest 后缀；
+
+初始化数据：
+
+- xxx_init();
+
+局部使能控制：
+
+- xxx_suspend(); - xxx_resume();
+
 ## 多核系统前瞻
 
 目前系统是按照单核结构来写的，但是需要为多核的迁移做一些准备。
@@ -31,6 +70,8 @@ Matrix 操作系统整个编译流程分为三大块：
 - A 中断不能嵌套自身；
 - A 中断不能被 B 中断打断。
 
+> Linux 中实际上是支持中断嵌套的，这块有待改进。
+
 ### 中断管理流程
 
 对于中断向量表中的所有 **异步中断** 都需要调用 `vector_irq` 函数，该函数由 CPU 架构实现，主要功能是分发中断，其工作流程如下：
@@ -39,6 +80,116 @@ Matrix 操作系统整个编译流程分为三大块：
 
 - intrdflag：是一个全局变量，用于标记已进入中断，如果一个函数在中断或非中断环境下都可以调用，可以通过 `mx_interrupt_isentered` 函数获取当前是否处于中断中；
 - intrdcontext：是一个全局变量，用于保存被中断线程的上下文保存的位置，如果在中断中调用 `中断线程切换函数` ，可能需要将 `vector_irq` 中保存上下文复制到其他地方。
+
+### 中断钩子
+
+为了可以更灵活地控制中断，在中断注册之后，第三方还可以将代码注册到中断处理函数中，中断处理函数地执行流变为如下：
+
+![interrupt_injaction.drawio](figures/design/interrupt_injaction.drawio.png)
+
+以中断号为 1 的处理函数为例，使用 `mx_interrupt_hook()` 函数可以将钩子函数挂到 *中断钩子列表* 上，在触发中断后，系统会依次调用这些函数。
+
+> 目前只是简单地将中钩子入列表放到处理函数的后面运行，当下如果处理函数中调用了线程调度函数，则钩子函数是无法得到运行的，后面会修改调度函数避免这个问题。
+
+### 数据结构
+
+每个 CPU 都有自己的全局中断数组 `intrtable[MX_INTERRUPT_NUM]` ，每个数组项代表一个中断，其数据结构如下：
+
+```c
+typedef struct
+{
+    volatile mx_bool_t suspend;
+    mx_string_pt name;
+    mx_void_pt param;
+    mx_dlist_pt hlist;
+    mx_interrupt_handler_t handler;
+} mx_interrupt_t, *mx_interrupt_pt;
+```
+
+- suspend：用于指示该中断是否被挂起，挂起后则硬件中断正常触发，只不过不调用处理函数；
+- name：中断名称，目前仅用于调试使用，如果通过 `mx_interrupt_register` 进行注册时不指定 name ，则默认为 `"int+中断号"` ，例如 "int27" ；
+- param：自定义参数，注册中断时传入，在中断触发后会传递给中断处理函数；
+- hlist：指向 hook 函数链表；
+- handler：中断处理函数地址。
+
+一个中断可以挂多个钩子，它们形成一个链表，由 mx_interrupt_t.hlist 指向，钩子的数据结构如下：
+
+```c
+typedef struct
+{
+    mx_dlist_t dlist;
+    mx_usize_t intno;
+    mx_interrupt_handler_t handler;
+} mx_interrupt_hook_t, *mx_interrupt_hook_pt;
+```
+
+- dlist：多个钩子串成一个链表；
+- intno：钩子挂载的中断的中断号，之所以记录它是为了方便移除钩子，可以通过 mx_interrupt_hook_t 对象反推中断对象，而无需遍历；
+- handler：钩子处理函数。
+
+### 函数接口
+
+本地 CPU 中断的开关函数，它们需要根据具体的架构实现：
+
+```c
+// 开关 CPU 本地中断
+extern void mx_interrupt_disable (void);
+extern void mx_interrupt_enable (void);
+// 开关 CPU 本地中断，支持嵌套调用
+extern mx_usize_t mx_interrupt_disable_nest (void);
+extern void mx_interrupt_enable_nest (mx_usize_t state);
+```
+
+进入硬件中断后，为了能让系统知道，需要调用这个两个函数以修改全局状态，此外它们还负责完成中断线程调度工作（暂未实现）：
+
+```c
+// 进入硬件中断时调用，如 vector_irq
+void mx_interrupt_enter (mx_void_pt context);
+// 退出硬件中断前调用
+void mx_interrupt_leave (void);
+/* 这两个函数主要用于通知中断处理函数所调用的系统函数，当前是否处于中断状态 */
+```
+
+在中断中获取进程上下文保存的位置（完善中断线程调度后，可删除）：
+
+```c
+mx_void_pt mx_interrupt_getcontext (void);
+/* 目前主要是在 mx_thread_schedule_interrupt中调用，后续会删除 */
+```
+
+获取当前环境是否处于中断中：
+
+```c
+mx_bool_t mx_interrupt_isentered (void);
+```
+
+挂载和卸载中断处理函数：
+
+```c
+void mx_interrupt_mount (mx_interrupt_pt pinterrupt, mx_string_pt name,
+                         mx_usize_t intno, mx_interrupt_handler_t handler, mx_void_pt param);
+void mx_interrupt_umount (mx_usize_t intno);
+```
+
+安装和卸载钩子：
+
+```c
+void mx_interrupt_hook (mx_interrupt_hook_pt phook, mx_usize_t intno, mx_interrupt_handler_t handler);
+void mx_interrupt_uhook (mx_interrupt_hook_pt phook);
+```
+
+挂起和恢复中断：
+
+```c
+void mx_interrupt_suspend (mx_usize_t intno);
+void mx_interrupt_resume (mx_usize_t intno);
+```
+
+在硬件中断中（如 vector_irq）调用中断处理函数：
+
+```c
+void mx_interrupt_handle (mx_usize_t intno);
+```
 
 ## 线程设计
 
@@ -437,6 +588,12 @@ kprocess 目前可以做的就是加载 elf 程序到指定的地址空间运行
 文件系统整体框图如下：
 
 ![fs_overview.drawio](figures/design/fs_overview.drawio.png)
+
+## 遗留问题
+
+### 本地中断万能化
+
+目前内核中的代码存在大量使用 CPU 本地操作来保证原子操作，这都是有问题的。在单核系统中这样做无可厚非，是一点问题都没有的，但是在多和系统中，关闭本地 CPU 中断仍然是不安全的，需要原子锁来保证多核 CPU 下的安全性。
 
 # 重大变故
 
