@@ -1,7 +1,6 @@
 #ifndef __MUTEX_H
 #define __MUTEX_H
-#include "matrix.h"
-#include "thread.h"
+#include "stdtype.h"
 #include "atom.h"
 #include "dlist.h"
 
@@ -10,8 +9,8 @@
  */
 typedef struct
 {
-    mx_dlist_pt suspend; // the thread list that wait for mutex to be leave
-    mx_atom_t atom;     // atom lock
+    mx_dlist_pt suspend;    // the thread list that wait for mutex to be leave
+    mx_atom_flag_t flag;    // atom flag
 } mx_mutex_t, *mx_mutex_pt;
 
 /* initialize the specified mutex */

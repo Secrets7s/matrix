@@ -6,6 +6,7 @@
 #include "driver.h"
 #include "assert.h"
 #include "mstring.h"
+#include "matrix.h"
 
 /* the driver list (all drivers) */
 mx_carray_t drvbase;

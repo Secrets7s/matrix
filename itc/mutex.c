@@ -1,4 +1,5 @@
 #include "mutex.h"
+#include "thread.h"
 #include "conductor.h"
 
 /**
@@ -9,7 +10,7 @@
 void mx_mutex_init (mx_mutex_pt pmutex)
 {
     pmutex->suspend = mx_null;
-    mx_atom_init(&pmutex->atom);
+    mx_atom_flag_init(&pmutex->flag);
 }
 
 /**
@@ -25,7 +26,7 @@ void mx_mutex_enter (mx_mutex_pt pmutex)
     if (activetd != mx_null)
     {
         /* try to get lock, the lock id use thread descritor */
-        while (!(lock = mx_atom_lock(&pmutex->atom, activetd)))
+        while (!(lock = mx_atom_flag_lock(&pmutex->flag, activetd)))
         {
             /* enter the suspend state if the lock is held by someone else */
             if (pmutex->suspend == mx_null)
@@ -53,7 +54,7 @@ mx_bool_t mx_mutex_tryenter (mx_mutex_pt pmutex)
 
     if (activetd != mx_null)
     {
-        lock = mx_atom_lock(&pmutex->atom, activetd);
+        lock = mx_atom_flag_lock(&pmutex->flag, activetd);
     }
     else
     {
@@ -74,7 +75,7 @@ void mx_mutex_leave (mx_mutex_pt pmutex)
 
     if (activetd != mx_null)
     {
-        mx_atom_unlock(&pmutex->atom, activetd);
+        mx_atom_flag_unlock(&pmutex->flag, activetd);
         if (pmutex->suspend != mx_null)
         {
             mx_dlist_pt temp = pmutex->suspend;

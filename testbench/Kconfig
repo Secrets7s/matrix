@@ -14,4 +14,8 @@ menuconfig USE_TESTBENCH
             bool "Mutex Test"
             default y
             depends on USE_SHELL
+        config USE_SPINLOCK_TB
+            bool "Spinlock Test"
+            default y
+            depends on USE_SHELL
     endif

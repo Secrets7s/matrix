@@ -12,6 +12,11 @@ SRCDIRS     += $(ROOTPATH)/testbench/mutex
 INCDIRS     += $(ROOTPATH)/testbench/mutex
 #endif
 
+#ifdef USE_SPINLOCK_TB
+SRCDIRS     += $(ROOTPATH)/testbench/spinlock
+INCDIRS     += $(ROOTPATH)/testbench/spinlock
+#endif
+
 #endif
 
 IGNORES		+= $(ROOTPATH)/shell/config.mk.meta.S

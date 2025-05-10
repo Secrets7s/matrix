@@ -9,6 +9,7 @@
 #include "mstring.h"
 #include "general.h"
 #include "driver.h"
+#include "matrix.h"
 
 /* base device pointer */
 mx_carray_t ndevbase;   // not matched device base
