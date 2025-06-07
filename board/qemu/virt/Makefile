@@ -1,8 +1,10 @@
 PROJPATH			:= $(abspath ../../../)
-export BOARD_PATH	:= $(abspath ./)
+# also for Kconfig
+export BOARDPATH	:= $(abspath ./)
+
 export KCONFIG_TOOL	:= kconfig-mconf
 export PYTHON_TOOL	:= python3
-OUTPUT				:= $(BOARD_PATH)/build
+OUTPUT				:= $(BOARDPATH)/build
 # compiler arguments
 OBJDUMP				:= aarch64-none-linux-gnu-objdump
 OBJCOPY				:= aarch64-none-linux-gnu-objcopy
@@ -10,21 +12,22 @@ export TARGET		:= matrix
 export CC			:= aarch64-none-linux-gnu-gcc
 export AS			:= aarch64-none-linux-gnu-gcc
 export LD			:= aarch64-none-linux-gnu-ld
-export CFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd
-export SFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd
-export LFLAGS		:= -Map $(OUTPUT)/$(TARGET).map -T$(BOARD_PATH)/link.lds
+export CFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd -O0 -g
+export SFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd -O0 -g
+export LFLAGS		:= -Map $(OUTPUT)/$(TARGET).map -T$(BOARDPATH)/link.lds
 # source file path
-export SRCDIRS		:=  $(BOARD_PATH)/src	\
-						$(BOARD_PATH)/drv	\
-						$(BOARD_PATH)/lib
+export SRCDIRS		:=  $(BOARDPATH)/src	\
+						$(BOARDPATH)/drv	\
+						$(BOARDPATH)/lib
 # header file path
-export INCDIRS		:=  $(BOARD_PATH)		\
-						$(BOARD_PATH)/src	\
-						$(BOARD_PATH)/drv	\
-						$(BOARD_PATH)/lib
+export INCDIRS		:=  $(BOARDPATH)		\
+						$(BOARDPATH)/src	\
+						$(BOARDPATH)/drv	\
+						$(BOARDPATH)/lib
 # meta
-export META_FILEPATH	:= $(BOARD_PATH)
-export META_INCPATH		:= $(BOARD_PATH)
+export META_SRCDIRS	:= $(BOARDPATH)
+export META_INCDIRS	:= $(BOARDPATH)
+export META_CC		:= aarch64-none-linux-gnu-gcc -E -P
 
 # set default target
 .DEFAULT_GOAL 		:= ALL
@@ -38,7 +41,7 @@ ALL:
 
 # -------- kernel process rules
 export KAPP_CFLAGS	:= -c
-export KAPP_LFLAGS	:= -r -T$(PROJPATH)/kprocess/link.lds -T$(OUTPUT)/$(TARGET).sym
+export KAPP_LFLAGS	:= -r -T$(PROJPATH)/kprocess/app/link.lds -T$(OUTPUT)/$(TARGET).sym
 kapp:
 	@$(MAKE) -C $(PROJPATH) kapp
 

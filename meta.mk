@@ -1,26 +1,30 @@
-export META_PROJPATH	:= $(abspath $(dir $(MAKEFILE_LIST)))
-export META_BUILD 		:= $(META_PROJPATH)
-export META_FILEPATH
-export META_INCPATH
+# -------- for meta tool
 
-#### Meta coding files path
-META_FILEPATH			+= $(META_PROJPATH)/arch
-META_FILEPATH			+= $(META_PROJPATH)/driver
-META_FILEPATH			+= $(META_PROJPATH)/filesystem
-META_FILEPATH			+= $(META_PROJPATH)/itc
-META_FILEPATH			+= $(META_PROJPATH)/memory
-META_FILEPATH			+= $(META_PROJPATH)/portable
-META_FILEPATH			+= $(META_PROJPATH)/shell
-META_FILEPATH			+= $(META_PROJPATH)/system
-META_FILEPATH			+= $(META_PROJPATH)/task
-META_FILEPATH			+= $(META_PROJPATH)/utils
-META_FILEPATH			+= $(META_PROJPATH)/kprocess
-META_FILEPATH			+= $(META_PROJPATH)/testbench
+export META_PROJPATH	:= $(abspath ./)
+export META_SRCDIRS
+export META_INCDIRS
 
-#### Meta include header files path
-META_INCPATH			+= $(META_PROJPATH)/portable
+# -------- the meta source files of kernel
 
-#### rules
+META_SRCDIRS			+= $(META_PROJPATH)/arch
+META_SRCDIRS			+= $(META_PROJPATH)/driver
+META_SRCDIRS			+= $(META_PROJPATH)/filesystem
+META_SRCDIRS			+= $(META_PROJPATH)/itc
+META_SRCDIRS			+= $(META_PROJPATH)/memory
+META_SRCDIRS			+= $(META_PROJPATH)/portable
+META_SRCDIRS			+= $(META_PROJPATH)/shell
+META_SRCDIRS			+= $(META_PROJPATH)/system
+META_SRCDIRS			+= $(META_PROJPATH)/task
+META_SRCDIRS			+= $(META_PROJPATH)/utils
+META_SRCDIRS			+= $(META_PROJPATH)/kprocess
+META_SRCDIRS			+= $(META_PROJPATH)/testbench
+
+# -------- the include path for meta files
+
+META_INCDIRS			+= $(META_PROJPATH)/portable
+
+# -------- meta rules
+
 ALL:
 	@$(MAKE) -C $(META_PROJPATH)/tools/meta
 

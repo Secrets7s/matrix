@@ -1,13 +1,13 @@
 # env argument
-config BOARD_PATH
+config BOARDPATH
     string
-    option env="BOARD_PATH"
+    option env="BOARDPATH"
 
 #
 # Board Level Kconfig
 # FIXME: need a method that avoid report an error if `Board Level Kconfig` not exist
 #
-source "$BOARD_PATH/Kconfig"
+source "$BOARDPATH/Kconfig"
 
 #
 # System Level Kconfigs

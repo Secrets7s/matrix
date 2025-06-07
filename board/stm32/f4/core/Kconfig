@@ -45,7 +45,7 @@ menu "Board Support"
                     Execute-Region Must be the RAM address.
             config MXSETUP_EXECREGION_SIZE
                 hex "Size of Execute-Region"
-                default 10000
+                default 0x10000
         endif
 
     # stack size of boot-up setup
