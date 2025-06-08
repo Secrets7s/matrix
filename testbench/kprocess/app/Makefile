@@ -1,4 +1,4 @@
-export KAPP_ROOTPATH	:= $(shell pwd)
+export KAPP_PROJPATH	:= $(shell pwd)
 export KAPP_SRCDIRS		:= $(shell pwd)
 export KAPP_INCDIRS		:= $(shell pwd)
 

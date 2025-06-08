@@ -3,8 +3,17 @@
 #include "stdtype.h"
 #include "mxsetup.h"
 
-/* default start address of kapp memory map */
-#define MX_ELFLOADER_STARTADDR KPROCESS_APP_STARTADDR
+/* default base address of kapp memory map */
+#define MX_ELFLOADER_BASEADDR MXSETUP_KAPP_BASEADDR
+
+/* label related */
+#define MX_ELFLOADER_LABEL_MAGIC 0x7070616BU    // `k a p p`
+
+/* the additional information of app */
+typedef struct
+{
+    mx_uint32_t magic;      // must be `k a p p`
+} mx_elfloader_label_t, *mx_elfloader_label_pt;
 
 /**
  * function [ mx_elfloader_relx_repair ] implementation
@@ -19,11 +28,11 @@
 extern mx_bool_t mx_elfloader_relx_repair (mx_usize_t type, mx_addr_t repaddr, mx_addr_t symaddr);
 
 /* the application entry point */
-typedef void (*kmain_t) (void);
+typedef mx_size_t (*kmain_pt) (mx_usize_t argc, char** argv);
 
 /* calcute the memory size of elf that it need */
 mx_usize_t mx_elfloader_memsize (mx_uint8_pt elf);
 /* load elf to the specified address */
-kmain_t mx_elfloader (mx_uint8_pt elf, mx_void_pt addr);
+kmain_pt mx_elfloader (mx_uint8_pt elf, mx_void_pt addr);
 
 #endif

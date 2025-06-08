@@ -40,6 +40,10 @@
 #define R_AARCH64_JUMP26 282                    // S+A-P
 #define R_AARCH64_CALL26 283                    // S+A-P
 
+/// Dynamic relocations
+#define R_AARCH64_GLOB_DAT 1025                 // S + A
+#define R_AARCH64_JUMP_SLOT 1026                // S + A
+
 /* 4k page align */
 #define PAGE(v) ((v) & ~0xfff)
 
@@ -54,6 +58,7 @@ mx_bool_t mx_elfloader_relx_repair (mx_uint32_t type, mx_uint64_t repaddr, mx_ui
 
     switch (type)
     {
+    /* Static AArch64 relocations */
     case R_AARCH64_ADR_PREL_PG_HI21:
         /**
          * R_<CLS>_ADR_PREL_PG_HI21 = Page(S+A)-Page(P)
@@ -85,6 +90,21 @@ mx_bool_t mx_elfloader_relx_repair (mx_uint32_t type, mx_uint64_t repaddr, mx_ui
         value = symaddr - repaddr;
         FILMSKS(*((mx_uint32_pt)repaddr), RNGMSK(25, 0), GETMSKS(value, RNGMSK(27, 2)));
         break;
+
+    /* Dynamic relocations */
+    case R_AARCH64_GLOB_DAT:
+        /**
+         * R_<CLS>_GLOB_DAT = S + A
+         */
+        *((mx_uint64_pt)repaddr) = symaddr;
+        break;
+    case R_AARCH64_JUMP_SLOT:
+        /**
+         * R_<CLS>_JUMP_SLOT = S + A
+         */
+        *((mx_uint64_pt)repaddr) = symaddr;
+        break;
+
     default:
         ret = mx_false;
         break;

@@ -39,9 +39,9 @@ ALL:
 	@$(OBJDUMP) -D $(OUTPUT)/$(TARGET).elf > $(OUTPUT)/$(TARGET).dump
 	@nm -g $(OUTPUT)/$(TARGET).elf | awk '$$2=="T" && $$3 != "main" && $$3 != "__start" {print $$3 " = 0x" $$1 ";"}' > $(OUTPUT)/$(TARGET).sym
 
-# -------- kernel process rules
-export KAPP_CFLAGS	:= -c
-export KAPP_LFLAGS	:= -r -T$(PROJPATH)/kprocess/app/link.lds -T$(OUTPUT)/$(TARGET).sym
+# -------- kernel app rules (shared object file)
+export KAPP_CFLAGS	:= -O0 -g
+export KAPP_SFLAGS	:= -O0 -g
 kapp:
 	@$(MAKE) -C $(PROJPATH) kapp
 

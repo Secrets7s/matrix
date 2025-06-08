@@ -6,12 +6,27 @@ menuconfig USE_KPROCESS
     bool "KProcess Support"
     default y
     if USE_KPROCESS
-        config KPROCESS_APP_STARTADDR
-            hex "Start address of APP"
+        config MXSETUP_KAPP_BASEADDR
+            hex "Base address of Kernel APP"
             default 0x40000
+            help
+                The base address of compilation, Not entry point address.
+        config MXSETUP_KAPP_INTEGRATE_SYM
+            bool "Integrate Kernel Symbols"
+            default y
+            help
+                Integrate the kernel's symbol to app to reduce the relocation time,
+                The cost is the lager file size of app.
+        config MXSETUP_KAPP_LOAD_ALIGN
+            int "Load Alignment"
+            range 0 8192
+            default 4096
+            help
+                Control the memory alignment who allocate by systme and use for loading
+                kernel app (elf), This value must be a power of 2, But 0 is allowed.
         choice
-            prompt "Elf Loader Type"
-            config ELFLOADER_REL
-                bool "default"
+            prompt "Kernel APP Type"
+            config MXSETUP_KAPP_TYPE_DYN
+                bool "Dynamic"
         endchoice
     endif

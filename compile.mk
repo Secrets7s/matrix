@@ -77,6 +77,7 @@ SRCFILES	+= $(foreach dir,$(SRCDIRS),$(wildcard $(dir)/*.s))
 SRCFILES	+= $(foreach dir,$(SRCDIRS),$(wildcard $(dir)/*.S))
 
 # remove ignore files
+IGNORES		:= $(wildcard $(IGNORES))
 SRCFILES	:= $(filter-out $(IGNORES), $(SRCFILES))
 
 # generate board objects (must be first)

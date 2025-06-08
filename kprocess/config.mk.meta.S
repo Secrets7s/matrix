@@ -4,12 +4,22 @@
 SRCDIRS		+= $(ROOTPATH)/kprocess
 INCDIRS		+= $(ROOTPATH)/kprocess
 
-#ifndef ELFLOADER_REL
-IGNORES		+= $(ROOTPATH)/kprocess/elfloader_rel32.c
-IGNORES		+= $(ROOTPATH)/kprocess/elfloader_rel64.c
+KAPP_SRCDIRS    += $(ROOTPATH)/kprocess/kapp
+KAPP_INCDIRS    += $(ROOTPATH)/kprocess/kapp
+
+#ifdef MXSETUP_KAPP_TYPE_DYN
+KAPP_CFLAGS     += -c -nostdlib -fPIC
+KAPP_SFLAGS     += -c -nostdlib -fPIC
+KAPP_LFLAGS     += -shared -T$(ROOTPATH)/kprocess/link.lds -T$(BOARDPATH)/build/$(TARGET).sym
+#endif /* MXSETUP_KAPP_TYPE_DYN */
+
+#if (MX_CPU_BITWIDE == 64)
+IGNORES     += $(ROOTPATH)/kprocess/elfloader_rel32.c
+#elif (MX_CPU_BITWIDE == 32)
+IGNORES     += $(ROOTPATH)/kprocess/elfloader_rel64.c
 #endif
 
-#endif
+#endif /* USE_KPROCESS */
 
 IGNORES		+= $(ROOTPATH)/kprocess/config.mk.meta.S
 IGNORES		+= $(ROOTPATH)/kprocess/link.lds.meta.S

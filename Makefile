@@ -52,6 +52,7 @@ kapp:
 
 kapp-clean:
 	@$(MAKE) -f kprocess.mk clean
+	@echo clean up completed.
 
 # -------- pseudo target
 

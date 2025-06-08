@@ -3,6 +3,6 @@
 #include "stdtype.h"
 
 /* execute a kernel process application (elf) */
-mx_bool_t mx_kprocess_exec (mx_uint8_pt elf);
+mx_size_t mx_kprocess_exec (mx_uint8_pt elf, mx_usize_t argc, char** argv);
 
 #endif

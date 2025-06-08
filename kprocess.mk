@@ -1,103 +1,146 @@
 -include common.mk
 
+# os source code path
+-include portable/config.mk
+-include system/config.mk
+-include utils/config.mk
+-include task/config.mk
+-include driver/config.mk
+-include itc/config.mk
+-include memory/config.mk
+-include shell/config.mk
+-include kprocess/config.mk
+
 #
 # APP input arguments:
-#	@(KAPP_ROOTPATH)	- The output path of kernel application for compiler
-#	@(KAPP_SRCDIRS)		- The full path of source files (.c .s .S)
-#	@(KAPP_INCDIRS)		- The full path of header files (.h)
-# Board input arguments:
-#	@(CC)				- C compiler
-#	@(LD)				- C linker
-#	@(KAPP_CFLAGS)		- C compiler flags
-#	@(KAPP_LFLAGS)		- C linker flags
+#	$(CC)				- C compiler
+#	$(AS)				- ASM compiler
+#	$(LD)				- C linker
+#	$(KAPP_PROJPATH)	- The path of kernel application for compiler
+#	$(KAPP_SRCDIRS)		- The full path of source files (.c .s .S)
+#	$(KAPP_INCDIRS)		- The full path of header files (.h)
+#	$(KAPP_CFLAGS)		- C compiler flags
+#	$(KAPP_SFLAGS)		- ASM compiler flags
+#	$(KAPP_LFLAGS)		- C linker flags
 # Optional input arguments:
-#	@(KAPP_TARGET)		- The final object file name, exclude path
-#	@(V)				- Silent of not (pass by commandline)
-#	@(O)				- Optimization level (pass by commandline)
+#	$(KAPP_IGNORES)		- The list of ignore files
+#	$(KAPP_TARGET)		- The final object file name, exclude path
+#	$(V)				- Silent of not (pass by commandline)
 #
 
 # -------- parameters checkout
+
 ifeq ($(CC),)
 $(error CC should not be null)
 endif
 ifeq ($(LD),)
 $(error LD should not be null)
 endif
-ifeq ($(KAPP_ROOTPATH),)
-$(error KAPP_ROOTPATH should not be null)
+ifeq ($(AS),)
+$(error AS should not be null)
+endif
+ifeq ($(KAPP_PROJPATH),)
+$(error KAPP_PROJPATH should not be null)
+endif
+
+# -------- verbose contorl, `make V=1` to show the detail of compile
+
+# the absolute path of matrix
+ROOTPATH		:= $(abspath ./)
+
+# note: must use the `=` instead of `:=` because of $</$@
+SILENT			 = @
+CMSG			 = @echo BUILD: $(subst $(ROOTPATH)/,,$<)
+LMSG			 = @echo Generated: $(subst $(ROOTPATH)/,,$@)
+ifeq ("$(origin V)", "command line")
+	ifeq ($(V),1)
+SILENT	 		 =
+CMSG	 		 =
+	endif
 endif
 
 # -------- makefile's arguments
-_V					:= 0
-_O					:= -O0 -g
-SILENT				 = @
-CMSG				 = @echo BUILD: $<
-LMSG				 = @echo Generated: $@
-KAPP_TARGET			?= kapp
-KAPP_OUTPUT			:= $(KAPP_ROOTPATH)/build
 
-ifeq ("$(origin V)", "command line")
-	_V				:= $(V)
-endif
+KAPP_TARGET		?= kapp
 
-ifeq ($(_V), 1)
-	SILENT	 		 =
-	CMSG	 		 =
-endif
+# -------- generate target files
 
-ifeq ("$(origin O)", "command line")
-	_O		:= -O$(O)
-endif
+# get the source files
+SRCFILES		:= $(foreach dir,$(KAPP_SRCDIRS),$(wildcard $(dir)/*.c))
+SRCFILES		+= $(foreach dir,$(KAPP_SRCDIRS),$(wildcard $(dir)/*.cpp))
+SRCFILES		+= $(foreach dir,$(KAPP_SRCDIRS),$(wildcard $(dir)/*.s))
+SRCFILES		+= $(foreach dir,$(KAPP_SRCDIRS),$(wildcard $(dir)/*.S))
 
-# -------- generate target file full path
-ROOTPATH			:= $(abspath ./)
-KAPP_SRCDIRS		:= $(subst $(KAPP_ROOTPATH)/,,$(KAPP_SRCDIRS))
-KAPP_INCDIRS		:= $(subst $(KAPP_ROOTPATH)/,,$(KAPP_INCDIRS))
-SRCFILES			:= $(foreach dir, $(KAPP_SRCDIRS), $(wildcard $(dir)/*.c))
-SRCFILES			+= $(foreach dir, $(KAPP_SRCDIRS), $(wildcard $(dir)/*.cpp))
-SRCFILES			+= $(foreach dir, $(KAPP_SRCDIRS), $(wildcard $(dir)/*.s))
-SRCFILES			+= $(foreach dir, $(KAPP_SRCDIRS), $(wildcard $(dir)/*.S))
+# remove ignore files
+KAPP_IGNORES	:= $(wildcard $(KAPP_IGNORES))
+SRCFILES		:= $(filter-out $(KAPP_IGNORES),$(SRCFILES))
 
-# make objects
-OBJS				:= $(patsubst $(KAPP_ROOTPATH)/%.c, $(KAPP_OUTPUT)/%.o, $(SRCFILES))
-OBJS				:= $(patsubst $(KAPP_ROOTPATH)/%.cpp, $(KAPP_OUTPUT)/%.o, $(OBJS))
-OBJS				:= $(patsubst $(KAPP_ROOTPATH)/%.s, $(KAPP_OUTPUT)/%.o, $(OBJS))
-OBJS				:= $(patsubst $(KAPP_ROOTPATH)/%.S, $(KAPP_OUTPUT)/%.o, $(OBJS))
+# generate objects in `app` (must be first)
+OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.c,$(KAPP_PROJPATH)/build/app/%.o,$(SRCFILES))
+OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.cpp,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
+OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.s,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
+OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.S,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
 
-# make include
-I					:= $(foreach dir, $(INCDIRS), -I$(dir))
+# generate objects in `kprocess/kapp`
+OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.c,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
+OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.cpp,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
+OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.s,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
+OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.S,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
 
-# compiler arguments
-KAPP_CFLAGS			+= $(_O)
+# -------- include path
+
+# add kernel's path (use relative path)
+I				:= $(subst $(ROOTPATH)/,,$(INCDIRS))
+# add app's path (if the app project under the kernel folder, it will be convert to relative path)
+I				+= $(subst $(ROOTPATH)/,,$(KAPP_INCDIRS))
+# add `-I`
+I				:= $(foreach dir,$(I),-I$(dir))
 
 # -------- rules
-$(KAPP_OUTPUT)/$(KAPP_TARGET).elf : $(OBJS)
+
+# target file
+$(KAPP_PROJPATH)/build/$(KAPP_TARGET).elf : $(OBJS)
 	$(SILENT) $(LD) $(KAPP_LFLAGS) -o $@ $^
 	$(LMSG)
 
-$(KAPP_OUTPUT)/%.o : $(KAPP_ROOTPATH)/%.c
+# app object files (must be first)
+$(KAPP_PROJPATH)/build/app/%.o : $(KAPP_PROJPATH)/%.c
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)
 	$(SILENT) $(CC) $(KAPP_CFLAGS) $(I) -o $@ $<
+$(KAPP_PROJPATH)/build/app/%.o : $(KAPP_PROJPATH)/%.cpp
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(CC) $(KAPP_CFLAGS) $(I) -o $@ $<
+$(KAPP_PROJPATH)/build/app/%.o : $(KAPP_PROJPATH)/%.s
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(AS) $(KAPP_SFLAGS) $(I) -o $@ $<
+$(KAPP_PROJPATH)/build/app/%.o : $(KAPP_PROJPATH)/%.S
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(AS) $(KAPP_SFLAGS) $(I) -o $@ $<
 
-$(KAPP_OUTPUT)/%.o : $(KAPP_ROOTPATH)/%.cpp
+# kernel object file (kprocess/kapp)
+$(KAPP_PROJPATH)/build/kapp/%.o : kprocess/kapp/%.c
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)
 	$(SILENT) $(CC) $(KAPP_CFLAGS) $(I) -o $@ $<
-
-$(KAPP_OUTPUT)/%.o : $(KAPP_ROOTPATH)/%.s
+$(KAPP_PROJPATH)/build/kapp/%.o : kprocess/kapp/%.cpp
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)
 	$(SILENT) $(CC) $(KAPP_CFLAGS) $(I) -o $@ $<
-
-$(KAPP_OUTPUT)/%.o : $(KAPP_ROOTPATH)/%.S
+$(KAPP_PROJPATH)/build/kapp/%.o : kprocess/kapp/%.s
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)
-	$(SILENT) $(CC) $(KAPP_CFLAGS) $(I) -o $@ $<
+	$(SILENT) $(AS) $(KAPP_SFLAGS) $(I) -o $@ $<
+$(KAPP_PROJPATH)/build/kapp/%.o : kprocess/kapp/%.S
+	$(CMSG)
+	$(SILENT) mkdir -p $(@D)
+	$(SILENT) $(AS) $(KAPP_SFLAGS) $(I) -o $@ $<
 
 # -------- pseudo target
 .PHONY: clean
 
 clean:
-	@rm -rf $(KAPP_OUTPUT)/*
-	@echo clean up completed.
+	@rm -rf $(KAPP_PROJPATH)/build/*

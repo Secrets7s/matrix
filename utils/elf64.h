@@ -378,7 +378,8 @@ typedef struct
 #define mx_elf64_relx_symbol(analysis, shdr, rel) (&((mx_elf64_sym_pt)mx_elf64_section_paddr(analysis, &(analysis)->shdr.start[(shdr)->sh_link]))[(rel)->r_info.index])
 /* get the virtual address which need to repair by relocation entry,
    the parameter `shdr` is that the section-header contains the rel entry, applicable to rela or rel entry */
-#define mx_elf64_relx_repvaddr(analysis, shdr, rel) (mx_elf64_section_vaddr(&(analysis)->shdr.start[(shdr)->sh_info]) + (rel)->r_offset)
+#define mx_elf64_relx_repvaddr(analysis, shdr, rel) (((analysis)->ehdr->e_type == ELF64_EHDR_E_TYPE_EXEC || (analysis)->ehdr->e_type == ELF64_EHDR_E_TYPE_DYN) ?    \
+                                                     (rel)->r_offset : mx_elf64_section_vaddr(&(analysis)->shdr.start[(shdr)->sh_info]) + (rel)->r_offset)
 /* get the virtual address of the symbol corresponding to the relocation item,
    the parameter `shdr` is that the section-header contains the rel entry */
 #define mx_elf64_rela_symvaddr(analysis, shdr, rel) (mx_elf64_symbol_vaddr(analysis, mx_elf64_relx_symbol(analysis, shdr, rel)) + (rel)->r_addend)
