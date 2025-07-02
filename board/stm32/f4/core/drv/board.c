@@ -35,8 +35,8 @@ static void board_init ()
     /* 0 bit for pre-emption priority, 4 bits for subpriority
        that can disable interrupt nesting */
     NVIC_PriorityGroupConfig(NVIC_PriorityGroup_0);
-    /* configure PENDSV */
-    NVIC_SetPriority(PendSV_IRQn, NVIC_EncodePriority(NVIC_PriorityGroup_0, 0, 0));
+    /* PendSV NVIC configuratioin */
+    NVIC_SetPriority(PendSV_IRQn, NVIC_EncodePriority(NVIC_PriorityGroup_0, 0, 0));    // the priority of PendSV must be highest
     /* initialize memory */
     mx_memory_register("IRAM1", __heap_start, __heap_end - __heap_start);
 }

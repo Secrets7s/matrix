@@ -36,6 +36,8 @@ void device_systick_init ()
     mx_device_mount(&dev_systick, &devdata, &ops);
     /* register systick interrupt handler to system */
     mx_interrupt_register("systick-int15", SYSTICK_INTR_ID, systick_intr_handler, mx_null);
+    /* systick NVIC configuratioin */
+    NVIC_SetPriority(PendSV_IRQn, NVIC_EncodePriority(NVIC_PriorityGroup_0, 0, 1));     // can't be 0, 0 is for PendSV
     /* configure and start the systick of cortex-me, 1ms */
     SysTick_Config(RCC_ClockFreq.SYSCLK_Frequency / 1000);
 }

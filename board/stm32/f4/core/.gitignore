@@ -1,7 +1,9 @@
 # IDE
 .vscode
-mdk/*
-!mdk/*.uvprojx
+ide/*
+!ide/*.uvprojx
+!ide/c_cpp_properties.json
+!ide/launch.json
 
 # Kconfig
 .config

@@ -88,6 +88,47 @@ EXC_RETURN 中断返回时需要用的值，它并不是一个地址，而是一
 
 上图中，PC 保存的是线程被中断的地址，而不是 LR！
 
+### 禁止生成浮点指令
+
+由于目前线程栈帧结构是 `without floating-point` 模式下的，因此浮点运算需要使用软件模拟而不是使用硬件浮点，需要对编译器参数进行如下设置。
+
+以下设置会生成硬件浮点运算：
+
+```shell
+export CFLAGS		:= -xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c	\
+					   -fno-rtti -funsigned-char -fshort-enums -fshort-wchar -gdwarf-4 -ffunction-sections -w	\
+					   -DSTM32F407xx -DUSE_STDPERIPH_DRIVER -MD -O0 -g
+export SFLAGS		:= --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -masm=auto  -Wa,armasm,--diag_suppress=A1950W -c	\
+					   -gdwarf-4 -Wa,armasm,--pd,"STM32F407xx SETA 1" -O0 -g
+export LFLAGS		:= --cpu=Cortex-M4.fp.sp --strict --scatter "$(BOARDPATH)/link.lds"	\
+					   --datacompressor off --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols	\
+					   --info sizes --info totals --info unused --info veneers	\
+					   --list "$(OUTPUT)/$(TARGET).map"
+```
+
+以下设置会生成软件浮点运算：
+
+```shell
+export CFLAGS		:= -xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=none -mfloat-abi=soft -c	\
+					   -fno-rtti -funsigned-char -fshort-enums -fshort-wchar -gdwarf-4 -ffunction-sections -w	\
+					   -DSTM32F407xx -DUSE_STDPERIPH_DRIVER -MD -O0 -g
+export SFLAGS		:= --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=none -mfloat-abi=soft -masm=auto  -Wa,armasm,--diag_suppress=A1950W -c	\
+					   -gdwarf-4 -Wa,armasm,--pd,"STM32F407xx SETA 1" -O0 -g
+export LFLAGS		:= --cpu=Cortex-M4.fp.sp --strict --scatter "$(BOARDPATH)/link.lds"	\
+					   --datacompressor off --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols	\
+					   --info sizes --info totals --info unused --info veneers --fpu=SoftVFP	\
+					   --list "$(OUTPUT)/$(TARGET).map"
+```
+
+关键的设置如下：
+
+```shell
+# 编译器参数
+-mfpu=none -mfloat-abi=soft
+# 链接器参数
+--fpu=SoftVFP
+```
+
 ### ~~mx_thread_switch(from,to)~~
 
 > 20241220：目前该函数已被删除，原因下文中说明。
@@ -137,3 +178,17 @@ void mx_thread_schedule ()
 在这个函数中做所以使用 `mx_interrupt_disable_nest` 和 `mx_interrupt_enable_nest` 函数是因为 `mx_thread_schedule` 这个函数需要支持中断嵌套，而切换需要中断，因此还需要使用 `mx_interrupt_enable` 将中断强制打开，以便 PENDSV 的中断处理函数可以被正常的调用。
 
 在 PENDSV 的中断处理函数只需要调用 `mx_thread_schedule_interrupt` 函数即可完成 **非中断线程调度** 任务。
+
+### PendSV 优先级过低产生错误
+
+线程挂起函数 `mx_thread_suspend()` 由于使用了 PendSV 形式的 *非中断上下文切换* ，由于 **准备阶段（设置线程状态）** 到真正的线程调度之间需要打开一次中断（目的是让 PendSV 可以正常触发），此时如果 PendSV 的硬件中断优先级过低，则会被其他中断抢占。
+
+![pendsv异常情况.drawio](figures/cortexm4_port/pendsv异常情况.drawio.png)
+
+这是一个串口中断通过 *信号量* 唤醒线程的例子，串口有数据会通过信号量通知线程并唤醒它，线程读取串口如果无数据则进入等待信号量的睡眠状态。在这个例子里，我设置串口的硬件中断优先级为 0，PendSV 的硬件中断优先级为 1。
+
+硬件中断队列是一个硬件抽象，这里需要知道一点，即使关闭了本地 CPU 中断，外设中断仍然可以触发，触发后会将其对应的标志位置位，当 CPU 本地中断打开后则会根据这些标志位知道之前有哪些中断被触发了，因此这里会有一个优先级的问题，及多个标志位同时置位，CPU 要先执行哪一个，这个优先级就是通过中断控制器设置的，一般数字越低则优先级越高，因此 0 的优先级高于 1 。
+
+当串口中断速度过快时，即在触发 PendSV 并打开本地中断之前，又来了一个串口中断，则在打开中断的一瞬间会先执行串口中断而不是 PendSV 中断，这就导致一个 Block 状态的线程（准备阶段设置的）被多次调度。
+
+目前解决方法是将 PendSV 中断的优先级设置为最高（0），其他外设中的优先级不能超过它，也就是说 0 优先级只能给 PendSV 使用。后续的解决方案是看能不能将 `mx_thread_suspend()` *准备阶段* 的工作放到线程切换函数中实施，因为那里面又会把中断关闭。

@@ -8,11 +8,11 @@
 
 #define UART2_BUF_SIZE 1024
 
-static mx_usize_t rtimeout = 0; // read timeout (tick)
-static mx_semaphore_t wsem;     // write opeartion semaphore
-mx_ringbuffer_t rbuf;           // receive ringbuffer
-mx_uint8_t buf[UART2_BUF_SIZE];
-volatile mx_bool_t wflag = mx_false;       // wait flag
+static mx_usize_t rtimeout = 0;                 // read timeout (tick)
+static mx_semaphore_t wsem;                     // write opeartion semaphore
+static mx_ringbuffer_t rbuf;                    // receive ringbuffer
+static mx_uint8_t buf[UART2_BUF_SIZE];
+static volatile mx_bool_t wflag = mx_false;     // wait flag
 
 static mx_err_t uart2_open (mx_device_pt pdev)
 {
@@ -54,7 +54,7 @@ static mx_err_t uart2_open (mx_device_pt pdev)
     /* Usart2 NVIC configuration */
     NVIC_InitStructure.NVIC_IRQChannel = USART2_IRQn;
     NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0;   // disabled preemption priority
-    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 0;          // the subpriority of interrupt are all set to 0
+    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 2;          // can't be 0, 0 is for PendSV
     NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
     NVIC_Init(&NVIC_InitStructure);
     return EOK;
