@@ -1,6 +1,7 @@
 #include "thread.h"
 #include "conductor.h"
 #include "interrupt.h"
+#include "assert.h"
 
 /**
  * function [ mx_thread_stack_init ] implementation
@@ -36,8 +37,9 @@ extern void mx_thread_switch (mx_void_pt from, mx_void_pt to);
  */
 extern void mx_thread_switch_interrupt (mx_void_pt fromcontext, mx_void_pt from, mx_void_pt to);
 
-/* schedule in timer interrupt flag */
-static mx_bool_t timerschedule = mx_false;
+/* a flag indicate that need do schedule before exit the interrupt `mx_interrupt_leave`
+   needn't use the `volatile` keyword for decoration */
+static mx_bool_t interrupt_schedule_needed = mx_false;
 
 /* this is a dummy function, for compiler `bug` */
 mx_weak void mx_thread_switch (mx_void_pt from, mx_void_pt to) { /* do nothing */ }
@@ -112,20 +114,29 @@ mx_weak void mx_thread_schedule ()
 }
 
 /**
- * do task schedule in interrupt
+ * mark that need call the `mx_thread_schedule_interrupt` before exit the interrupt
  * @param: void
- * @note: this function can't only called in interrupt
+ * @return: void
+ */
+void mx_thread_schedule_interrupt_need ()
+{
+    interrupt_schedule_needed = mx_true;
+}
+
+/**
+ * do task schedule in interrupt
+ * @param context: the context of interrupted thread
+ * @note: this function cannot be manually invoked by the user, it only called in `mx_interrupt_leave` by kernel
  * @note: this function doesn't allows for interrupt nesting, the interrupt will be enabled after exit interrupt
  * @return: void, this function never be return, thread switch in "mx_thread_switch_interrupt"
  */
-void mx_thread_schedule_interrupt ()
+void mx_thread_schedule_interrupt (mx_void_pt context)
 {
-    /* get the context of interrupted thread */
-    mx_void_pt context = mx_interrupt_getcontext();
-    /* must call the function `mx_interrupt_enter` in interrupt handler ensure that
-       the context of interrupted thread be saved a temp */
-    if (context != mx_null)
+    assert(context == mx_null);
+    if (interrupt_schedule_needed)
     {
+        /* reset the flag */
+        interrupt_schedule_needed = mx_false;
         /* get active thread */
         mx_thread_pt activetd = mx_conductor_active();
         /* get the highst priority thread */
@@ -211,22 +222,6 @@ static void thread_boot (mx_thread_pt thread)
     mx_thread_schedule();
 }
 
-/**
- * check whether do schedule in system timer interrupt
- * @param: void
- * @note: called in system timer interrupt, this function never be return, so call it after
- *        ack timer interrupt (such as GIC | Peripheral etc.) or other necessary things
- * @return: void
- */
-void mx_thread_timer_check ()
-{
-    if (timerschedule)
-    {
-        timerschedule = mx_false;
-        mx_thread_schedule_interrupt();
-    }
-}
-
 /* the timer handler of thread */
 static void thread_timer_handler (mx_timer_pt timer)
 {
@@ -235,14 +230,14 @@ static void thread_timer_handler (mx_timer_pt timer)
     {
         /* case for time slice retation between the same priorities */
     case MX_THREAD_STATUS_RUNING:
-        timerschedule = mx_true;    // set flag, mark that need do schedule in interrupt
+        mx_thread_schedule_interrupt_need();    // set flag, mark that need do schedule in interrupt
         mx_timer_reset(timer);
         break;
         /* case for thread sleep */
     case MX_THREAD_STATUS_BLOCK:
+        mx_thread_schedule_interrupt_need();    // set flag, mark that need do schedule in interrupt
         mx_conductor_chstat(thread, MX_THREAD_STATUS_READY);
         mx_timer_init(timer, thread->count);
-        timerschedule = mx_true;    // set flag, mark that need do schedule in interrupt
         break;
     }
 }
@@ -372,8 +367,7 @@ void mx_thread_suspend (mx_thread_pt pthread, mx_dlist_pt tls, mx_usize_t tick)
             /* do schedule */
             if (mx_interrupt_isentered())
             {
-                mx_thread_schedule_interrupt();
-                /* ATTENTION never be back */
+                mx_thread_schedule_interrupt_need();
             }
             else
             {
@@ -411,8 +405,7 @@ void mx_thread_resume (mx_thread_pt pthread)
         /* do schedule */
         if (mx_interrupt_isentered())
         {
-            mx_thread_schedule_interrupt();
-            /* ATTENTION never be back */
+            mx_thread_schedule_interrupt_need();
         }
         else
         {
@@ -455,8 +448,7 @@ void mx_thread_resumeall (mx_dlist_pt list)
     /* do schedule */
     if (mx_interrupt_isentered())
     {
-        mx_thread_schedule_interrupt();
-        /* ATTENTION never be back */
+        mx_thread_schedule_interrupt_need();
     }
     else
     {
@@ -488,8 +480,7 @@ void mx_thread_kill (mx_thread_pt pthread)
         /* do schedule */
         if (mx_interrupt_isentered())
         {
-            mx_thread_schedule_interrupt();
-            /* ATTENTION never be back */
+            mx_thread_schedule_interrupt_need();
         }
         else
         {

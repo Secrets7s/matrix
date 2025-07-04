@@ -29,8 +29,6 @@ static void gtimer_intr_handler (mx_void_pt param)
     mx_timer_tick();
     /* clear the gtimer interrupt flag and reload tick */
     gtimer_set_clr(increase_val);
-    /* check if need to switch thread because of the time slice rotation */
-    mx_thread_timer_check();
 }
 
 static mx_device_ops_t ops = { /* no operations */ };

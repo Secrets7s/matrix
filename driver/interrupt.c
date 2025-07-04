@@ -22,6 +22,8 @@ void mx_interrupt_enter (mx_void_pt context)
     intrdcontext = context;
 }
 
+extern void mx_thread_schedule_interrupt (mx_void_pt context);
+
 /**
  * mark the interrupt already left, clear all flags
  * @param: void
@@ -29,22 +31,11 @@ void mx_interrupt_enter (mx_void_pt context)
  */
 void mx_interrupt_leave (void)
 {
-    /* clear the interrupted thread's context */
-    intrdcontext = mx_null;
     /* mark leave the interrupt */
     intrdflag = mx_false;
-}
-
-/**
- * get the thread's context which has been interrupted
- * @param: void
- * @return: the context of interrupted thread
- */
-mx_void_pt mx_interrupt_getcontext ()
-{
-    mx_void_pt temp = intrdcontext;
-    mx_interrupt_leave();
-    return temp;
+    /* do schedule if needed */
+    mx_thread_schedule_interrupt(intrdcontext);
+    /* ATTENTION never be back if do schedule */
 }
 
 /**

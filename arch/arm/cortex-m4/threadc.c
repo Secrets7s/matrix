@@ -18,8 +18,8 @@ void mx_thread_schedule ()
 /* the PENDSV interrupt handle */
 static void pendsv_intr_handler (mx_void_pt param)
 {
-    /* do schedule */
-    mx_thread_schedule_interrupt();
+    /* need do schedule before exit the pendsv interrupt */
+    mx_thread_schedule_interrupt_need();
 }
 
 static void pendsv_intr_register ()

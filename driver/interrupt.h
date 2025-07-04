@@ -97,8 +97,6 @@ typedef struct
 void mx_interrupt_enter (mx_void_pt context);
 /* mark the interrupt already left, clear all flags */
 void mx_interrupt_leave (void);
-/* get the thread's context which has been interrupted */
-mx_void_pt mx_interrupt_getcontext (void);
 /* check if it is currently interrupted */
 mx_bool_t mx_interrupt_isentered (void);
 /* mount the interrupt handler to system */

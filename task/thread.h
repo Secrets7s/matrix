@@ -86,9 +86,8 @@ typedef void (*mx_thread_boot_t) (mx_thread_pt thread);
 
 /* do task schedule, it's invoked out of interrupt */
 void mx_thread_schedule (void);
-void mx_thread_schedule_interrupt (void);
-/* check whether do schedule in system timer interrupt */
-void mx_thread_timer_check ();
+/* mark that need call the `mx_thread_schedule_interrupt` before exit the interrupt */
+void mx_thread_schedule_interrupt_need (void);
 /* mount a thread to the thread queue */
 void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_usize_t tick,
                       mx_void_pt stack, mx_usize_t size, mx_thread_entry_t entry, mx_void_pt param);

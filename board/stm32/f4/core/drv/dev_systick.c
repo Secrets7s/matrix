@@ -16,8 +16,6 @@ static void systick_intr_handler (mx_void_pt param)
 {
     /* system soft timer */
     mx_timer_tick();
-    /* check if need to switch thread because of the time slice rotation */
-    mx_thread_timer_check();
 }
 
 static mx_device_ops_t ops = { /* no operations */ };
