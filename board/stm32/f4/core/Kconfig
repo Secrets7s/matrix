@@ -4,16 +4,6 @@ comment "Matrix Operating System - Cortex-M4"
 # Board configuration
 #
 
-# set the bit-wide of cpu, invisible
-config MX_CPU_BITWIDE
-    int
-    default 32
-
-# set the bit-endian of cpu, invisible
-config MX_CPU_BIGENDIAN
-    int
-    default 0
-
 # set the architecture of cpu, invisible
 config MX_ARCH_ARM_CORTEXM4
     bool

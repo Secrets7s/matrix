@@ -5,15 +5,16 @@
 - [x] 将 menuconfig 移植到系统中去；
 - [ ] 编写 RAMFS 文件系统，并给系统添加文件下同框架；
 - [ ] 增加内核 DEBUG 功能，串口初始化前也需要有 Log ，此时打印信息可以放到指定的内存中；
-- [ ] 规划 ITC 具体内容，以 SPIN-LOCK 作为基础实现其他锁机制；
-- [ ] 系统中断处理函数需要添加注册机制，允许回调第三方代码（例如 terminal 可以注入回调到指定串口中断）；
+- [x] 规划 ITC 具体内容，以 SPIN-LOCK 作为基础实现其他锁机制；
+- [x] 系统中断处理函数需要添加注册机制，允许回调第三方代码（例如 terminal 可以注入回调到指定串口中断）；
+- [ ] 增加系统全局 tick 时间，使用 64 位计数器，这样就可以做性能分析功能；
 
 ## 细节优化
 
 - [ ] 将 utils/ansi.h 改命为 ecam48.h，因为 ansi escap ctrl code 是 ecam48 的一个子集；
 - [ ] 解决 Makefile 不能根据文档修改情况编译的问题，目前是只要编译过了，就算修改源文件再进行 make 也不会编译工程，必须 make clean 一下；
 - [ ] BSP 工程问题，是否改成像 Linux 那样先选择开发板，然后再进行编译，这是有好处的（在 Testcase 时有过想法，现在给忘记了，不知道具体的好处）；
-- [ ] 内核软件定时器的命名容易让人迷惑，建议修改为 lanch->start、start->continue，增加 restart 函数；
+- [x] 内核软件定时器的命名容易让人迷惑，建议修改为 lanch->start、start->continue，增加 restart 函数（原来的挺好）；
 - [x] 把中断线程调度函数放到 mx_interrupt_leave 中去，中断中其他调用线程调度是只是设置一个 need_interrupt_schdule 的标记，这样可以解决在中断中多次调用调度函数的问题（比如内核线程定时器）；
 - [ ] 程序里面该加 const 的地方要加 const ，例如 mx_terminal_runnm 就是一个典型的例子，还有各种字符串处理函数；
 - [ ] 动态创建、静态创建、静态构建（现 register）的 API 名称统一；

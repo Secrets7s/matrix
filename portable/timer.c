@@ -1,36 +1,35 @@
 #include "bit.h"
 #include "timer.h"
 
-#define TIMER_CTRL_ONESHOOT_MASK BITMSK(0)
-
+/* the list of software timer
+   O -> O -> O ... O -> null */
 static volatile mx_timer_pt pbase = mx_null;
 
 /**
  * mount a timer to system
  * @param ptimer: the timer descriptor
+ * @param mode: the timer mode
+ * @param reload: the reload value
+ * @param func: the callback function, it can be null
  * @return: void
  */
-void mx_timer_mount (mx_timer_pt ptimer)
+void mx_timer_mount (mx_timer_pt ptimer, mx_timer_mode_t mode,
+                     mx_usize_t reload, mx_timer_func_t func)
 {
-    mx_timer_pt pnext;
     ptimer->status = MX_TIMER_STATUS_DISABLE;
-    ptimer->next = mx_null;
-    ptimer->ctrl = TIMER_CTRL_ONESHOOT_MASK;
-    ptimer->begcnt = 0;
-    ptimer->curcnt = 0;
-    ptimer->func = mx_null;
+    ptimer->mode = mode;
+    ptimer->reload = reload;
+    ptimer->current = 0;
+    ptimer->func = func;
     if (pbase == mx_null)
     {
+        ptimer->next = mx_null;
         pbase = ptimer;
     }
     else
     {
-        pnext = pbase;
-        while (pnext->next != mx_null)
-        {
-            pnext = pnext->next;
-        }
-        pnext->next = ptimer;
+        ptimer->next = pbase;
+        pbase = ptimer;
     }
 }
 
@@ -41,14 +40,13 @@ void mx_timer_mount (mx_timer_pt ptimer)
  */
 void mx_timer_umount (mx_timer_pt ptimer)
 {
-    mx_timer_pt pnext;
     if (pbase == ptimer)
     {
         pbase = ptimer->next;
     }
     else
     {
-        for (pnext = pbase; pnext != mx_null; pnext = pnext->next)
+        for (mx_timer_pt pnext = pbase; pnext != mx_null; pnext = pnext->next)
         {
             if (pnext->next == ptimer)
             {
@@ -62,13 +60,13 @@ void mx_timer_umount (mx_timer_pt ptimer)
 /**
  * init the spcified timer
  * @param ptimer: the timer descriptor
- * @param count: the timer count
+ * @param reload: the reload value
  * @return: void
  */
-void mx_timer_init (mx_timer_pt ptimer, mx_usize_t count)
+void mx_timer_init (mx_timer_pt ptimer, mx_usize_t reload)
 {
-    ptimer->begcnt = count;
-    ptimer->curcnt = 0;
+    ptimer->reload = reload;
+    ptimer->current = 0;
     ptimer->status = MX_TIMER_STATUS_DISABLE;
 }
 
@@ -79,20 +77,7 @@ void mx_timer_init (mx_timer_pt ptimer, mx_usize_t count)
  */
 void mx_timer_reset (mx_timer_pt ptimer)
 {
-    ptimer->curcnt = 0;
-    ptimer->status = MX_TIMER_STATUS_DISABLE;
-}
-
-/**
- * clear and replace the timer configuration and stop it
- * @param ptimer: the timer descriptor
- * @param count: the new timer count
- * @return: void
- */
-void mx_timer_clear (mx_timer_pt ptimer, mx_usize_t count)
-{
-    ptimer->begcnt = count;
-    ptimer->curcnt = 0;
+    ptimer->current = 0;
     ptimer->status = MX_TIMER_STATUS_DISABLE;
 }
 
@@ -103,7 +88,7 @@ void mx_timer_clear (mx_timer_pt ptimer, mx_usize_t count)
  */
 void mx_timer_restart (mx_timer_pt ptimer)
 {
-    ptimer->curcnt = 0;
+    ptimer->current = 0;
     ptimer->status = MX_TIMER_STATUS_ENABLE;
 }
 
@@ -114,10 +99,7 @@ void mx_timer_restart (mx_timer_pt ptimer)
  */
 void mx_timer_start (mx_timer_pt ptimer)
 {
-    if (ptimer->begcnt != 0 && ptimer->begcnt > ptimer->curcnt)
-    {
-        ptimer->status = MX_TIMER_STATUS_ENABLE;
-    }
+    ptimer->status = MX_TIMER_STATUS_ENABLE;
 }
 
 /**
@@ -149,20 +131,20 @@ void mx_timer_stop (mx_timer_pt ptimer)
 /**
  * start the timer with new configuration
  * @param ptimer: the timer descriptor
- * @param count: the new timer tick
+ * @param reload: the new reload value
  * @return: void
  */
-void mx_timer_launch (mx_timer_pt ptimer, mx_usize_t count)
+void mx_timer_launch (mx_timer_pt ptimer, mx_usize_t reload)
 {
-    ptimer->begcnt = count;
-    ptimer->curcnt = 0;
+    ptimer->reload = reload;
+    ptimer->current = 0;
     ptimer->status = MX_TIMER_STATUS_ENABLE;
 }
 
 /**
  * bind a call back function to the timer
  * @param ptimer: the timer descriptor
- * @param func: the call back function
+ * @param func: the callback function, it can be null
  * @return: void
  */
 void mx_timer_attach (mx_timer_pt ptimer, mx_timer_func_t func)
@@ -187,14 +169,7 @@ mx_timer_status_t mx_timer_status (mx_timer_pt ptimer)
  */
 mx_bool_t mx_timer_istimeout (mx_timer_pt ptimer)
 {
-    if (ptimer->status == MX_TIMER_STATUS_TIMEOUT)
-    {
-        return mx_true;
-    }
-    else
-    {
-        return mx_false;
-    }
+    return (ptimer->status == MX_TIMER_STATUS_TIMEOUT);
 }
 
 /**
@@ -204,14 +179,7 @@ mx_bool_t mx_timer_istimeout (mx_timer_pt ptimer)
  */
 mx_bool_t mx_timer_isenable (mx_timer_pt ptimer)
 {
-    if (ptimer->status == MX_TIMER_STATUS_ENABLE)
-    {
-        return mx_true;
-    }
-    else
-    {
-        return mx_false;
-    }
+    return (ptimer->status == MX_TIMER_STATUS_ENABLE);
 }
 
 /**
@@ -221,14 +189,7 @@ mx_bool_t mx_timer_isenable (mx_timer_pt ptimer)
  */
 mx_bool_t mx_timer_isdisable (mx_timer_pt ptimer)
 {
-    if (ptimer->status == MX_TIMER_STATUS_DISABLE)
-    {
-        return mx_true;
-    }
-    else
-    {
-        return mx_false;
-    }
+    return (ptimer->status == MX_TIMER_STATUS_DISABLE);
 }
 
 /**
@@ -238,14 +199,7 @@ mx_bool_t mx_timer_isdisable (mx_timer_pt ptimer)
  */
 mx_bool_t mx_timer_ispause (mx_timer_pt ptimer)
 {
-    if (ptimer->status == MX_TIMER_STATUS_PAUSE)
-    {
-        return mx_true;
-    }
-    else
-    {
-        return mx_false;
-    }
+    return (ptimer->status == MX_TIMER_STATUS_PAUSE);
 }
 
 /**
@@ -253,53 +207,20 @@ mx_bool_t mx_timer_ispause (mx_timer_pt ptimer)
  * @param ptimer: the timer descriptor
  * @return: current count
  */
-mx_usize_t mx_timer_current (mx_timer_pt ptimer)
+mx_usize_t mx_timer_getcurrent (mx_timer_pt ptimer)
 {
-    return ptimer->curcnt;
+    return ptimer->current;
 }
 
 /**
- * set the timer callback function of the specified timer
+ * change the mode of specified timer
  * @param ptimer: the timer descriptor
- * @param func: the callback function
+ * @param mode: the timer mode
  * @return: void
  */
-void mx_timer_function (mx_timer_pt ptimer, mx_timer_func_t func)
+void mx_timer_chmode (mx_timer_pt ptimer, mx_timer_mode_t mode)
 {
-    ptimer->func = func;
-}
-
-/**
- * control the timer with specified mode
- * @param ptimer: the timer descriptor
- * @param mode: control mode
- * @param parg: argument
- * @return: void
- */
-void mx_timer_control (mx_timer_pt ptimer, mx_timer_control_t mode, mx_void_pt parg)
-{
-    switch (mode)
-    {
-    case MX_TIMER_CONTROL_INTERVAL:
-        if ((mx_usize_t)parg == mx_true)
-        {
-            CLSMSK(ptimer->ctrl, TIMER_CTRL_ONESHOOT_MASK);
-        }
-        else
-        {
-            SETMSK(ptimer->ctrl, TIMER_CTRL_ONESHOOT_MASK);
-        }
-        break;
-    case MX_TIMER_CONTROL_BEGCNT:
-        ptimer->begcnt = (mx_usize_t)parg;
-        break;
-    case MX_TIMER_CONTROL_CURCNT:
-        ptimer->curcnt = (mx_usize_t)parg;
-        break;
-    case MX_TIMER_CONTROL_CALLBACK:
-        ptimer->func = (mx_timer_func_t)parg;
-        break;
-    }
+    ptimer->mode = mode;
 }
 
 /**
@@ -310,22 +231,20 @@ void mx_timer_control (mx_timer_pt ptimer, mx_timer_control_t mode, mx_void_pt p
  */
 void mx_timer_tick ()
 {
-    mx_timer_pt pnext;
-
-    for (pnext = pbase; pnext != mx_null; pnext = pnext->next)
+    for (mx_timer_pt pnext = pbase; pnext != mx_null; pnext = pnext->next)
     {
         if (pnext->status == MX_TIMER_STATUS_ENABLE)
         {
-            pnext->curcnt ++;
-            if (pnext->curcnt >= pnext->begcnt)
+            pnext->current ++;
+            if (pnext->current >= pnext->reload)
             {
-                if (GETMSK(pnext->ctrl, TIMER_CTRL_ONESHOOT_MASK))
+                if (pnext->mode == MX_TIMER_MODE_ONESHOT)
                 {
                     pnext->status = MX_TIMER_STATUS_TIMEOUT;
                 }
                 else
                 {
-                    pnext->curcnt = 0;
+                    pnext->current = 0;
                 }
                 if (pnext->func != mx_null)
                 {
