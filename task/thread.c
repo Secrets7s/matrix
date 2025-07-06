@@ -270,14 +270,12 @@ void mx_thread_mount (mx_thread_pt thread, char* name, mx_uint8_t priority, mx_u
     mx_dlist_init(&thread->list);
     /* initialize the initial stack structure */
     thread->stack = mx_thread_stack_init(stack, size, entry, thread_boot, thread);
-    /* initialize the timer of thread for time slice switching */
-    mx_timer_mount(&thread->timer);
-    mx_timer_control(&thread->timer, MX_TIMER_CONTROL_BEGCNT, (mx_void_pt)tick);
-    mx_timer_control(&thread->timer, MX_TIMER_CONTROL_CALLBACK, (mx_void_pt)thread_timer_handler);
     /* change the status of thread to init */
     mx_conductor_chstat(thread, MX_THREAD_STATUS_INIT);
 
     mx_usize_t istate = mx_interrupt_disable_nest();
+    /* initialize the timer of thread for time slice switching */
+    mx_timer_mount(&thread->timer, MX_TIMER_MODE_ONESHOT, tick, thread_timer_handler);
     /* insert the thread by conductor */
     mx_conductor_add(thread);
     mx_interrupt_enable_nest(istate);
@@ -397,7 +395,7 @@ void mx_thread_resume (mx_thread_pt pthread)
         if (mx_timer_isenable(&pthread->timer))
         {
             /* record break count */
-            pthread->bcount = pthread->timer.curcnt;
+            pthread->bcount = mx_timer_getcurrent(&pthread->timer);
             /* reset timer with count of time slice */
             mx_timer_init(&pthread->timer, pthread->count);
         }
@@ -439,7 +437,7 @@ void mx_thread_resumeall (mx_dlist_pt list)
             if (mx_timer_isenable(&thread->timer))
             {
                 /* record break count */
-                thread->bcount = thread->timer.curcnt;
+                thread->bcount = mx_timer_getcurrent(&thread->timer);
                 /* reset timer with count of time slice */
                 mx_timer_init(&thread->timer, thread->count);
             }
