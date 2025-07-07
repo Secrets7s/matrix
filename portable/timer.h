@@ -11,6 +11,17 @@
 #define MX_TIMER_MS(millisecond) ((millisecond % (1000 / MX_TIMER_PERIOD)) == 0 ?   \
                                   (millisecond / (1000 / MX_TIMER_PERIOD)) : (millisecond / (1000 / MX_TIMER_PERIOD) + 1))
 
+/**
+ * register a timer to system without the descriptor
+ * @prototype: mx_timer_register(mx_timer_mode_t mode, mx_usize_t reload, mx_timer_func_t func);
+ * @return: the descriptor of timer, never be mx_null
+ */
+#define mx_timer_register(mode, reload, func) ({    \
+    static mx_timer_t _i_timer; \
+    mx_timer_mount(&_i_timer, mode, reload, func);  \
+    &_i_timer;  \
+})
+
 /* timer status */
 typedef enum
 {
