@@ -2,6 +2,7 @@
 #define __STDTYPE_H
 #include "platform.h"
 #include "mxsetup.h"
+#include "arch.h"
 
 /* null object */
 #define mx_null    (void*)0

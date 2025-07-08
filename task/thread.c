@@ -41,6 +41,9 @@ extern void mx_thread_switch_interrupt (mx_void_pt fromcontext, mx_void_pt from,
    needn't use the `volatile` keyword for decoration */
 static mx_bool_t interrupt_schedule_needed = mx_false;
 
+/* an useless context storage buffer */
+static mx_uint8_t dummy_context[ARCH_THREAD_CONTEXT_SIZE];
+
 /* this is a dummy function, for compiler `bug` */
 mx_weak void mx_thread_switch (mx_void_pt from, mx_void_pt to) { /* do nothing */ }
 
@@ -87,9 +90,8 @@ mx_weak void mx_thread_schedule ()
            2. the active thread dead and do schedule in 'thread_boot' function */
         if (activetd == mx_null)
         {
-            /* FIXME: here need a better way to handle it */
-            mx_uint8_t nouse[2048];
-            mx_thread_switch((mx_void_pt)&nouse[2048], targettd->stack);
+            /* full-descending stack, pre-decrement */
+            mx_thread_switch((mx_void_pt)&dummy_context[ARCH_THREAD_CONTEXT_SIZE], targettd->stack);
             /* ATTENTION here is the reachable code after thread back */
         }
         else
@@ -167,9 +169,8 @@ void mx_thread_schedule_interrupt (mx_void_pt context)
             2. the active thread dead and do schedule in 'thread_boot' function */
             if (activetd == mx_null)
             {
-                /* FIXME: here need a better way to handle it */
-                mx_uint8_t nouse[2048];
-                mx_thread_switch_interrupt(context, (mx_void_pt)&nouse[2048], targettd->stack);
+                /* full-descending stack, pre-decrement */
+                mx_thread_switch_interrupt(context, (mx_void_pt)&dummy_context[ARCH_THREAD_CONTEXT_SIZE], targettd->stack);
             }
             else
             {
