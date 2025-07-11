@@ -4,6 +4,7 @@
    in boot.c, this region will be a part of heap memory */
 /* NOINIT make this area place in ZI (.bss), so that doesn't occupy flash space */
                AREA    STACK, NOINIT, READWRITE, ALIGN=3
+               EXPORT  __stack_base
                SPACE   MXSETUP_BOOT_STACK_SIZE
 __stack_base
                // here create a symbol `__stack_base` in this section (AREA)
