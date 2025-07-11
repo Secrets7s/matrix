@@ -1,17 +1,17 @@
 -include common.mk
 
-# os source code path
--include arch/config.mk
--include portable/config.mk
--include system/config.mk
--include utils/config.mk
--include task/config.mk
--include driver/config.mk
--include itc/config.mk
--include memory/config.mk
--include shell/config.mk
--include kprocess/config.mk
--include testbench/config.mk
+# os source code path, need `-include` instead of `include` for 'pseudo target'
+-include $(BOARDPATH)/meta/arch/config.mk
+-include $(BOARDPATH)/meta/portable/config.mk
+-include $(BOARDPATH)/meta/system/config.mk
+-include $(BOARDPATH)/meta/utils/config.mk
+-include $(BOARDPATH)/meta/task/config.mk
+-include $(BOARDPATH)/meta/driver/config.mk
+-include $(BOARDPATH)/meta/itc/config.mk
+-include $(BOARDPATH)/meta/memory/config.mk
+-include $(BOARDPATH)/meta/shell/config.mk
+-include $(BOARDPATH)/meta/kprocess/config.mk
+-include $(BOARDPATH)/meta/testbench/config.mk
 
 #
 # Input arguments:
@@ -70,6 +70,9 @@ TARGET		?= matrix
 
 # -------- generate target file full path
 
+# check whether the board folder contain matrix
+ISCONTAIN_MX	:= $(and $(filter $(BOARDPATH)/%,$(ROOTPATH)),$(if $(filter $(BOARDPATH),$(ROOTPATH)),,yes))
+
 # get the source files in `SRCDIRS`
 SRCFILES	:= $(foreach dir,$(SRCDIRS),$(wildcard $(dir)/*.c))
 SRCFILES	+= $(foreach dir,$(SRCDIRS),$(wildcard $(dir)/*.cpp))
@@ -80,22 +83,34 @@ SRCFILES	+= $(foreach dir,$(SRCDIRS),$(wildcard $(dir)/*.S))
 IGNORES		:= $(wildcard $(IGNORES))
 SRCFILES	:= $(filter-out $(IGNORES), $(SRCFILES))
 
+ifeq ($(ISCONTAIN_MX),yes)
+# generate kernel objects (must be first)
+OBJS		:= $(patsubst $(ROOTPATH)/%.c,$(BOARDPATH)/build/%.o,$(SRCFILES))
+OBJS		:= $(patsubst $(ROOTPATH)/%.cpp,$(BOARDPATH)/build/%.o,$(OBJS))
+OBJS		:= $(patsubst $(ROOTPATH)/%.s,$(BOARDPATH)/build/%.o,$(OBJS))
+OBJS		:= $(patsubst $(ROOTPATH)/%.S,$(BOARDPATH)/build/%.o,$(OBJS))
+# generate board objects
+OBJS		:= $(patsubst $(BOARDPATH)/%.c,$(BOARDPATH)/build/board/%.o,$(OBJS))
+OBJS		:= $(patsubst $(BOARDPATH)/%.cpp,$(BOARDPATH)/build/board/%.o,$(OBJS))
+OBJS		:= $(patsubst $(BOARDPATH)/%.s,$(BOARDPATH)/build/board/%.o,$(OBJS))
+OBJS		:= $(patsubst $(BOARDPATH)/%.S,$(BOARDPATH)/build/board/%.o,$(OBJS))
+else
 # generate board objects (must be first)
 OBJS		:= $(patsubst $(BOARDPATH)/%.c,$(BOARDPATH)/build/board/%.o,$(SRCFILES))
 OBJS		:= $(patsubst $(BOARDPATH)/%.cpp,$(BOARDPATH)/build/board/%.o,$(OBJS))
 OBJS		:= $(patsubst $(BOARDPATH)/%.s,$(BOARDPATH)/build/board/%.o,$(OBJS))
 OBJS		:= $(patsubst $(BOARDPATH)/%.S,$(BOARDPATH)/build/board/%.o,$(OBJS))
-
 # generate kernel objects
 OBJS		:= $(patsubst $(ROOTPATH)/%.c,$(BOARDPATH)/build/%.o,$(OBJS))
 OBJS		:= $(patsubst $(ROOTPATH)/%.cpp,$(BOARDPATH)/build/%.o,$(OBJS))
 OBJS		:= $(patsubst $(ROOTPATH)/%.s,$(BOARDPATH)/build/%.o,$(OBJS))
 OBJS		:= $(patsubst $(ROOTPATH)/%.S,$(BOARDPATH)/build/%.o,$(OBJS))
+endif
 
 # -------- include path
 
 I			:= $(subst $(ROOTPATH)/,,$(INCDIRS))
-I			:= $(foreach dir, $(I), -I$(dir))
+I			:= $(foreach dir,$(I),-I$(dir))
 
 # -------- rules
 
@@ -105,7 +120,7 @@ $(BOARDPATH)/build/$(TARGET).elf : $(OBJS)
 	$(LMSG)
 	$(call CB_LINK, $@, $^)
 
-# board object files (must be first)
+# board object files
 $(BOARDPATH)/build/board/%.o : $(BOARDPATH)/%.c
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)

@@ -11,6 +11,5 @@ ide/*
 
 # Output file
 build
-link.lds
-link.sct
+meta
 mxsetup.h

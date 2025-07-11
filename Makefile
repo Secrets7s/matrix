@@ -44,6 +44,10 @@ $(KCONFIG):
 # default .config rule
 %_defconfig:
 	@cp $(DEFCONFIG)/$@ $(KCONFIG)
+	@$(PYTHON_TOOL) ./tools/kconfig/generate.py $(KCONFIG) $(CONFIG)
+	@$(MAKE) -f meta.mk clean
+	@$(MAKE) -f meta.mk
+	@rm -rf $(BOARDPATH)/build/*
 
 # -------- kernel process rules
 

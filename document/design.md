@@ -43,26 +43,91 @@ $(TARGET)：生成的目标文件名称，默认为 matrix
 $(V)：是否显示详细信息，V=1 为显示（必须由命令行传入）
 ```
 
-如果板级文件夹位于内核文件夹外部，为了保持生成的目标文件路径的一致性，会在目标文件夹前添加一个 board，这是对应的处理脚本：
+板级文件夹的位置有以下三种情况：
 
-```makefile
-# generate board objects (must be first)
-OBJS		:= $(patsubst $(BOARDPATH)/%.c,$(BOARDPATH)/build/board/%.o,$(SRCFILES))
-OBJS		:= $(patsubst $(BOARDPATH)/%.cpp,$(BOARDPATH)/build/board/%.o,$(OBJS))
-OBJS		:= $(patsubst $(BOARDPATH)/%.s,$(BOARDPATH)/build/board/%.o,$(OBJS))
-OBJS		:= $(patsubst $(BOARDPATH)/%.S,$(BOARDPATH)/build/board/%.o,$(OBJS))
-# generate kernel objects
-OBJS		:= $(patsubst $(ROOTPATH)/%.c,$(BOARDPATH)/build/%.o,$(OBJS))
-OBJS		:= $(patsubst $(ROOTPATH)/%.cpp,$(BOARDPATH)/build/%.o,$(OBJS))
-OBJS		:= $(patsubst $(ROOTPATH)/%.s,$(BOARDPATH)/build/%.o,$(OBJS))
-OBJS		:= $(patsubst $(ROOTPATH)/%.S,$(BOARDPATH)/build/%.o,$(OBJS))
+1. 板级文件夹包含内核文件夹；
+2. 板级文件夹位于内核文件夹外部，且没有包含关系；
+3. 板级文件夹位于内核文件夹内部。
 
-# 可以看到生成板级文件夹的目标文件时，使用了 `$(BOARDPATH)/build/board`，而内核的目标文件则没有用 board，
-# 这样做到目的一个是为了统一目标文件的路径层级，二是为了能够支持板级文件与内核文件同名
-# 此外板级的目标处理必须位于内核目标之前
+无论是以上哪种情况，其生成文件（build）文件夹的结构必须如下：
+
+```shell
+build/
+├── arch
+├── board		# 板级产物的存放位置
+│   ├── drv
+│   └── src
+│       ├── idle.o
+│       └── main.o
+├── driver
+├── itc
+├── kprocess
+├── matrix.bin
+├── matrix.dump
+├── matrix.elf
+├── matrix.map
+├── matrix.sym
+├── memory
+├── portable
+├── shell
+├── system
+├── task
+└── utils
 ```
 
-由于对板级文件和内核文件的区别对待，因此规则也有两套。
+可以看到内核文件产物存放在 build 文件夹下，而板级文件产物存放在 build/board 下，上述 *情况 2* 的处理方式最为简单，因为板级文件夹和内核文件夹的路径互不干扰，而 *情况 1* 和 *情况 2* 就需要特殊处理了，因为他们互为包含关系，举例说明：
+
+```shell
+# 情况 1
+内核路径：/home/elvis/virt/matrix
+板级路径：/home/elvis/virt
+# 情况 3
+内核路径：/home/elvis/matrix
+板级路径：/home/elvis/matrix/virt
+```
+
+而在处理板级路径和内核路径时是有先后顺序的，以下是 Makefile 中的部分代码：
+
+```makefile
+# 先处理板级路径
+OBJS	:= $(patsubst $(BOARDPATH)/%.c,$(BOARDPATH)/build/board/%.o,$(SRCFILES))
+# 再处理内核路径
+OBJS	:= $(patsubst $(ROOTPATH)/%.c,$(BOARDPATH)/build/%.o,$(OBJS))
+```
+
+这样一来 *情况 3* 处理起来没有任何问题，因为板级路径比内核路径长，必须先处理它才能得到想要的效果，但是如果以上的规则用来处理 *情况 1* ，由于 *情况 1* 的板级路径较短，因此 *行 2* 的规则也适用处理内核路径，这样 *行 4* 就不会被执行，处理的结果也发生了变化。
+
+为了解决上述问题，在 Makefile 中需要判断当前文件夹结构属于 *情况 1* 还是 *情况 2* ，代码如下：
+
+```makefile
+# check whether the board folder contain matrix
+ISCONTAIN_MX := $(and $(filter $(BOARDPATH)/%,$(ROOTPATH)),$(if $(filter $(BOARDPATH),$(ROOTPATH)),,yes))
+
+ifeq ($(ISCONTAIN_MX),yes)
+# generate kernel objects (must be first)
+OBJS		:= $(patsubst $(ROOTPATH)/%.c,$(BOARDPATH)/build/%.o,$(SRCFILES))
+# generate board objects
+OBJS		:= $(patsubst $(BOARDPATH)/%.c,$(BOARDPATH)/build/board/%.o,$(OBJS))
+else
+# generate board objects (must be first)
+OBJS		:= $(patsubst $(BOARDPATH)/%.c,$(BOARDPATH)/build/board/%.o,$(SRCFILES))
+# generate kernel objects
+OBJS		:= $(patsubst $(ROOTPATH)/%.c,$(BOARDPATH)/build/%.o,$(OBJS))
+endif
+```
+
+变量 **ISCONTAIN_MX** 适用于判断是否为 *情况 1* ，然后针对不同情况调整处理路径的顺序。
+
+此外还有一种比较另类的情况，那就是部分文件放到了板级文件的上层文件夹中，例如 `f4/fwlib/core` 这样的情况，板级文件夹 `core` 在像内核传递编译文件路径时采用了 `$(BOARDPATH)/../fwlib/xxx` 这样的形式，这种情况是可以被正确处理的：
+
+```shell
+# 处理前
+D:/temporary/f4/core/../fwlib/CMSIS/STM32F4xx/Source/system_stm32f4xx.c
+# 处理后
+D:/temporary/f4/core/build/board/../fwlib/CMSIS/STM32F4xx/Source/system_stm32f4xx.o
+```
+
+可以看到最终 `system_stm32f4xx.o` 会被放到 `build/board` 的上一层目录，也就是 `build` 目录，这样它就和内核文件产物同根了，不过也无伤大雅。但是千万不用引用上上层文件，例如 `$(BOARDPATH)/../../fwlib/xxx` 这样生成的产物就会放到 `build/board` 的上上层，也就是根板级文件同根，这样会很奇怪。
 
 在日志打印时为了让日志短一点，会将以内核路径为基础，进行相对路径处理，而位于内核文件夹外的路径则不处理。
 

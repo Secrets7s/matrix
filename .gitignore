@@ -8,7 +8,3 @@
 
 # macos
 **/.DS_Store
-
-# outputs
-*/config.mk
-kprocess/*.lds

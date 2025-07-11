@@ -16,7 +16,7 @@ export CFLAGS		:= -xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=
 					   -DSTM32F407xx -DUSE_STDPERIPH_DRIVER -MD -O0 -g
 export SFLAGS		:= --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=none -mfloat-abi=soft -masm=auto  -Wa,armasm,--diag_suppress=A1950W -c	\
 					   -gdwarf-4 -Wa,armasm,--pd,"STM32F407xx SETA 1" -O0 -g
-export LFLAGS		:= --cpu=Cortex-M4.fp.sp --strict --scatter "$(BOARDPATH)/link.lds"	\
+export LFLAGS		:= --cpu=Cortex-M4.fp.sp --strict --scatter "$(BOARDPATH)/meta/board/link.lds"	\
 					   --datacompressor off --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols	\
 					   --info sizes --info totals --info unused --info veneers --fpu=SoftVFP	\
 					   --list "$(OUTPUT)/$(TARGET).map"

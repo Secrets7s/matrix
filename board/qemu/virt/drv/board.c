@@ -33,7 +33,7 @@ static void interrupt_init ()
 static void board_init ()
 {
     interrupt_init();
-    /* initialize memory */
-    mx_memory_register("RAM1", &__heap_start, &__heap_end - &__heap_start);
+    /* initialize memory */ // FIXME: 调用它 MMU 代码不能正常工作
+    // mx_memory_register("RAM1", &__heap_start, &__heap_end - &__heap_start);
 }
 MX_BOARDINIT_EXPORT(board_init, 0);
