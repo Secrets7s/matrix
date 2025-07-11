@@ -1,15 +1,16 @@
--include common.mk
+include common.mk
 
 # os source code path
--include portable/config.mk
--include system/config.mk
--include utils/config.mk
--include task/config.mk
--include driver/config.mk
--include itc/config.mk
--include memory/config.mk
--include shell/config.mk
--include kprocess/config.mk
+include $(BOARDPATH)/meta/arch/config.mk
+include $(BOARDPATH)/meta/portable/config.mk
+include $(BOARDPATH)/meta/system/config.mk
+include $(BOARDPATH)/meta/utils/config.mk
+include $(BOARDPATH)/meta/task/config.mk
+include $(BOARDPATH)/meta/driver/config.mk
+include $(BOARDPATH)/meta/itc/config.mk
+include $(BOARDPATH)/meta/memory/config.mk
+include $(BOARDPATH)/meta/shell/config.mk
+include $(BOARDPATH)/meta/kprocess/config.mk
 
 #
 # APP input arguments:
@@ -22,6 +23,7 @@
 #	$(KAPP_CFLAGS)		- C compiler flags
 #	$(KAPP_SFLAGS)		- ASM compiler flags
 #	$(KAPP_LFLAGS)		- C linker flags
+#	$(BOARDPATH)		- The board path
 # Optional input arguments:
 #	$(KAPP_IGNORES)		- The list of ignore files
 #	$(KAPP_TARGET)		- The final object file name, exclude path
@@ -41,6 +43,9 @@ $(error AS should not be null)
 endif
 ifeq ($(KAPP_PROJPATH),)
 $(error KAPP_PROJPATH should not be null)
+endif
+ifeq ($(BOARDPATH),)
+$(error BOARDPATH should not be null)
 endif
 
 # -------- verbose contorl, `make V=1` to show the detail of compile
@@ -65,6 +70,9 @@ KAPP_TARGET		?= kapp
 
 # -------- generate target files
 
+# check whether the board folder contain matrix
+ISCONTAIN_MX	:= $(and $(filter $(KAPP_PROJPATH)/%,$(ROOTPATH)),$(if $(filter $(KAPP_PROJPATH),$(ROOTPATH)),,yes))
+
 # get the source files
 SRCFILES		:= $(foreach dir,$(KAPP_SRCDIRS),$(wildcard $(dir)/*.c))
 SRCFILES		+= $(foreach dir,$(KAPP_SRCDIRS),$(wildcard $(dir)/*.cpp))
@@ -75,17 +83,29 @@ SRCFILES		+= $(foreach dir,$(KAPP_SRCDIRS),$(wildcard $(dir)/*.S))
 KAPP_IGNORES	:= $(wildcard $(KAPP_IGNORES))
 SRCFILES		:= $(filter-out $(KAPP_IGNORES),$(SRCFILES))
 
+ifeq ($(ISCONTAIN_MX),yes)
+# generate objects in `kprocess/kapp` (must be first)
+OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.c,$(KAPP_PROJPATH)/build/kapp/%.o,$(SRCFILES))
+OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.cpp,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
+OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.s,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
+OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.S,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
+# generate objects in `app`
+OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.c,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
+OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.cpp,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
+OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.s,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
+OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.S,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
+else
 # generate objects in `app` (must be first)
 OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.c,$(KAPP_PROJPATH)/build/app/%.o,$(SRCFILES))
 OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.cpp,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
 OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.s,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
 OBJS			:= $(patsubst $(KAPP_PROJPATH)/%.S,$(KAPP_PROJPATH)/build/app/%.o,$(OBJS))
-
 # generate objects in `kprocess/kapp`
 OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.c,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
 OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.cpp,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
 OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.s,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
 OBJS			:= $(patsubst $(ROOTPATH)/kprocess/kapp/%.S,$(KAPP_PROJPATH)/build/kapp/%.o,$(OBJS))
+endif
 
 # -------- include path
 
@@ -103,7 +123,7 @@ $(KAPP_PROJPATH)/build/$(KAPP_TARGET).elf : $(OBJS)
 	$(SILENT) $(LD) $(KAPP_LFLAGS) -o $@ $^
 	$(LMSG)
 
-# app object files (must be first)
+# app object files
 $(KAPP_PROJPATH)/build/app/%.o : $(KAPP_PROJPATH)/%.c
 	$(CMSG)
 	$(SILENT) mkdir -p $(@D)

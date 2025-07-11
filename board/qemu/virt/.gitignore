@@ -7,5 +7,6 @@
 
 # Output file
 build
+meta
 link.lds
 mxsetup.h

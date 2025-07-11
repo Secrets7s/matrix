@@ -14,7 +14,7 @@ export AS			:= aarch64-none-linux-gnu-gcc
 export LD			:= aarch64-none-linux-gnu-ld
 export CFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd -O0 -g
 export SFLAGS		:= -c -nostdlib -Wl,-gc-sections -march=armv8.1-a+nofp+nosimd -O0 -g
-export LFLAGS		:= -Map $(OUTPUT)/$(TARGET).map -T$(BOARDPATH)/link.lds
+export LFLAGS		:= -Map $(OUTPUT)/$(TARGET).map -T$(BOARDPATH)/meta/board/link.lds
 # source file path
 export SRCDIRS		:=  $(BOARDPATH)/src	\
 						$(BOARDPATH)/drv	\
