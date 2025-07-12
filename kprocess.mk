@@ -1,16 +1,16 @@
-include common.mk
+-include common.mk
 
 # os source code path
-include $(BOARDPATH)/meta/arch/config.mk
-include $(BOARDPATH)/meta/portable/config.mk
-include $(BOARDPATH)/meta/system/config.mk
-include $(BOARDPATH)/meta/utils/config.mk
-include $(BOARDPATH)/meta/task/config.mk
-include $(BOARDPATH)/meta/driver/config.mk
-include $(BOARDPATH)/meta/itc/config.mk
-include $(BOARDPATH)/meta/memory/config.mk
-include $(BOARDPATH)/meta/shell/config.mk
-include $(BOARDPATH)/meta/kprocess/config.mk
+-include $(BOARDPATH)/meta/arch/config.mk
+-include $(BOARDPATH)/meta/portable/config.mk
+-include $(BOARDPATH)/meta/system/config.mk
+-include $(BOARDPATH)/meta/utils/config.mk
+-include $(BOARDPATH)/meta/task/config.mk
+-include $(BOARDPATH)/meta/driver/config.mk
+-include $(BOARDPATH)/meta/itc/config.mk
+-include $(BOARDPATH)/meta/memory/config.mk
+-include $(BOARDPATH)/meta/shell/config.mk
+-include $(BOARDPATH)/meta/kprocess/config.mk
 
 #
 # APP input arguments:
