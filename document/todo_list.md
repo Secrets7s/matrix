@@ -22,6 +22,9 @@
 - [ ] 错误的使用本地中断来保证原子性，需要改用原子操作；
 - [ ] Shell 的线程优先级需要可以在 Kconfig 中配置而不是写死；
 - [ ] kprocess 模块的 kapp 程序支持将 .symbol 节去除以减少 kapp 体积，诸如 `__kdata_start` 这些必要的符号放置到 `.kapp.label` 节中；
+- [ ] 在进行 Meta 编程时，很难获得板级的信息，即无法使用 arch.h
+  - 方案 1：在使用到 arch.h 的地方利用 `MX_ARCH_ARM_ARMV8` 手动补充上 arch.h 的文件路径，但这无疑增加了项目维护成本
+  - 方案 2：在 arch/ 下增加 kcofnig 文件以将 arch.h 文件中的信息生成到 mxsetup.h 文件中，但是这样 kconfig 的路径就成为问题，形成了 “死锁”
 
 ## 未解决问题
 
