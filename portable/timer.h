@@ -89,6 +89,8 @@ mx_bool_t mx_timer_ispause (mx_timer_pt ptimer);
 mx_usize_t mx_timer_getcurrent (mx_timer_pt ptimer);
 /* change the mode of specified timer */
 void mx_timer_chmode (mx_timer_pt ptimer, mx_timer_mode_t mode);
+/* get the global time, the cumulative running milliseconds */
+mx_uint64_t mx_timer_globaltime (void);
 /* timer driver function */
 void mx_timer_tick (void);
 

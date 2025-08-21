@@ -5,6 +5,9 @@
    O -> O -> O ... O -> null */
 static volatile mx_timer_pt pbase = mx_null;
 
+/* global time (ms), it's readonly for other components */
+static volatile mx_uint64_t gtime = 0;
+
 /**
  * mount a timer to system
  * @param ptimer: the timer descriptor
@@ -224,6 +227,17 @@ void mx_timer_chmode (mx_timer_pt ptimer, mx_timer_mode_t mode)
 }
 
 /**
+ * get the global time, the cumulative running milliseconds
+ * @param: void
+ * @return: the global time
+ * @note: read the `gtime(64-bit)` need 2 cpu cycle in 32-bit system
+ */
+mx_uint64_t mx_timer_globaltime ()
+{
+    return gtime;
+}
+
+/**
  * timer driver function
  * @note: call this funciton in the timer interrupt
  * @param: void
@@ -231,12 +245,15 @@ void mx_timer_chmode (mx_timer_pt ptimer, mx_timer_mode_t mode)
  */
 void mx_timer_tick ()
 {
+    /* global time accumulation */
+    gtime += 1000 / MX_TIMER_PERIOD;
+    /* processing timer list */
     for (mx_timer_pt pnext = pbase; pnext != mx_null; pnext = pnext->next)
     {
         if (pnext->status == MX_TIMER_STATUS_ENABLE)
         {
             pnext->current ++;
-            if (pnext->current >= pnext->reload)
+            if (pnext->current > pnext->reload)
             {
                 if (pnext->mode == MX_TIMER_MODE_ONESHOT)
                 {
