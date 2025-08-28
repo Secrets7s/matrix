@@ -34,6 +34,7 @@ export META_CC		:= aarch64-none-linux-gnu-gcc -E -P
 
 # -------- kernel rules
 ALL:
+	@rm -rf $(OUTPUT)/$(TARGET).elf
 	@$(MAKE) -C $(PROJPATH)
 	@$(OBJCOPY) -O binary $(OUTPUT)/$(TARGET).elf $(OUTPUT)/$(TARGET).bin
 	@$(OBJDUMP) -D $(OUTPUT)/$(TARGET).elf > $(OUTPUT)/$(TARGET).dump

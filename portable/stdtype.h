@@ -112,4 +112,7 @@ typedef mx_uint8_t mx_bool_t;
 /* define string type */
 typedef char* mx_string_pt;
 
+/* define const string type, only variable can be modify */
+typedef const char* mx_cstring_pt;
+
 #endif
