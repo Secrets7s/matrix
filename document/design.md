@@ -196,13 +196,84 @@ elf 解析器包含了基本的数据结构定义，以及常用的解析宏（�
   - mx_elfxx_obj_shdr_foreach：循环遍历文件中的节头表的项；
 - 结构化解析工具：这是 elf 解析器的重点工具，它可以实现几乎所有的解析任务，它首先对 elf 文件进行粗粒度的解析并存放到 mx_elfxx_analysis_t 对象中，然后再基于此对象对文件进行进一步的解析，以此减少重复解析提升性能。
 
-## 多核系统前瞻
+## 组件
 
-目前系统是按照单核结构来写的，但是需要为多核的迁移做一些准备。
+### 基本概念
 
-### 线程调度
+组件 **(component)** 用于不同功能功能模块之间的相互匹配，使得不同功能块之间可以有一个统一的配合方式，组合起来也更加方便。组件的核心思想是 **节点 + 调用流** ，每个组件可以看作一个节点，他们相互关联形成一个 **处理中枢** 。
 
-不同核心的线程调度表互不关联，在插入新的线程时，插入器根据核心负载情况，选择将其插入到较为空闲的核心上，例如插入一个优先级为 3 的线程，那么插入器会遍历所有核心上，优先级为 3 的链上，谁的比较少就插到谁的链上。
+![component_basic_arch.drawio](figures/design/component_basic_arch.drawio.png)
+
+**星型结构** 和 **链式结构** 是组件的基本组成方式，此外他们可以叠加组合形成跟复杂的处理中枢。在整个组件系统中，数据也是一个组件，通常没有任何形式的内容会流向数据组件（也就是 linker）。
+
+### 组件类型
+
+组件的类型分为三种 `linkee` 、`linker` 、`linker&linkee` ，其中 linker 是主动链接者，它挂载成功后会主动链接 linkee 并触发 linkee 的 **事件（event）** ，linker&linkee 既能被 linker 链接，也可以主动链接其他 linkee 。
+
+### 组件事件
+
+每个组件有四种类型的 **事件（event）**，它们分别在组件处于不同状态时调用：
+
+- `onmount`：在装载组件时调用；
+- `onumount`：在卸载组件时调用；
+- `onlinkup`：在检测到系统中有链接关系的 **双方都被装载时** 调用。调用 linkee 方的事件；
+- `onlinkdown`：在检测到系统中有链接关系的 **任意一方被卸载时** 调用。调用 linkee 方的事件；
+
+> onmount 和 onumount 这是可以设为 null 的，但是 onlinkup 和 onlinkdown 必须有！
+
+函数原型如下：
+
+```c
+// 装载事件，一般完成该组件节点的初始化工作
+void (*onmount) (mx_component_pt pself);
+// 卸载事件，一般完成该组件节点的资源释放工作
+void (*onumount) (mx_component_pt pself);
+// 链接事件，完成配置流工作，通常是 linker 的配置信息交给 linkee，并完成初始化工作
+mx_bool_t (*onlinkup) (mx_component_pt pself, mx_component_pt plinker);
+// 断连事件，两个组件断开连接时，处理资源释放
+void (*onlinkdown) (mx_component_pt pself, mx_component_pt plinker);
+```
+
+原本设计 `onlinkdown()` 事件是有 bool 类型的返回值的，但是在多节点场景中，用 `onlinkdown()` 决定卸载是否真的成功会有一些业务问题：
+
+![linkee_component_onlinkdown_err.drawio](figures/design/linkee_component_onlinkdown_err.drawio.png)
+
+因此为了避免这个问题，便取消了 `onlinkdown()` 的返回值，也就是说组件的卸载操作是绝对会成功的，不会由于占用等原因而卸载失败，占用问题可以在具体实现中完成。
+
+### 匹配机制
+
+在介绍匹配机制之前，我们首先看一下组件在系统中的几种状态：
+
+- 未挂载：指组件还没有被挂载到系统中；
+- 挂载并等待：指组件已经被挂载到系统中，但还未与其他组件链接
+- 已链接：已经与其他组件完成链接；
+- 已卸载：组件已完成卸载。
+
+#### linker
+
+linker 型的组件 *装载* 和 *卸载* 的流程如下：
+
+![linker_component_mount.drawio](figures/design/linker_component_mount.drawio.png)
+
+linker 的装载和卸载流程比较简单，是否成功完全取决于 `onlinkup()` 和 `onlinkdown()` 事件的成功与否。
+
+#### linkee
+
+linkee 型的组件 *装载* 和 *卸载* 的流程如下：
+
+![linkee_component_mount.drawio](figures/design/linkee_component_mount.drawio.png)
+
+linkee 型的组件在 *装载* 时，会查找系统中的状态为 **挂载并等待** 的组件，并执行 `onlinkup()` 事件，当执行失败后会卸载系统中已知匹配的 linker 型组件，由于 linkee 组件安装是绝对会成功的，因此该匹配组件必须被卸载，否则会出现 *僵尸组件* ，默认情况下只删除一级（策略1）：
+
+![linkee_component_mount_err.drawio](figures/design/linkee_component_mount_err.drawio.png)
+
+linkee 型的组件在 *卸载* 时，默认走 *策略1* ，即不会卸载与之对应的 linker 组件，但系统提供额外的手段，支持在卸载 linkee 时卸载其对应的所有的子组件，即 *策略2* 。
+
+> 备注：linkee 在安装时是绝对会成功的！这一点不同于 linker。
+
+#### linker&linkee
+
+linker&linkee 型的组件在 *安装/卸载* 时其实就是将上面 linker 和 Linkee 的过程进行组装，唯一需要注意的是 linker&linkee 型的组件在安装时，先处理 linker 的部分，即先去匹配其对应的 linkee ，如果 `onlinkup()` 失败该组件安装失败，并且不会去处理其 linkee 的部分，也就是不会去匹配其他 linker 组件。
 
 ## 中断管理
 
@@ -1096,3 +1167,11 @@ SVMA memory space 的用途是存放 level0 页表，和一些内存管理相关
 System Virtual Memory Architecture (SVMA)，系统虚拟内存架构，它是 Matrix 操作系统为了兼容不同的硬件 MMU 而设计出来的系统架构。
 
 SVMA memory space 是一段物理地址空间，它是给 SVMA 使用的一段内存，用于记录信息等。
+
+# 多核系统前瞻
+
+目前系统是按照单核结构来写的，但是需要为多核的迁移做一些准备。
+
+## 线程调度
+
+不同核心的线程调度表互不关联，在插入新的线程时，插入器根据核心负载情况，选择将其插入到较为空闲的核心上，例如插入一个优先级为 3 的线程，那么插入器会遍历所有核心上，优先级为 3 的链上，谁的比较少就插到谁的链上。为空闲的核心上，例如插入一个优先级为 3 的线程，那么插入器会遍历所有核心上，优先级为 3 的链上，谁的比较少就插到谁的链上。
