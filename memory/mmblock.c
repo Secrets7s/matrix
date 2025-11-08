@@ -1,95 +1,117 @@
 #include "mmblock.h"
 #include "assert.h"
-#include "mstring.h"
-#include "bit.h"
+#include "align.h"
 
-mx_inline static void mmblock_mark (mx_mmblock_pt pmmblock, mx_void_pt addr)
-{
-    mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmmblock->bsize;
-    mx_usize_t bitgr = bitno >> MX_BYTEWIDE_NUM;
-    SETBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & MX_BYTEWIDE_MASK);
-}
-
-mx_inline static void mmblock_unmark (mx_mmblock_pt pmmblock, mx_void_pt addr)
-{
-    mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmmblock->bsize;
-    mx_usize_t bitgr = bitno >> MX_BYTEWIDE_NUM;
-    CLSBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & MX_BYTEWIDE_MASK);
-}
-
-mx_inline static mx_bool_t mmblock_isuse (mx_mmblock_pt pmmblock, mx_void_pt addr)
-{
-    mx_usize_t bitno = (addr - pmmblock->allocaddr) / pmmblock->bsize;
-    mx_usize_t bitgr = bitno >> MX_BYTEWIDE_NUM;
-    GETBIT(((mx_uint8_pt)pmmblock->addr)[bitgr], bitno & MX_BYTEWIDE_MASK);
-}
-
+/**
+ * initialze the mmblock
+ * @param pmmblock: the descriptor of mmblock
+ * @param addr: the start address of memory space, must be cpu-bitwide alignment
+ * @param size: size size os memory space
+ * @param bsize: the block size, it will be force align to cpu-bitwide
+ * @return: void
+ */
 void mx_mmblock_init (mx_mmblock_pt pmmblock, mx_void_pt addr, mx_usize_t size, mx_usize_t bsize)
 {
-    assert_true(pmmblock != mx_null);
-    assert_true(addr != mx_null);
-    assert_true(bsize != 0);
-    assert_true(size > bsize);
-    
-    /* cpu bit wide align */
-    bsize += MX_CPU_BITWIDE_MASK;
-    bsize &= ~MX_CPU_BITWIDE_MASK;
+    assert(MX_ALIGN_CPU_CLIP((mx_usize_t)addr));
 
-    /* calculate reserved area size */
-    mx_usize_t rasize = size / bsize;
-    rasize = (rasize + MX_BYTEWIDE_MASK) >> MX_BYTEWIDE_NUM;
-    rasize += MX_CPU_BITWIDE_MASK;
-    rasize &= ~MX_CPU_BITWIDE_MASK;
+    /* alignment `bsize` */
+    MX_ALIGN_CPU_CEIL(bsize);
+    assert(bsize > size);
 
     /* initialize properties */
     pmmblock->addr = addr;
+    pmmblock->apointer = addr;
     pmmblock->size = size;
-    pmmblock->end = addr + size;
+    pmmblock->end = (size / bsize) * bsize + addr;
     pmmblock->bsize = bsize;
-    pmmblock->allocaddr = pmmblock->addr + rasize;
-    pmmblock->apointer = pmmblock->allocaddr;
+    pmmblock->used = 0;
     pmmblock->fpointer = mx_null;
-    mx_memset((mx_uint8_pt)pmmblock->addr, 0, rasize);
 }
 
+/**
+ * allocate a block
+ * @param pmmblock: the descriptor of mmblock
+ * @return: the start address of block, null means failed
+ */
 mx_void_pt mx_mmblock_alloc (mx_mmblock_pt pmmblock)
 {
     mx_void_pt ret = mx_null;
+
+    /* allocate the memory preferentially from `fpointer` */
     if (pmmblock->fpointer != mx_null)
     {
-        /* use fpointer's block if fpointer not null */
         ret = pmmblock->fpointer;
-        mmblock_mark(pmmblock, ret);
+        /* let the `fpointer` point to previously freed block */
         pmmblock->fpointer = (mx_void_pt)*((mx_addr_pt)pmmblock->fpointer);
+        /* calculate the size of `used` */
+        pmmblock->used += pmmblock->bsize;
     }
-    else
+    else    // apply the first-time-allocate block
     {
         /* use apointer's block if apointer not out of range */
-        if ((pmmblock->apointer + pmmblock->bsize) <= pmmblock->end)
+        if (pmmblock->apointer < pmmblock->end)
         {
             ret = pmmblock->apointer;
-            mmblock_mark(pmmblock, ret);
+            /* right shift `apointer` */
             pmmblock->apointer += pmmblock->bsize;
+            /* calculate the size of `used` */
+            pmmblock->used += pmmblock->bsize;
         }
     }
+
     return ret;
 }
 
+/**
+ * free a block
+ * @param pmmblock: the descriptor of mmblock
+ * @param addr: memory address, no need to specify the start address of block
+ * @return: void
+ * @note: can't free the same block multiple times
+ */
 void mx_mmblock_free (mx_mmblock_pt pmmblock, mx_void_pt addr)
 {
-    if (addr >= pmmblock->allocaddr && addr <= pmmblock->end)
+    if (addr < pmmblock->addr || addr >= pmmblock->end)
     {
-        /* block align */
-        addr = (mx_void_pt)(((((mx_usize_t)addr - (mx_usize_t)pmmblock->allocaddr) / pmmblock->bsize) * pmmblock->bsize) + pmmblock->allocaddr);
-        mmblock_unmark(pmmblock, addr);
-        *((mx_addr_pt)addr) = (mx_addr_t)pmmblock->fpointer;
-        pmmblock->fpointer = addr;
+        return;
     }
+    /* block alignment for `addr` */
+    addr = (mx_void_pt)(((mx_usize_t)(addr - pmmblock->addr) / pmmblock->bsize) * pmmblock->bsize + pmmblock->addr);
+    /* insert the freed block to `fpointer` chain */
+    *((mx_addr_pt)addr) = (mx_addr_t)pmmblock->fpointer;
+    pmmblock->fpointer = addr;
+    /* calculate the size of `used` */
+    pmmblock->used -= pmmblock->bsize;
 }
 
+/**
+ * free all blocks
+ * @param pmmblock: the descriptor of mmblock
+ * @return: void
+ */
 void mx_mmblock_freeall (mx_mmblock_pt pmmblock)
 {
-    mx_memset(pmmblock->addr, 0, pmmblock->allocaddr - pmmblock->addr);
-    pmmblock->apointer = pmmblock->allocaddr;
+    pmmblock->apointer = pmmblock->addr;
     pmmblock->fpointer = mx_null;
+    pmmblock->used = 0;
+}
+
+/**
+ * get the total memory of mmblock
+ * @param pmmblock: the descriptor of mmblock
+ * @return: total memory size
+ */
+mx_usize_t mx_mmblock_total (mx_mmblock_pt pmmblock)
+{
+    return (mx_usize_t)(pmmblock->end - pmmblock->addr);
+}
+
+/**
+ * get the available memory of mmblock
+ * @param pmmblock: the descriptor of mmblock
+ * @return: available memory size
+ */
+mx_usize_t mx_mmblock_available (mx_mmblock_pt pmmblock)
+{
+    return (mx_usize_t)(pmmblock->end - pmmblock->addr) - pmmblock->used;
 }
