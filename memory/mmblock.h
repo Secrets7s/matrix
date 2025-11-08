@@ -1,6 +1,6 @@
 #ifndef __MMBLOCK_H
 #define __MMBLOCK_H
-#include "matrix.h"
+#include "stdtype.h"
 
 /**
  * mmblock descriptor definition
@@ -28,5 +28,9 @@ void mx_mmblock_freeall (mx_mmblock_pt pmmblock);
 mx_usize_t mx_mmblock_total (mx_mmblock_pt pmmblock);
 /* get the available memory of mmblock */
 mx_usize_t mx_mmblock_available (mx_mmblock_pt pmmblock);
+/* get the start address of memory */
+mx_void_pt mx_mmblock_startaddr (mx_mmblock_pt pmmblock);
+/* get the block size of mmblock */
+mx_usize_t mx_mmblock_blocksize (mx_mmblock_pt pmmblock);
 
 #endif

@@ -152,11 +152,31 @@ void mx_mmflat_free (mx_mmflat_pt pmmflat, mx_void_pt addr)
 }
 
 /**
- * get the free size of mmflat
+ * get the total memory of mmflat
+ * @param mmflat: the descriptor of mmflat
+ * @return: total size of memory
+ */
+mx_usize_t mx_mmflat_total (mx_mmflat_pt pmmflat)
+{
+    return pmmflat->size;
+}
+
+/**
+ * get the available memory of mmflat
  * @param mmflat: the descriptor of mmflat
  * @return: free size
  */
-mx_usize_t mx_mmflat_freesize (mx_mmflat_pt pmmflat)
+mx_usize_t mx_mmflat_available (mx_mmflat_pt pmmflat)
 {
     return pmmflat->fsize;
+}
+
+/**
+ * get the start address of memory
+ * @param pmmflat: the descriptor of mmflat
+ * @return: the start address of memeory
+ */
+mx_void_pt mx_mmflat_startaddr (mx_mmflat_pt pmmflat)
+{
+    return pmmflat->start;
 }

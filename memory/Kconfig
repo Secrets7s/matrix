@@ -3,15 +3,74 @@
 #
 
 menu "Memory Support"
-    config ENABLE_MMALIGN
-        bool "Enable mmalign"
-        default y
+    config MXSETUP_MEMSLOT_MAX
+        int "Maximum Slot Count"
+        range 2 255
+        default 2
+        help
+            The maximum count of memory slot in system.
 
-    config ENABLE_MMBLOCK
-        bool "Enable mmblock"
-        default y
-
-    config ENABLE_MMFLAT
-        bool "Enable mmflat"
-        default y
+    config MXSETUP_USE_DEFSLOT
+        bool "Enable Default Slot"
+        default n
+        if MXSETUP_USE_DEFSLOT
+            # space of default slot
+            config MXSETUP_DEFSLOT_BUF_FROM_OTHER
+                bool "Buffer From Other"
+                default n
+                help
+                    manually select the address of default slot buffer.
+                if MXSETUP_DEFSLOT_BUF_FROM_OTHER
+                    config MXSETUP_DEFSLOT_BUF_START
+                        hex "Start Address"
+                        default 0x00000000
+                endif
+            config MXSETUP_DEFSLOT_BUF_SIZE
+                int "Buffer Size"
+                range 64 2147483647
+                default 64
+            # select type of default slot
+            choice
+                prompt "Type"
+                default MXSETUP_DEFSLOT_TYPE_BLOCK
+                config MXSETUP_DEFSLOT_TYPE_BLOCK
+                    bool "Block"
+                config MXSETUP_DEFSLOT_TYPE_FLAT
+                    bool "Flat"
+            endchoice
+            if MXSETUP_DEFSLOT_TYPE_BLOCK
+                config MXSETUP_DEFSLOT_BSIZE
+                    int "Block Size"
+                    range 32 MXSETUP_DEFSLOT_BUF_SIZE
+                    default 64
+            endif
+            # select perf of default slot
+            choice
+                prompt "Performance"
+                default MXSETUP_DEFSLOT_PERF_ISRAM
+                config MXSETUP_DEFSLOT_PERF_CACHE
+                    bool "CACHE"
+                config MXSETUP_DEFSLOT_PERF_REG
+                    bool "REG"
+                config MXSETUP_DEFSLOT_PERF_ISRAM
+                    bool "ISRAM"
+                config MXSETUP_DEFSLOT_PERF_IDRAM
+                    bool "IDRAM"
+                config MXSETUP_DEFSLOT_PERF_SRAM
+                    bool "SRAM"
+                config MXSETUP_DEFSLOT_PERF_DRAM
+                    bool "DRAM"
+                config MXSETUP_DEFSLOT_PERF_PSRAM
+                    bool "PSRAM"
+            endchoice
+            config MXSETUP_DEFSLOT_PERF
+                int
+                default 0 if MXSETUP_DEFSLOT_PERF_CACHE
+                default 1 if MXSETUP_DEFSLOT_PERF_REG
+                default 2 if MXSETUP_DEFSLOT_PERF_ISRAM
+                default 3 if MXSETUP_DEFSLOT_PERF_IDRAM
+                default 4 if MXSETUP_DEFSLOT_PERF_SRAM
+                default 5 if MXSETUP_DEFSLOT_PERF_DRAM
+                default 6 if MXSETUP_DEFSLOT_PERF_PSRAM
+        endif
 endmenu

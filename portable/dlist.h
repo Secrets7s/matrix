@@ -2,6 +2,9 @@
 #define __DLIST_H
 #include "stdtype.h"
 
+/* check whether only single node in the list */
+#define mx_dlist_isalone(l) (((mx_dlist_pt)(l))->next == (mx_dlist_pt)l)
+
 /* get next dlist */
 #define mx_dlist_next(l) (((mx_dlist_pt)(l))->next)
 

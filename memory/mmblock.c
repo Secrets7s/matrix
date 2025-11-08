@@ -100,6 +100,7 @@ void mx_mmblock_freeall (mx_mmblock_pt pmmblock)
  * get the total memory of mmblock
  * @param pmmblock: the descriptor of mmblock
  * @return: total memory size
+ * @note: does not include fragmented parts
  */
 mx_usize_t mx_mmblock_total (mx_mmblock_pt pmmblock)
 {
@@ -114,4 +115,24 @@ mx_usize_t mx_mmblock_total (mx_mmblock_pt pmmblock)
 mx_usize_t mx_mmblock_available (mx_mmblock_pt pmmblock)
 {
     return (mx_usize_t)(pmmblock->end - pmmblock->addr) - pmmblock->used;
+}
+
+/**
+ * get the start address of memory
+ * @param pmmblock: the descriptor of mmblock
+ * @return: the start address of memeory
+ */
+mx_void_pt mx_mmblock_startaddr (mx_mmblock_pt pmmblock)
+{
+    return pmmblock->addr;
+}
+
+/**
+ * get the block size of mmblock
+ * @param pmmblock: the descriptor of mmblock
+ * @return: block size of mmblock
+ */
+mx_usize_t mx_mmblock_blocksize (mx_mmblock_pt pmmblock)
+{
+    return pmmblock->bsize;
 }

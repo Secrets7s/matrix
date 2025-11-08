@@ -27,7 +27,11 @@ void mx_mmflat_init (mx_mmflat_pt pmmflat, mx_void_pt start, mx_usize_t size);
 mx_void_pt mx_mmflat_alloc (mx_mmflat_pt pmmflat, mx_usize_t size);
 /* free the specified memory space by address */
 void mx_mmflat_free (mx_mmflat_pt pmmflat, mx_void_pt addr);
-/* get the free size of mmflat */
-mx_usize_t mx_mmflat_freesize (mx_mmflat_pt pmmflat);
+/* get the total memory of mmflat */
+mx_usize_t mx_mmflat_total (mx_mmflat_pt pmmflat);
+/* get the available memory of mmflat */
+mx_usize_t mx_mmflat_available (mx_mmflat_pt pmmflat);
+/* get the start address of memory */
+mx_void_pt mx_mmflat_startaddr (mx_mmflat_pt pmmflat);
 
 #endif
